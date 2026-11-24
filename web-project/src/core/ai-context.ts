@@ -1,7 +1,7 @@
 // 将可发送的上下文拆成可逐项取消的材料，同时限制长度。
 import type { AiPreferences } from '../types/models'
 export interface AiPayload {
-  courseId?:string
+  courseId?: string
   id?: string
   title?: string
   content?: string

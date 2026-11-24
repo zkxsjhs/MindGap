@@ -15,7 +15,9 @@ describe('阅读器契约', () => {
   it('鸿蒙 rawfile 的演示清单和二进制与共享源逐字节一致', async () => {
     for (const file of ['seed.json', 'files/structures.pdf', 'files/networks.pptx']) {
       const shared = await readFile(path.resolve('../shared/mock', file))
-      const mobile = await readFile(path.resolve('../harmony-project/entry/src/main/resources/rawfile', file))
+      const mobile = await readFile(
+        path.resolve('../harmony-project/entry/src/main/resources/rawfile', file),
+      )
       expect(mobile.equals(shared)).toBe(true)
     }
   })
@@ -71,15 +73,24 @@ describe('原创网络课件', () => {
     vi.spyOn(target, 'getContext').mockReturnValue(null)
     const css = document.head.appendChild(document.createElement('link'))
     const shell = document.body.appendChild(document.createElement('main'))
-    const renderer = vi.mocked(thumbnailRenderer.default).mockImplementationOnce(async (preview, options) => {
-      expect(options?.ignoreElements?.(css)).toBe(true)
-      expect(options?.ignoreElements?.(shell)).toBe(true)
-      expect(options?.ignoreElements?.(document.body)).toBe(false)
-      expect(options?.ignoreElements?.(preview.firstElementChild!)).toBe(false)
-      return document.createElement('canvas')
-    })
-    try { await engine.renderThumbnail(1, target); expect(renderer).toHaveBeenCalledOnce() }
-    finally { renderer.mockRestore(); css.remove(); shell.remove(); await engine.destroy() }
+    const renderer = vi
+      .mocked(thumbnailRenderer.default)
+      .mockImplementationOnce(async (preview, options) => {
+        expect(options?.ignoreElements?.(css)).toBe(true)
+        expect(options?.ignoreElements?.(shell)).toBe(true)
+        expect(options?.ignoreElements?.(document.body)).toBe(false)
+        expect(options?.ignoreElements?.(preview.firstElementChild!)).toBe(false)
+        return document.createElement('canvas')
+      })
+    try {
+      await engine.renderThumbnail(1, target)
+      expect(renderer).toHaveBeenCalledOnce()
+    } finally {
+      renderer.mockRestore()
+      css.remove()
+      shell.remove()
+      await engine.destroy()
+    }
   })
 })
 

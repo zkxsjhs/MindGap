@@ -8,7 +8,7 @@ import { useAiStore } from '../../stores/ai'
 import { buildContext, type AiPayload } from '../../core/ai-context'
 import { taskNames, prompt, type Task, type Message } from '../../ai/prompts'
 import { getProvider } from '../../ai/provider'
-import {execute,writesSource,type Draft} from '../../ai/execute'
+import { execute, writesSource, type Draft } from '../../ai/execute'
 import MarkdownIt from 'markdown-it'
 import DOMPurify from 'dompurify'
 const props = defineProps<{ kind: string; payload: AiPayload; initial: Task }>()
@@ -52,12 +52,10 @@ function messages(q: string, materials: string[]): Message[] {
   const [system, last] = prompt(task.value, q, materials, settings.ai.prefs)
   const history: Message[] =
     task.value === 'chat'
-      ? (conversation.value?.messages ?? [])
-          .slice(-8)
-          .map((m) => ({
-            role: m.role === 'user' ? 'user' : 'assistant',
-            content: m.content.slice(0, 4000),
-          }))
+      ? (conversation.value?.messages ?? []).slice(-8).map((m) => ({
+          role: m.role === 'user' ? 'user' : 'assistant',
+          content: m.content.slice(0, 4000),
+        }))
       : []
   return [system, ...history, last]
 }
@@ -84,12 +82,21 @@ async function submit() {
     language: props.payload.language,
   }
   try {
-    if(writesSource(task.value) && !selected.value[0])throw new Error('请勾选原文，再生成可写入的草稿。')
-    const {answer,draft:proposal} = await execute(provider,request,{
-      payload:props.payload,prefs:settings.ai.prefs,question:questionText,includeDeck:includeDeck.value,
-      onToken:token=>{partial.value+=token},onProgress:n=>{progress.value='已总结 '+n+' 个文本块'}
+    if (writesSource(task.value) && !selected.value[0])
+      throw new Error('请勾选原文，再生成可写入的草稿。')
+    const { answer, draft: proposal } = await execute(provider, request, {
+      payload: props.payload,
+      prefs: settings.ai.prefs,
+      question: questionText,
+      includeDeck: includeDeck.value,
+      onToken: (token) => {
+        partial.value += token
+      },
+      onProgress: (n) => {
+        progress.value = '已总结 ' + n + ' 个文本块'
+      },
     })
-    draft.value=proposal
+    draft.value = proposal
     signal.throwIfAborted()
     if (!chatId.value) chatId.value = store.create(questionText)
     store.append(chatId.value, 'user', questionText)
@@ -109,19 +116,19 @@ async function submit() {
 }
 </script>
 <template>
-  <BaseModal title="AI 学习助手" @close="emit('close')"
-    ><div class="stack ai-panel">
+  <BaseModal title="AI 学习助手" @close="emit('close')">
+    <div class="stack ai-panel">
       <div class="toolbar">
-        <span class="pill">{{ settings.ai.useMock ? '本机 Mock' : '在线模型' }}</span
-        ><label
-          >对话
+        <span class="pill">{{ settings.ai.useMock ? '本机 Mock' : '在线模型' }}</span>
+        <label>
+          对话
           <select v-model="chatId" :disabled="busy || !!draft">
             <option value="">新对话</option>
             <option v-for="c in store.conversations" :key="c.id" :value="c.id">
               {{ c.title }}
             </option>
-          </select></label
-        >
+          </select>
+        </label>
       </div>
       <div v-if="conversation" class="messages">
         <article v-for="m in conversation.messages" :key="m.id">
@@ -129,32 +136,31 @@ async function submit() {
           <div v-html="render(m.content)" />
         </article>
       </div>
-      <label
-        >学习任务<select v-model="task" :disabled="busy">
+      <label>
+        学习任务
+        <select v-model="task" :disabled="busy">
           <option v-for="t in actions" :key="t" :value="t">{{ taskNames[t] }}</option>
-        </select></label
-      >
+        </select>
+      </label>
       <fieldset v-if="contexts.length">
         <legend>附带材料</legend>
-        <label v-for="(c, i) in contexts" :key="i" class="check"
-          ><input v-model="selected[i]" :disabled="busy" type="checkbox" />{{ c.label }} ·
-          {{ c.text.length }} 字</label
-        >
+        <label v-for="(c, i) in contexts" :key="i" class="check">
+          <input v-model="selected[i]" :disabled="busy" type="checkbox" />
+          {{ c.label }} · {{ c.text.length }} 字
+        </label>
         <details>
           <summary>查看材料原文</summary>
           <p v-for="(c, i) in contexts" :key="i" class="excerpt">{{ c.text }}</p>
         </details>
       </fieldset>
-      <label v-if="task === 'summarizeDeck' && payload.readPages" class="check"
-        ><input
-          v-model="includeDeck"
-          type="checkbox"
-          :disabled="busy"
-        />附带整份课件文字并分块总结</label
-      >
+      <label v-if="task === 'summarizeDeck' && payload.readPages" class="check">
+        <input v-model="includeDeck" type="checkbox" :disabled="busy" />
+        附带整份课件文字并分块总结
+      </label>
       <form class="stack" @submit.prevent="submit">
-        <label
-          >你的问题<textarea
+        <label>
+          你的问题
+          <textarea
             v-model="question"
             :disabled="busy"
             rows="2"
@@ -166,19 +172,16 @@ async function submit() {
         <p v-if="error" role="alert">{{ error }}</p>
         <div class="toolbar">
           <button class="btn primary" :disabled="busy || !!draft">
-            {{ busy ? '正在生成…' : error ? '重试' : '发送' }}</button
-          ><button v-if="busy" type="button" class="btn" @click="cancel">取消请求</button
-          ><span role="status">{{ progress }}</span>
+            {{ busy ? '正在生成…' : error ? '重试' : '发送' }}
+          </button>
+          <button v-if="busy" type="button" class="btn" @click="cancel">取消请求</button>
+          <span role="status">{{ progress }}</span>
         </div>
       </form>
       <p v-if="partial" class="excerpt">{{ partial }}</p>
-      <ConfirmPreview
-        v-if="draft"
-        :draft="draft"
-        :payload="payload"
-        @done="draft = undefined"
-      /></div
-  ></BaseModal>
+      <ConfirmPreview v-if="draft" :draft="draft" :payload="payload" @done="draft = undefined" />
+    </div>
+  </BaseModal>
 </template>
 <style scoped>
 .messages {

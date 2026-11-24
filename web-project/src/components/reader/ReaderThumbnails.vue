@@ -43,7 +43,8 @@ onBeforeUnmount(() => {
       :aria-label="'前往第 ' + n + ' 页'"
       @click="emit('select', n)"
     >
-      <canvas :data-page="n" width="112" height="63"></canvas><span>第 {{ n }} 页</span>
+      <canvas :data-page="n" width="112" height="63"></canvas>
+      <span>第 {{ n }} 页</span>
     </button>
   </nav>
 </template>

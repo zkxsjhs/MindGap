@@ -40,7 +40,12 @@ const controller = new ReaderController({
   },
 })
 
-export async function open(source: ReaderSource, type: ReaderType, initialPage = 1, nativeControls = false): Promise<void> {
+export async function open(
+  source: ReaderSource,
+  type: ReaderType,
+  initialPage = 1,
+  nativeControls = false,
+): Promise<void> {
   if (type !== 'pdf' && type !== 'pptx') {
     controller.report('仅支持 PDF 和 PPTX 课件')
     return

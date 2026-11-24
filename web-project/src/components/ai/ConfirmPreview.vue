@@ -8,7 +8,7 @@ import { useScheduleStore } from '../../stores/schedule'
 import type { AiPayload } from '../../core/ai-context'
 import type { Course } from '../../types/models'
 import { toast } from '../../services/toast'
-import type {Draft} from '../../ai/execute'
+import type { Draft } from '../../ai/execute'
 const props = defineProps<{ draft: Draft; payload: AiPayload }>()
 const emit = defineEmits<{ done: [] }>()
 const title = ref(props.draft.title),
@@ -34,7 +34,10 @@ function save() {
       toast('原代码片段已移除，请重新选择。')
       return
     }
-    if(original.code !== p.code){toast('原代码已经更新，请重新生成草稿。');return}
+    if (original.code !== p.code) {
+      toast('原代码已经更新，请重新生成草稿。')
+      return
+    }
     snippets.saveSnippet({ ...original, code: body.value, updatedAt: now })
   } else {
     const original =
@@ -43,7 +46,10 @@ function save() {
       toast('原笔记已移除，请重新选择。')
       return
     }
-    if(original && original.content !== p.content){toast('原笔记已经更新，请重新生成草稿。');return}
+    if (original && original.content !== p.content) {
+      toast('原笔记已经更新，请重新生成草稿。')
+      return
+    }
     notes.saveNote({
       id: original?.id ?? crypto.randomUUID(),
       title: title.value.trim(),
@@ -69,9 +75,15 @@ function save() {
       @save="courses"
     />
     <form v-else class="stack" @submit.prevent="save">
-      <label v-if="draft.task !== 'commentCode'">笔记标题<input v-model="title" required /></label>
-      <label>可编辑草稿<textarea v-model="body" rows="7" required /></label
-      ><button class="btn primary" :disabled="blocked">确认保存</button>
+      <label v-if="draft.task !== 'commentCode'">
+        笔记标题
+        <input v-model="title" required />
+      </label>
+      <label>
+        可编辑草稿
+        <textarea v-model="body" rows="7" required />
+      </label>
+      <button class="btn primary" :disabled="blocked">确认保存</button>
     </form>
     <button class="text-btn" @click="emit('done')">放弃草稿</button>
   </section>

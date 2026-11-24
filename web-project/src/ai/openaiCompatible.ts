@@ -3,7 +3,7 @@ import type { AiSettings } from '../types/models'
 import type { AiProvider, RequestData } from './provider'
 import { delay } from './provider'
 import { extractJson, textField } from '../core/validate'
-import {endpoint,proxyError} from './endpoint'
+import { endpoint, proxyError } from './endpoint'
 function statusMessage(code: number) {
   return (
     (
@@ -53,23 +53,30 @@ async function streamText(response: Response, onToken: (text: string) => void) {
 }
 export class OpenAICompatibleProvider implements AiProvider {
   constructor(private cfg: AiSettings) {}
-  private post(base:string,r:RequestData,signal:AbortSignal,stream:boolean){
-    return fetch(base+'/chat/completions',{
-      method:'POST',signal,redirect:'error',
-      headers:{'Content-Type':'application/json',Authorization:'Bearer '+this.cfg.apiKey},
-      body:JSON.stringify({model:this.cfg.model,temperature:this.cfg.temperature,messages:r.messages,stream})
+  private post(base: string, r: RequestData, signal: AbortSignal, stream: boolean) {
+    return fetch(base + '/chat/completions', {
+      method: 'POST',
+      signal,
+      redirect: 'error',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + this.cfg.apiKey },
+      body: JSON.stringify({
+        model: this.cfg.model,
+        temperature: this.cfg.temperature,
+        messages: r.messages,
+        stream,
+      }),
     })
   }
   async request(r: RequestData, onToken?: (text: string) => void) {
     const cfg = this.cfg
-    const proxied=cfg.connectMode==='devProxy'
-    const base=proxied?'/ai-api':endpoint(cfg.baseUrl)
-    if(!base)throw new Error('请填写有效的 HTTPS 模型服务地址。')
+    const proxied = cfg.connectMode === 'devProxy'
+    const base = proxied ? '/ai-api' : endpoint(cfg.baseUrl)
+    if (!base) throw new Error('请填写有效的 HTTPS 模型服务地址。')
     if (!cfg.model.trim() || !cfg.apiKey.trim()) throw new Error('请先在设置中填写模型名和 Key。')
     if (cfg.connectMode === 'devProxy' && !import.meta.env.DEV)
       throw new Error('开发代理仅在本地开发服务可用，请选择直连或 Mock。')
-    const mismatch=proxied && proxyError(cfg.baseUrl,import.meta.env.STUDY_PROXY_TARGET)
-    if(mismatch)throw new Error(mismatch)
+    const mismatch = proxied && proxyError(cfg.baseUrl, import.meta.env.STUDY_PROXY_TARGET)
+    if (mismatch) throw new Error(mismatch)
     const timeout = new AbortController()
     const cancel = () => timeout.abort(r.signal.reason)
     r.signal.throwIfAborted()
@@ -77,7 +84,7 @@ export class OpenAICompatibleProvider implements AiProvider {
     const handle = setTimeout(() => timeout.abort(new Error('请求超过 30 秒，请重试。')), 30000)
     try {
       for (let attempt = 0; attempt < 2; attempt++) {
-        const response = await this.post(base,r,timeout.signal,Boolean(onToken))
+        const response = await this.post(base, r, timeout.signal, Boolean(onToken))
         if (attempt === 0 && (response.status === 429 || response.status >= 500)) {
           await response.body?.cancel()
           await delay(600, timeout.signal)

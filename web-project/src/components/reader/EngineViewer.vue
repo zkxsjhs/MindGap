@@ -139,8 +139,8 @@ defineExpose({ getPageText: async (n: number) => (await engine.value?.getPageTex
       <button type="button" :disabled="!count || current <= 1" @click="goTo(current - 1)">
         上一页
       </button>
-      <label
-        >页码
+      <label>
+        页码
         <input
           type="number"
           :value="current"
@@ -149,36 +149,42 @@ defineExpose({ getPageText: async (n: number) => (await engine.value?.getPageTex
           :disabled="!count"
           @change="goTo(Number(($event.target as HTMLInputElement).value))"
         />
-        / {{ count }}</label
-      >
+        / {{ count }}
+      </label>
       <button type="button" :disabled="current >= count" @click="goTo(current + 1)">下一页</button>
-      <label
-        >缩放
+      <label>
+        缩放
         <select v-model.number="scale">
           <option v-for="n in [0.75, 1, 1.25, 1.5, 2]" :key="n" :value="n">
             {{ Math.round(n * 100) }}%
           </option>
-        </select></label
-      >
+        </select>
+      </label>
     </div>
     <form class="reader-controls" @submit.prevent="find">
-      <label>页内文字 <input v-model="keyword" type="search" placeholder="搜索整份课件" /></label>
+      <label>
+        页内文字
+        <input v-model="keyword" type="search" placeholder="搜索整份课件" />
+      </label>
       <button :disabled="!count || !keyword.trim() || searching">
         {{ searching ? '查找中…' : '查找' }}
       </button>
-      <label v-if="hits.length"
-        >匹配页
+      <label v-if="hits.length">
+        匹配页
         <select
           :value="hits.includes(current) ? current : ''"
           @change="goTo(Number(($event.target as HTMLSelectElement).value))"
         >
           <option v-for="n in hits" :key="n" :value="n">{{ n }}</option>
-        </select></label
-      >
+        </select>
+      </label>
       <span v-else-if="searched" role="status">没有匹配的页面</span>
     </form>
     <p v-if="loading" role="status">正在读取课件…</p>
-    <p v-if="error" role="alert">{{ error }} <button type="button" @click="open">重试</button></p>
+    <p v-if="error" role="alert">
+      {{ error }}
+      <button type="button" @click="open">重试</button>
+    </p>
     <div class="reader-spread">
       <ReaderThumbnails
         v-if="engine && count"
@@ -192,56 +198,4 @@ defineExpose({ getPageText: async (n: number) => (await engine.value?.getPageTex
     </div>
   </section>
 </template>
-<style scoped>
-.engine-viewer {
-  min-width: 0;
-  color: #243b30;
-}
-.reader-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.55rem;
-  margin: 0 0 0.7rem;
-}
-.reader-controls input,
-.reader-controls select,
-.reader-controls button {
-  font: inherit;
-  max-width: 100%;
-  min-height: 36px;
-}
-.reader-controls input[type='number'] {
-  width: 4.25rem;
-}
-.reader-controls input[type='search'] {
-  width: 10rem;
-}
-.reader-spread {
-  display: grid;
-  grid-template-columns: minmax(60px, 90px) minmax(0, 1fr);
-  align-items: start;
-  background: #e6e9e3;
-  border-radius: 8px;
-  overflow: hidden;
-}
-.reader-paper {
-  min-width: 0;
-  min-height: 140px;
-  overflow: auto;
-}
-.reader-paper :deep(canvas) {
-  display: block;
-}
-@media (max-width: 639px) {
-  .reader-spread {
-    display: block;
-  }
-  .reader-rail {
-    display: none;
-  }
-  .reader-controls {
-    font-size: 0.85rem;
-  }
-}
-</style>
+<style scoped src="../../styles/engine-viewer.css"></style>

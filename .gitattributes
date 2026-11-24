@@ -2,3 +2,4 @@
 *.pdf binary
 *.pptx binary
 *.png binary
+harmony-project/entry/src/main/resources/rawfile/reader/** -text

@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- ArkWeb 与浏览器均可离线加载本页；桥接的四个回调均为可选。 -->
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>知台课件阅读器</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        background: #e6e9e2;
+        color: #20382f;
+      }
+      nav {
+        background: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 10px;
+        gap: 8px;
+      }
+      button {
+        min-height: 40px;
+        font: inherit;
+        color: inherit;
+        border: 1px solid #a9b8ae;
+        border-radius: 6px;
+        background: white;
+      }
+      nav[hidden] {
+        display: none;
+      }
+      main {
+        width: 100%;
+        min-width: 0;
+        overflow: auto;
+      }
+      main canvas {
+        display: block;
+      }
+      output {
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav aria-label="课件翻页">
+      <button id="prev" disabled>上一页</button
+      ><output id="status" aria-live="polite">请选择课件</output>
+      <button id="next" disabled>下一页</button>
+    </nav>
+    <main id="page" aria-label="课件正文"></main>
+    <script src="./study-reader.js"></script>
+  </body>
+</html>

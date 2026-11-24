@@ -41,3 +41,7 @@ id 是稳定字符串。重命名课件、笔记或代码片段时保留 id。`c
 日历的每个具体上课日对应一个 VEVENT。课程、时段序号（从 0 开始）和周次组成稳定 UID。时间标为 Asia/Shanghai，DTSTAMP 为 UTC。输出用 CRLF，每行最多 75 个 UTF-8 字节。换行处保留完整字符，续行空格计入长度。详见 [RFC 5545 第 3.1 节](https://www.rfc-editor.org/rfc/rfc5545#section-3.1)。
 
 [共享测试向量](test-cases.json) 用确定的输入和预期值记录校历、导出、列表和计时边界。fixture 中的引用和 AI JSON 分组供对应模块校验。对照 [Web 测试](../web-project/tests/) 可读出每组测试的调用方法。
+
+## 两端对照
+
+ArkTS 对应声明在 [Models.ets](../harmony-project/entry/src/main/ets/model/Models.ets)。`node scripts/harmony-fixtures.mjs` 从 Web 工程目录执行，校验模型声明以及生成的 Hypium 向量都与当前仓库数据一致。`node scripts/harmony-core-check.mjs` 在 Node 上执行纯计算断言。SDK 编译与实际运行记录留在 DevEco 的 H0 验收中。

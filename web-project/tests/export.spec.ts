@@ -1,7 +1,7 @@
 // 日历内容以字节检查折行，上课时刻固定为上海时间；CSV 核对引号与 BOM。
 import { expect, it } from 'vitest'
 import cases from '../../shared/test-cases.json'
-import seed from '../../shared/mock/seed.json'
+import seed from '../../shared/test-calendar.json'
 import { buildCsv, buildIcs } from '../src/core/export'
 
 const sample = cases.exports

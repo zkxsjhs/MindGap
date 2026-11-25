@@ -1,137 +1,230 @@
-<!-- 模型服务、连接模式和学习偏好在本机填写，显式保存后生效。 -->
+<!-- 设置：AI 连接、学习偏好、外观、数据备份。地址带 ?section= 时滚动到对应分区。 -->
 <script setup lang="ts">
-import { ref, computed, toRaw } from 'vue'
+import { nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useSettingsStore } from '../stores/settings'
-import { toast } from '../services/toast'
-import { endpoint, proxyError } from '../ai/endpoint'
-const proxyTarget: string = import.meta.env.STUDY_PROXY_TARGET
-const store = useSettingsStore(),
-  form = ref(structuredClone(toRaw(store.ai))),
-  fail = ref(store.simulateError)
-const presets: Record<string, string> = {
-  DeepSeek: 'https://api.deepseek.com',
-  通义千问: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-  智谱: 'https://open.bigmodel.cn/api/paas/v4',
-  Kimi: 'https://api.moonshot.cn/v1',
-  硅基流动: 'https://api.siliconflow.cn/v1',
-  自定义: '',
+import { themeNames } from '../services/theme'
+import AiConnectForm from '../components/settings/AiConnectForm.vue'
+import DataManager from '../components/settings/DataManager.vue'
+import StudyIcon from '../components/base/StudyIcon.vue'
+
+const route = useRoute()
+const settings = useSettingsStore()
+const sections = [
+  { id: 'ai', icon: 'key', label: 'AI 连接' },
+  { id: 'prefs', icon: 'user', label: '学习偏好' },
+  { id: 'look', icon: 'palette', label: '外观' },
+  { id: 'data', icon: 'database', label: '数据与备份' },
+  { id: 'keys', icon: 'bolt', label: '快捷键' },
+]
+const current = ref('ai')
+const grades = ['大一', '大二', '大三', '大四', '研究生', '其他']
+const styles = [
+  { id: 'concise', label: '简明扼要' },
+  { id: 'detailed', label: '详细展开' },
+  { id: 'examples', label: '多举例子' },
+]
+function jump(id: string) {
+  current.value = id
+  document.getElementById('section-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
-const touched = ref(false)
-function preset() {
-  form.value.baseUrl = presets[form.value.preset] ?? ''
-  form.value.model = ''
-  form.value.apiKey = ''
-}
-const invalid = computed(() => {
-  if (form.value.useMock) return ''
-  if (!form.value.model.trim()) return '请填写服务控制台中的模型名。'
-  if (!form.value.apiKey.trim()) return '请填写此服务的 API Key。'
-  if (!endpoint(form.value.baseUrl)) return 'Base URL 需要填写没有查询参数的 HTTPS 接口地址。'
-  if (form.value.connectMode === 'devProxy') return proxyError(form.value.baseUrl, proxyTarget)
-  return ''
+watch(
+  () => route.query.section,
+  (value) => {
+    if (typeof value === 'string') void nextTick(() => jump(value))
+  },
+)
+onMounted(() => {
+  if (typeof route.query.section === 'string') void nextTick(() => jump(String(route.query.section)))
 })
-function save() {
-  touched.value = true
-  if (invalid.value) return
-  store.ai = structuredClone(toRaw(form.value))
-  store.simulateError = fail.value
-  toast('学习设置已保存')
-}
 </script>
 <template>
-  <main class="page">
-    <header class="page-heading">
+  <main class="page settings">
+    <header class="page-head">
       <div>
-        <p class="eyebrow">个人偏好</p>
         <h1>设置</h1>
+        <p class="sub">所有内容和密钥都只保存在这台电脑的浏览器中。</p>
       </div>
     </header>
-    <form class="panel stack settings" @submit.prevent="save" @input="touched = true">
-      <h2>AI 服务</h2>
-      <label class="check">
-        <input v-model="form.useMock" type="checkbox" />
-        使用离线 Mock 模式
-      </label>
-      <label v-if="form.useMock" class="check">
-        <input v-model="fail" type="checkbox" />
-        模拟 AI 出错
-      </label>
-      <template v-else>
-        <label>
-          服务预设
-          <select v-model="form.preset" @change="preset">
-            <option v-for="(_, name) in presets" :key="name">{{ name }}</option>
-          </select>
-        </label>
-        <label>
-          Base URL
-          <input v-model.trim="form.baseUrl" type="url" required />
-        </label>
-        <label>
-          模型名称
-          <input v-model.trim="form.model" required />
-        </label>
-        <label>
-          API Key
-          <input v-model.trim="form.apiKey" type="password" autocomplete="off" required />
-        </label>
-        <p class="muted">Key 保存在当前浏览器。VITE_ 变量会进入公开构建产物，请在这里输入密钥。</p>
-        <label>
-          连接方式
-          <select v-model="form.connectMode">
-            <option value="direct">直接连接</option>
-            <option value="devProxy">本地开发代理</option>
-          </select>
-        </label>
-        <label>
-          采样温度
-          <input
-            v-model.number="form.temperature"
-            required
-            type="number"
-            min="0"
-            max="2"
-            step="0.1"
-          />
-        </label>
-      </template>
-      <p v-if="!form.useMock && form.connectMode === 'devProxy'" class="muted">
-        实际代理目标 · {{ proxyTarget || '尚未配置，请检查 .env.local' }}
-      </p>
-      <h2>学习偏好</h2>
-      <div class="grid">
-        <label>
-          年级
-          <input v-model="form.prefs.grade" />
-        </label>
-        <label>
-          专业
-          <input v-model="form.prefs.major" />
-        </label>
+    <div class="layout">
+      <nav class="side" aria-label="设置分区">
+        <button
+          v-for="s in sections"
+          :key="s.id"
+          :aria-current="current === s.id ? 'true' : undefined"
+          @click="jump(s.id)"
+        >
+          <StudyIcon :name="s.icon" :size="18" />{{ s.label }}
+        </button>
+      </nav>
+      <div class="sections">
+        <section id="section-ai" class="card">
+          <div class="card-head">
+            <h2>AI 连接</h2>
+          </div>
+          <AiConnectForm />
+        </section>
+
+        <section id="section-prefs" class="card">
+          <div class="card-head">
+            <div>
+              <h2>学习偏好</h2>
+              <p class="small muted">AI 会参考这些信息调整讲解方式，修改后立即生效。</p>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="grid-2">
+              <div class="field">
+                <span>年级</span>
+                <div class="toolbar">
+                  <button
+                    v-for="g in grades"
+                    :key="g"
+                    class="chip"
+                    :aria-pressed="settings.ai.prefs.grade === g"
+                    @click="settings.ai.prefs.grade = settings.ai.prefs.grade === g ? '' : g"
+                  >
+                    {{ g }}
+                  </button>
+                </div>
+              </div>
+              <label class="field">
+                <span>专业</span>
+                <input v-model.trim="settings.ai.prefs.major" maxlength="40" placeholder="例如：软件工程" />
+              </label>
+            </div>
+            <div class="field">
+              <span>讲解风格</span>
+              <div class="seg" role="group" aria-label="讲解风格">
+                <button
+                  v-for="s in styles"
+                  :key="s.id"
+                  :aria-pressed="settings.ai.prefs.style === s.id"
+                  @click="settings.ai.prefs.style = s.id"
+                >
+                  {{ s.label }}
+                </button>
+              </div>
+            </div>
+            <label class="check">
+              <input v-model="settings.ai.prefs.guided" type="checkbox" />
+              引导式学习：遇到作业或考试题时，AI 先给思路和提示，不直接给出完整答案
+            </label>
+          </div>
+        </section>
+
+        <section id="section-look" class="card">
+          <div class="card-head"><h2>外观</h2></div>
+          <div class="seg" role="group" aria-label="外观">
+            <button
+              v-for="(name, id) in themeNames"
+              :key="id"
+              :aria-pressed="settings.theme === id"
+              @click="settings.theme = id"
+            >
+              {{ name }}
+            </button>
+          </div>
+        </section>
+
+        <section id="section-data" class="card">
+          <div class="card-head">
+            <div>
+              <h2>数据与备份</h2>
+              <p class="small muted">换电脑、重装系统或清理浏览器前，先导出一份备份。</p>
+            </div>
+          </div>
+          <DataManager />
+        </section>
+
+        <section id="section-keys" class="card">
+          <div class="card-head"><h2>快捷键</h2></div>
+          <dl class="keys">
+            <div><dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>搜索课程、课件、笔记、代码，或执行操作</dd></div>
+            <div><dt><kbd>空格</kbd></dt><dd>专注页：开始 / 暂停计时</dd></div>
+            <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>阅读课件时翻页</dd></div>
+            <div><dt><kbd>Ctrl</kbd> <kbd>Enter</kbd></dt><dd>保存页旁笔记</dd></div>
+            <div><dt><kbd>Enter</kbd></dt><dd>AI 助手发送问题（Shift + Enter 换行）</dd></div>
+            <div><dt><kbd>Esc</kbd></dt><dd>关闭弹窗或 AI 助手</dd></div>
+          </dl>
+        </section>
       </div>
-      <label>
-        讲解风格
-        <select v-model="form.prefs.style">
-          <option value="concise">简明</option>
-          <option value="detailed">详细</option>
-          <option value="examples">多举例</option>
-        </select>
-      </label>
-      <label class="check">
-        <input v-model="form.prefs.guided" type="checkbox" />
-        引导式学习，遇到作业题先给思路
-      </label>
-      <p v-if="touched && invalid" role="alert">{{ invalid }}</p>
-      <button class="btn primary">保存设置</button>
-    </form>
+    </div>
   </main>
 </template>
 <style scoped>
-.settings {
-  max-width: 46rem;
+.layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
 }
-.settings h2:not(:first-child) {
-  border-top: 1px solid var(--line);
-  padding-top: 1.4rem;
+.side {
+  position: sticky;
+  top: calc(var(--topbar-h) + 1rem);
+  display: grid;
+  gap: 2px;
+}
+.side button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ink-2);
+  font-weight: 550;
+  text-align: left;
+}
+.side button:hover {
+  background: var(--surface-3);
+}
+.side button[aria-current] {
+  background: var(--surface);
+  color: var(--pine-ink);
+  box-shadow: var(--shadow-1);
+}
+.sections {
+  display: grid;
+  gap: 1.1rem;
+  max-width: 50rem;
+}
+.sections section {
+  scroll-margin-top: calc(var(--topbar-h) + 1rem);
+}
+.keys {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+}
+.keys div {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: 1rem;
+  align-items: center;
+}
+.keys dd {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+}
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .side {
+    position: static;
+    display: flex;
+    overflow-x: auto;
+    gap: 0.25rem;
+  }
+  .side button {
+    white-space: nowrap;
+  }
+  .keys div {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
 }
 </style>

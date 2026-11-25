@@ -1,46 +1,69 @@
-<!-- 按需注册四种语言，高亮器处理转义后再用 DOMPurify 过滤。 -->
+<!-- 只读代码块：行号 + 高亮；可切换自动换行（换行时隐藏行号，避免对不齐）。 -->
 <script setup lang="ts">
 import { computed } from 'vue'
-import hljs from 'highlight.js/lib/core'
-import cpp from 'highlight.js/lib/languages/cpp'
-import python from 'highlight.js/lib/languages/python'
-import javascript from 'highlight.js/lib/languages/javascript'
-import java from 'highlight.js/lib/languages/java'
-import DOMPurify from 'dompurify'
-const languages = { cpp, python, javascript, java }
-for (const [name, definition] of Object.entries(languages)) hljs.registerLanguage(name, definition)
-const props = defineProps<{ code: string; language: string }>()
-const html = computed(() => {
-  const language = props.language.toLowerCase().replace('c++', 'cpp')
-  if (!hljs.getLanguage(language)) return null
-  return DOMPurify.sanitize(hljs.highlight(props.code, { language }).value)
+import { highlight, escapeHtml } from '../../services/highlight'
+
+const props = withDefaults(defineProps<{ code: string; language: string; wrap?: boolean; numbers?: boolean }>(), {
+  wrap: false,
+  numbers: true,
 })
+const html = computed(() => highlight(props.code, props.language) ?? escapeHtml(props.code))
+const lines = computed(() => props.code.replace(/\n$/, '').split('\n').length)
+const showNumbers = computed(() => props.numbers && !props.wrap)
 </script>
 <template>
-  <pre><code v-if="html !== null" v-html="html"></code><code v-else>{{ code }}</code></pre>
+  <div class="code-block" :class="{ wrap }">
+    <div v-if="showNumbers" class="nums" aria-hidden="true">
+      <span v-for="n in lines" :key="n">{{ n }}</span>
+    </div>
+    <pre><code v-html="html"></code></pre>
+  </div>
 </template>
 <style scoped>
-pre {
-  margin: 0.8rem 0;
-  padding: 1rem;
-  background: #20362d;
-  color: #f0f6eb;
+.code-block {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
   overflow: auto;
-  max-height: 30rem;
-  border-radius: 10px;
+  max-height: 70vh;
+  font-family: var(--font-code);
   font-size: 0.88rem;
-  tab-size: 2;
-  line-height: 1.6;
+  line-height: 1.65;
 }
-pre :deep(.hljs-keyword),
-pre :deep(.hljs-literal) {
-  color: #f7cd99;
+.code-block:not(:has(.nums)) {
+  grid-template-columns: 1fr;
 }
-pre :deep(.hljs-string),
-pre :deep(.hljs-title) {
-  color: #b9deb5;
+.code-block.wrap {
+  grid-template-columns: minmax(0, 1fr);
 }
-pre :deep(.hljs-comment) {
-  color: #afbbb0;
+.nums {
+  position: sticky;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0.85rem 0.6rem 0.85rem 0.8rem;
+  text-align: right;
+  color: var(--muted);
+  opacity: 0.7;
+  background: var(--surface-2);
+  border-right: 1px solid var(--line);
+  user-select: none;
+  min-width: 2.8rem;
+  font-variant-numeric: tabular-nums;
+}
+pre {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  white-space: pre;
+  tab-size: 4;
+}
+.wrap pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+code {
+  font: inherit;
 }
 </style>

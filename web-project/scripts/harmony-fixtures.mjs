@@ -5,7 +5,7 @@ const root = new URL('../../', import.meta.url)
 const target = new URL('harmony-project/entry/src/test/GeneratedFixtures.ets', root)
 const read = async file => (await readFile(new URL(file, root), 'utf8')).replaceAll('\r\n', '\n')
 const cases = JSON.parse(await read('shared/test-cases.json'))
-const seed = JSON.parse(await read('shared/mock/seed.json'))
+const calendar = JSON.parse(await read('shared/test-calendar.json'))
 
 function literal(value) {
   return JSON.stringify(value).replace(/"([a-zA-Z]+)":/g, '$1: ')
@@ -24,11 +24,11 @@ const groups = [
   ['references', 'ReferenceCase', cases.references],
 ]
 const output = [
-  '// 此文件由 harmony-fixtures.mjs 从 shared/test-cases.json 和演示校历生成。',
+  '// 此文件由 harmony-fixtures.mjs 从 shared/test-cases.json 和 shared/test-calendar.json 生成。',
   "import { Course, SemesterConfig } from '../main/ets/model/Models'",
   "import { ParseCase, WeekCase, DayCase, NextCase, ConflictCase, ExportCase, ImportCase, ListCase, TimerCase, JsonCase, ReferenceCase } from './FixtureTypes'",
-  '', 'export const semester: SemesterConfig = ' + literal(seed.semester),
-  rows('courses', 'Course', seed.courses), ...groups.map(([name, type, items]) => rows(name,type,items)),
+  '', 'export const semester: SemesterConfig = ' + literal(calendar.semester),
+  rows('courses', 'Course', calendar.courses), ...groups.map(([name, type, items]) => rows(name,type,items)),
   'export const invalidWeeks: string[] = ' + literal(cases.invalidWeeks),
   'export const exportSample: ExportCase = ' + literal(cases.exports), '',
 ].join('\n')

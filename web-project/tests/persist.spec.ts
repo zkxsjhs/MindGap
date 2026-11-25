@@ -7,7 +7,10 @@ import { unpack } from '../src/plugins/snapshot'
 import { persist } from '../src/plugins/persist'
 import { useSettingsStore } from '../src/stores/settings'
 import { useTimerStore } from '../src/stores/timer'
+import { useScheduleStore } from '../src/stores/schedule'
 import { seed } from '../src/services/seed'
+import { migrate } from '../src/plugins/migrate'
+import legacy from './fixtures/legacy-demo-v1.json'
 
 function freshPinia() {
   const pinia = createPinia().use(persist)
@@ -85,14 +88,24 @@ it('损坏的 timerState 备份原文，保留能工作的整份初始状态', (
 })
 
 it('检验列表内的必填、可选字段和空种子的聊天记录，允许无锚点笔记', () => {
-  const bare = { ...seed.notes[0], anchor: undefined, courseId: undefined }
+  const note = {
+    id: 'n',
+    title: '队列',
+    content: '先进先出',
+    courseId: 'ds',
+    tags: ['线性表'],
+    anchor: { fileId: 'slides', page: 2 },
+    createdAt: 1,
+    updatedAt: 2,
+  }
+  const bare = { ...note, anchor: undefined, courseId: undefined }
   const chat = {
     id: 'c',
     title: '课堂提问',
     updatedAt: 1,
     messages: [{ id: 'm', role: 'assistant', content: '摘要', createdAt: 1, error: '网络中断' }],
   }
-  const initial = { notes: seed.notes, conversations: seed.conversations }
+  const initial = { notes: [] as unknown[], conversations: [] as unknown[] }
   const saved = unpack(JSON.stringify({ notes: [bare], conversations: [chat] }), initial)
   expect(saved.conversations).toEqual([chat])
   expect(saved.notes).toEqual([JSON.parse(JSON.stringify(bare))])
@@ -102,4 +115,52 @@ it('检验列表内的必填、可选字段和空种子的聊天记录，允许�
   expect(() =>
     unpack(JSON.stringify({ conversations: [{ ...chat, messages: [null] }] }), initial),
   ).toThrow()
+})
+
+it('空白初始数据不含任何预设课程、课件、笔记，AI 默认未连接', () => {
+  for (const key of ['courses', 'sessions', 'files', 'notes', 'snippets', 'conversations'] as const)
+    expect(seed[key]).toEqual([])
+  expect(seed.aiSettings.apiKey).toBe('')
+  expect(seed.aiSettings.useMock).toBe(false)
+})
+
+it('升级旧版快照时只移除演示记录，用户自己的数据和关联保持不变', () => {
+  const demo = legacy as unknown as Record<string, unknown[]> & { semester: { startDate: string } }
+  const mine = {
+    id: 'my-course',
+    name: '编译原理',
+    teacher: '',
+    location: '',
+    color: '#2f6fd0',
+    sessions: [{ dayOfWeek: 2, startPeriod: 1, endPeriod: 2, weeks: [1, 2, 3] }],
+    createdAt: 1,
+    updatedAt: 1,
+  }
+  const schedule = migrate('schedule', 1, { semester: demo.semester, courses: [...demo.courses, mine] })
+  expect(schedule.courses).toEqual([mine])
+  expect(schedule.configured).toBe(false)
+
+  const demoNote = demo.notes[0] as { courseId: string }
+  const myNote = { id: 'my-note', title: '自己的笔记', content: '', tags: [], courseId: demoNote.courseId, createdAt: 1, updatedAt: 1 }
+  const notes = migrate('notes', 1, { notes: [...demo.notes, myNote] })
+  expect(notes.notes).toEqual([{ ...myNote, courseId: undefined }].map((n) => JSON.parse(JSON.stringify(n))))
+
+  const settings = migrate('settings', 1, { ai: { ...seed.aiSettings, useMock: true, connectMode: 'devProxy' } })
+  expect(settings.ai).toMatchObject({ useMock: false, connectMode: 'auto' })
+  // 已经是新版本的数据不再处理
+  expect(migrate('schedule', 2, { courses: demo.courses }).courses).toBe(demo.courses)
+})
+
+it('通过持久化插件打开旧快照：演示课程被移除，并以新版本写回', () => {
+  const demo = legacy as unknown as { semester: unknown; courses: unknown[] }
+  localStorage.setItem('studydock:schedule', JSON.stringify({ version: 1, data: { semester: demo.semester, courses: demo.courses } }))
+  const pinia = freshPinia()
+  try {
+    const schedule = useScheduleStore(pinia)
+    expect(schedule.courses).toEqual([])
+    expect(schedule.configured).toBe(false)
+    expect(JSON.parse(localStorage.getItem('studydock:schedule')!).version).toBe(2)
+  } finally {
+    disposePinia(pinia)
+  }
 })

@@ -1,0 +1,57 @@
+知台 StudyDock · Windows x64 便携项目包
+
+先把整个 ZIP 解压到可写目录，例如“文档/知台”。再在解压出的 StudyDock 文件夹中双击入口。浏览器、Windows 10/11 x64 和系统自带的 tar.exe 即可；三个便携入口自带 Node.js 24.18.0 和构建依赖。
+
+想看可运行的成品
+  双击 1-启动知台.cmd。浏览器会打开 http://127.0.0.1:4188/ 。
+  窗口打开期间都可以访问；按 Ctrl+C 停止。
+  首次打开是空白的，按首页「开始使用知台」的四步设置：开学日期和作息、添加课程、导入课件、连接 AI。
+  连接 AI：设置 → AI 连接，选服务商，粘贴自己的 API Key，点「测试并保存」。
+  Key 只保存在这台电脑的浏览器里；浏览器被跨域拦截时，这个窗口会在本机代为转发。
+  没有 Key 也可以打开「体验模式」，用示例回答先试试 AI 功能。
+
+想改代码，边改边看
+  用编辑器打开整个 StudyDock 文件夹，双击 2-开发模式.cmd。
+  首次启动会把压缩依赖展开到 web-project/node_modules，请等窗口显示 http://127.0.0.1:5188/ 。
+  试着把 web-project/src/views/SettingsView.vue 中 h1 的“设置”改成别的文字并保存，打开设置页就能看到。
+  修改后想让第一个启动入口显示新版本，再双击 3-重新构建.cmd。构建成功后重新打开或刷新成品预览页。
+  两个端口对应两个浏览器存储空间。在开发页记的笔记只会在开发页出现。
+
+想了解项目结构
+  web-project/src              Vue 组件、路由、Pinia 状态、阅读器内核和 AI
+  web-project/server           本机 AI 转发（启动器和开发服务器共用，绕开模型服务的跨域限制）
+  web-project/tests            单元测试和浏览器流程验证
+  web-project/dist             已构建的可部署静态站点
+  web-project/dist-reader      已构建的独立课件阅读器、PDF worker 和字体资源
+  shared                       双端数据模型说明、测试样本、AI 提示词、两份原创课件
+  harmony-project              已完成的 ArkTS 源码、Hypium 用例、rawfile 离线资源及接入说明
+  docs/CODE_GUIDE.md           代码导读与答辩练习
+  docs/RUN.md                  使用标准 Node/npm 开发、测试及部署的步骤
+  docs/devlog.md               各阶段实测结果和待验证事项
+  portable                     便携运行时、离线依赖、可读的启动脚本及 Node 许可证
+  README.md                    项目总览、已知问题、截图和文档入口
+
+运行测试
+  先运行一次“开发模式”或“重新构建”展开依赖。在 StudyDock 目录打开终端，进入 web-project 后运行：
+    ..\portable\node.exe node_modules/vitest/vitest.mjs run
+  已安装项目支持版本的 Node/npm 时，也可以在 web-project 执行 npm test。
+
+其他系统 / 调整依赖版本
+  源码可在 macOS 和 Linux 上修改。请安装 Node.js 22.12+（22 系列）或 24+，在 web-project 执行 npm ci，然后 npm run dev。在这些系统上使用 npm 按锁文件安装本机依赖。
+
+鸿蒙端的当前状态
+  鸿蒙代码未经实际编译。包中包含共享阅读器和已经完成的原生部分。要继续运行鸿蒙端，请拿到小组已建好的 Stage 工程和 FocusCard，按 harmony-project/README.md 合并、构建并在模拟器验证。SDK、个人签名和真实 API Key 由组员在自己的机器配置。
+
+Git 历史
+  StudyDock-main.bundle 含 V1（提交 a9c2117）为止的开发历史。本包的源码是在它之上的 V2 优化（空白书桌、自主连接 AI、各模块重做），还没有提交。
+  只想看历史：在 StudyDock 中执行
+    git clone -b main StudyDock-main.bundle ../StudyDock-git
+  想把 V2 记成一次提交、接着用 Git 开发：在 StudyDock 中依次执行
+    git init -b main
+    git fetch StudyDock-main.bundle main
+    git reset FETCH_HEAD
+    git add -u
+    git add shared web-project
+    git commit -m "feat: V2 空白书桌、自主连接 AI 与各模块优化"
+  reset 只移动 Git 的记录，不会改动任何文件；node_modules、dist 和便携运行时按 .gitignore 或不在仓库中，不会被提交。
+  对用户数据的修改保存在本机浏览器。

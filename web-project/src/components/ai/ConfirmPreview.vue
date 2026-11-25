@@ -16,12 +16,27 @@ const title = ref(props.draft.title),
 const notes = useNotesStore(),
   snippets = useSnippetsStore(),
   schedule = useScheduleStore()
+const heading = computed(
+  () =>
+    ({
+      parseTimetable: '确认导入课程',
+      commentCode: '确认写回代码',
+      polishNote: '确认更新笔记',
+    })[props.draft.task] ?? '保存为笔记',
+)
+const confirmText = computed(() =>
+  props.draft.task === 'commentCode'
+    ? '写回代码片段'
+    : props.draft.task === 'polishNote'
+      ? '更新原笔记'
+      : '保存笔记',
+)
 const blocked = computed(
   () => !body.value.trim() || (props.draft.task !== 'commentCode' && !title.value.trim()),
 )
 function courses(list: Course[]) {
   list.forEach((c) => schedule.saveCourse(c))
-  toast('课程已导入')
+  toast('已导入 ' + list.length + ' 门课程', { tone: 'success' })
   emit('done')
 }
 function save() {
@@ -56,35 +71,64 @@ function save() {
       content: body.value,
       tags: original?.tags ?? [],
       courseId: original?.courseId ?? p.courseId,
+      pinned: original?.pinned,
       createdAt: original?.createdAt ?? now,
       updatedAt: now,
       anchor:
         original?.anchor ?? (p.fileId && p.page ? { fileId: p.fileId, page: p.page } : undefined),
     })
   }
-  toast('已保存确认后的内容')
+  toast('已保存', { tone: 'success' })
   emit('done')
 }
 </script>
 <template>
   <section class="draft">
-    <h3>确认写入</h3>
+    <header>
+      <h3>{{ heading }}</h3>
+      <p class="small muted">AI 生成的内容还没有保存。核对、修改后再确认。</p>
+    </header>
     <ImportPreview
       v-if="draft.task === 'parseTimetable'"
       :initial-text="draft.body"
       @save="courses"
     />
-    <form v-else class="stack" @submit.prevent="save">
-      <label v-if="draft.task !== 'commentCode'">
-        笔记标题
+    <form v-else class="stack tight" @submit.prevent="save">
+      <label v-if="draft.task !== 'commentCode'" class="field">
+        <span>笔记标题</span>
         <input v-model="title" required />
       </label>
-      <label>
-        可编辑草稿
-        <textarea v-model="body" rows="7" required />
+      <label class="field">
+        <span>{{ draft.task === 'commentCode' ? '带注释的代码' : '笔记正文' }}</span>
+        <textarea
+          v-model="body"
+          rows="8"
+          required
+          :class="{ code: draft.task === 'commentCode' }"
+        />
       </label>
-      <button class="btn primary" :disabled="blocked">确认保存</button>
+      <div class="toolbar">
+        <button class="btn primary" :disabled="blocked">{{ confirmText }}</button>
+        <button type="button" class="btn ghost" @click="emit('done')">放弃草稿</button>
+      </div>
     </form>
-    <button class="text-btn" @click="emit('done')">放弃草稿</button>
   </section>
 </template>
+<style scoped>
+.draft {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, var(--marker) 60%, var(--line));
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--marker-soft) 45%, var(--surface));
+}
+.draft header {
+  display: grid;
+  gap: 0.15rem;
+}
+textarea.code {
+  font-family: var(--font-code);
+  font-size: 0.85rem;
+}
+</style>

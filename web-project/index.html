@@ -1,2 +1,23 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#244a41"><link rel="icon" type="image/svg+xml" href="./icon.svg"><title>知台 StudyDock</title></head><body><div id="app"></div><script type="module" src="/src/main.ts"></script></body></html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1f5b4a" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <title>知台 StudyDock</title>
+    <script>
+      // 在页面渲染前套用保存的外观，避免深色模式下闪白
+      try {
+        var saved = JSON.parse(localStorage.getItem('studydock:settings') || '{}')
+        var theme = (saved.data || saved).theme || 'system'
+        var dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -16,11 +16,14 @@
 | --- | --- | --- |
 | 用户点击到了哪页 | src/router/index.ts、src/views/ | 路径、路径参数、查询参数和页面标题 |
 | 多个页面共享哪份数据 | src/stores/、src/types/models.ts | store id、数据结构、action 参数 |
-| 固定示例从哪里来 | src/services/seed.ts、仓库 shared/mock/seed.json | 类型为 StudySeed 的初始数据。各 store 首次使用时复制各自字段 |
+| 初始数据从哪里来 | src/services/seed.ts、仓库 shared/mock/seed.json | 类型为 StudySeed 的空白初始数据，各 store 首次使用时复制各自字段。旧版快照经 src/plugins/migrate.ts 升级 |
 | 日期、列表、计时为何这样算 | src/core/、tests/ 与仓库 shared/test-cases.json | 原始实体与确定性输入、期望结果 |
 | 课件内容在哪里 | src/services/fileStore.ts、src/stores/files.ts | Blob 或样本地址、文件元数据、上次页码 |
 | 相同课件如何在两端使用 | src/reader-core/、src/components/reader/、reader-assets/ | 统一页码、文字、缩略图和回调 |
-| AI 如何收到页面材料 | src/core/ai-context.ts、src/ai/、src/components/ai/ | 用户勾选的内容、请求、响应和保存预览 |
+| AI 如何收到页面材料 | src/core/ai-context.ts、src/ai/、src/services/aiBus.ts、src/components/ai/ | 页面调用 openAi(任务, 类型, 材料) 打开右侧抽屉；用户勾选的内容、请求、响应和保存预览 |
+| AI 请求发到哪里 | src/ai/openaiCompatible.ts、src/ai/providers.ts、server/aiProxy.mjs | 服务商预设、直连或本机转发、测试连接与获取模型列表 |
+| 界面的颜色和间距 | src/styles/tokens.css、base.css、shell.css | 浅色 / 深色两套变量；页面只引用变量 |
+| 笔记怎样自动保存 | src/components/notes/NoteEditor.vue、src/composables/useTextEdit.ts | 停笔 0.8 秒、离开页面或 Ctrl+S 时写入；工具栏和回车续写列表 |
 
 `App.vue` 组织外层布局，路由视图承载各模块。组件用 props 接收数据，用 emit 暴露意图。store 维护跨页面状态。一门课程、一次专注或一条笔记有独立 id，编辑标题不影响引用。
 
@@ -63,7 +66,7 @@ PDF 的清晰度由显示尺寸和设备像素比共同决定，缓存最多保�
 | 改标题 | 修改对应视图模板的 h1。浏览器标签页由路由 meta.title 决定 | 打开对应页面，检查页面标题或浏览器标签 |
 | 增加列表项 | 在课程表单填一门新课，沿 saveCourse 跟踪到 courses 数组 | 选中对应周次、刷新并核对课程 |
 | 修改校验规则 | 如要把笔记标题上限调短，同时核对 NoteEditor 的输入限制和保存时检查 | 测试上限内、刚好到上限和超限三种输入 |
-| 说明组件数据来源 | TimerControls 订阅计时 store。初始默认值来自 seed，历史状态由 persist 恢复 | 在一个页面开始，在另一个页面看到同一结束时间 |
+| 说明组件数据来源 | FocusStage 和顶栏计时标签都通过 useTimerView 读取计时 store。初始默认值来自 seed，历史状态由 persist 恢复 | 在专注页开始，在顶栏和首页看到同一剩余时间 |
 | 解释一个错误 | 用 `8-1周` 触发周次错误，走到 parseWeeks 的有序边界判断。改为 `1-8周` | 表单恢复可提交，且相应周次出现在课表中 |
 
 ## 鸿蒙部分如何接着读

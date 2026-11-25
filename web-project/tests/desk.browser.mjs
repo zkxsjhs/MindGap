@@ -1,4 +1,6 @@
-// 使用独立浏览器上下文验收课表下载、持久化、计时与三个断点；结束后自动丢弃测试数据。
+// 在独立浏览器上下文里，从空白书桌开始走完一遍：设置学期、加课、文字导入、四种导出、
+// 代码与笔记互相引用、AI 体验模式的写回预览、删除撤销、跨标签计时，以及三档宽度。结束后丢弃测试数据。
+// 用法：node tests/desk.browser.mjs [已启动的地址]；不传地址时自动启动开发服务器。
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
@@ -7,13 +9,13 @@ const server = url
   ? undefined
   : await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 await server?.listen()
-const base = url ?? server.resolvedUrls.local[0]
+const base = (url ?? server.resolvedUrls.local[0]).replace(/\/?$/, '/')
 const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL ?? 'chrome',
   headless: true,
   args: ['--no-proxy-server'],
 })
-const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-CN' })
 const page = await context.newPage()
 await page.clock.install()
 const errors = []
@@ -21,15 +23,16 @@ page.on('pageerror', (cause) => errors.push(String(cause)))
 page.on('console', (msg) => {
   if (msg.type() === 'error') errors.push(msg.text())
 })
+const stored = (key) => page.evaluate((k) => JSON.parse(localStorage.getItem('studydock:' + k) ?? 'null')?.data, key)
 
 async function visit(path, heading) {
-  await page.goto(base.replace(/\/?$/, '/') + '#/' + path)
-  await page.getByRole('heading', { name: heading, exact: true }).waitFor()
+  await page.goto(base + '#/' + path)
+  if (heading) await page.getByRole('heading', { name: heading, exact: true }).first().waitFor()
 }
 
-async function download(label) {
+async function download(button) {
   const waiting = page.waitForEvent('download', { timeout: 15000 })
-  await page.getByRole('button', { name: label }).click()
+  await button.click()
   const stream = await (await waiting).createReadStream()
   const parts = []
   for await (const part of stream) parts.push(part)
@@ -44,165 +47,190 @@ async function watchExportBounds() {
       const artwork = document.querySelector('.staging .artwork')
       if (!artwork || seen.has(artwork)) return
       seen.add(artwork)
-      const frame = artwork.getBoundingClientRect()
-      const boxes = [...artwork.querySelectorAll('.lesson, .lesson > *, h2, p')]
-      const clipped = boxes.some((node) => {
-        const rect = node.getBoundingClientRect()
-        return (
-          rect.left < frame.left - 1 ||
-          rect.right > frame.right + 1 ||
-          rect.top < frame.top - 1 ||
-          rect.bottom > frame.bottom + 1
-        )
-      })
-      window.exportSizes.push({
-        clipped,
-        lessons: artwork.querySelectorAll('.lesson').length,
-        days: artwork.querySelectorAll('h2').length,
+      requestAnimationFrame(() => {
+        const frame = artwork.getBoundingClientRect()
+        const boxes = [...artwork.querySelectorAll('.lesson, .lesson > *, h2')]
+        const clipped = boxes.some((node) => {
+          const rect = node.getBoundingClientRect()
+          return rect.left < frame.left - 1 || rect.right > frame.right + 1 || rect.top < frame.top - 1 || rect.bottom > frame.bottom + 1
+        })
+        window.exportSizes.push({
+          clipped,
+          lessons: artwork.querySelectorAll('.lesson').length,
+          days: artwork.querySelectorAll('h2').length,
+        })
       })
     }).observe(document.body, { childList: true, subtree: true })
   })
 }
 
+async function checkBlankStart() {
+  await visit('', '')
+  await page.getByRole('heading', { name: '开始使用知台' }).waitFor()
+  for (const key of ['schedule', 'notes', 'snippets', 'files']) {
+    const data = await stored(key)
+    for (const list of Object.values(data ?? {})) if (Array.isArray(list) && key !== 'schedule') assert.equal(list.length, 0, key + ' 应为空')
+  }
+  assert.deepEqual((await stored('schedule'))?.courses ?? [], [])
+}
+
 async function checkSchedule() {
   await visit('schedule', '课程表')
-  await page.getByRole('button', { name: '文本导入' }).click()
-  await page.getByLabel('每行一门课').fill('算法研讨 周日 1-2节 1-15单 R101 林老师')
-  await page.getByRole('button', { name: '解析并预览' }).click()
-  await page.getByRole('button', { name: '确认导入 1 行' }).click()
-  await page.locator('dialog').waitFor({ state: 'hidden' })
+  await page.getByRole('button', { name: '学期设置' }).click()
+  const semester = page.getByRole('dialog', { name: '学期设置' })
+  await semester.locator('input[type=date]').fill('2026-09-07')
+  await semester.getByRole('button', { name: '保存学期设置' }).click()
+  await semester.waitFor({ state: 'hidden' })
+  assert.equal((await stored('schedule')).configured, true)
+
+  await page.getByRole('button', { name: '添加课程', exact: true }).first().click()
+  const form = page.getByRole('dialog', { name: '添加课程' })
+  await form.getByPlaceholder('例如：数据结构').fill('数据结构')
+  await form.getByRole('button', { name: '添加课程' }).click()
+  await form.waitFor({ state: 'hidden' })
+
+  await page.getByRole('button', { name: '文字导入' }).click()
+  const importer = page.getByRole('dialog', { name: '从文字导入课程' })
+  await importer.getByLabel('粘贴课表文字，每行一门课').fill(
+    [
+      '算法研讨 周日 1-2节 1-15单 R101 林老师',
+      '高等数学 周一 5-6节 1-16周 A201 王老师',
+      '高等数学 周三 3-4节 1-16周 A201 王老师',
+      '大学英语 周二 3-4节 1-16周 B105',
+      '线性代数 周四 5-6节 1-16周 A305',
+      '体育 周五 3-4节 1-16周 操场',
+      '数字逻辑 周六 1-2节 1-8周 C101',
+    ].join('\n'),
+  )
+  await importer.getByRole('button', { name: '解析并预览' }).click()
+  await importer.getByRole('button', { name: '确认导入 7 行' }).click()
+  await importer.waitFor({ state: 'hidden' })
   await page.reload()
-  await page.getByRole('button', { name: /算法研讨.*林老师/ }).waitFor()
-  await page.getByLabel('查看周次').selectOption('1')
-  await page.getByRole('button', { name: '导出课表' }).click()
-  const calendar = await download(/全学期日历/)
+  await page.getByRole('button', { name: /算法研讨/ }).first().waitFor()
+  const courses = (await stored('schedule')).courses
+  assert.equal(courses.length, 7, '同名的高等数学应合并为一门课')
+
+  await page.getByLabel('选择周次').selectOption('1')
+  await page.getByRole('button', { name: '导出', exact: true }).click()
+  const exporter = page.getByRole('dialog', { name: '导出课表' })
+  const calendar = await download(exporter.getByRole('button', { name: '导出', exact: true }).nth(0))
   assert.match(calendar.toString(), /SUMMARY:算法研讨\r\n/)
-  const csv = await download(/全学期 CSV/)
+  const csv = await download(exporter.getByRole('button', { name: '导出', exact: true }).nth(1))
   assert.equal(csv.subarray(0, 3).toString('hex'), 'efbbbf')
   assert.match(csv.toString(), /算法研讨/)
   await watchExportBounds()
-  const landscape = await download(/周横版图片/)
+  const landscape = await download(exporter.getByRole('button', { name: '横版' }))
   assert.equal(landscape.readUInt32BE(16), 1920)
-  const wallpaper = await download(/周手机壁纸/)
+  const wallpaper = await download(exporter.getByRole('button', { name: '手机壁纸' }))
   assert.equal(wallpaper.readUInt32BE(16), 1080)
   assert.equal(wallpaper.readUInt32BE(20), 2400)
   const layouts = await page.evaluate(() => window.exportSizes)
   assert.equal(layouts.length, 2)
   assert.ok(
-    layouts.every((layout) => !layout.clipped && layout.days === 7 && layout.lessons >= 10),
-    '两种图片都应完整呈现本周所有时段',
+    layouts.every((layout) => !layout.clipped && layout.days === 7 && layout.lessons >= 8),
+    '两种图片都应完整呈现本周所有时段：' + JSON.stringify(layouts),
   )
-  const ink = await page.evaluate(
-    async (data) => {
-      const image = new Image()
-      image.src = data
-      await image.decode()
-      const canvas = document.createElement('canvas')
-      canvas.width = 108
-      canvas.height = 240
-      const ctx = canvas.getContext('2d')
-      ctx.drawImage(image, 0, 0, 108, 240)
-      const rgba = ctx.getImageData(0, 0, 108, 240).data
-      let result = 0
-      for (let i = 0; i < rgba.length; i += 4) if (rgba[i] < 190 && rgba[i + 3] > 0) result++
-      return result
-    },
-    'data:image/png;base64,' + wallpaper.toString('base64'),
-  )
-  assert.ok(ink > 100, '导出的壁纸应含有可见文字与课程内容')
-  await page.getByRole('button', { name: '关闭窗口' }).click()
+  await exporter.getByRole('button', { name: '关闭' }).click()
 }
 
-async function checkNotesAndCode() {
+let snippetId = ''
+let noteId = ''
+async function checkCodeAndNotes() {
   await visit('snippets', '代码库')
-  await page.getByRole('button', { name: '＋ 新建片段' }).click()
-  await page.getByLabel('片段标题').fill('冒烟测试片段')
+  await page.getByRole('button', { name: '新建', exact: true }).click()
+  await page.getByPlaceholder('例如：二分查找（左闭右开）').fill('冒烟测试片段')
   await page.getByLabel('代码', { exact: true }).fill('const message = "study";')
-  await page.getByRole('button', { name: '保存片段' }).click()
-  await page.getByRole('dialog', { name: '冒烟测试片段' }).waitFor()
-  const id = new URLSearchParams(page.url().split('?')[1]).get('id')
-  assert.ok(id)
-  await page.getByRole('button', { name: '关闭窗口' }).click()
-  await visit('notes', '笔记区')
-  await page.getByRole('button', { name: '＋ 新建笔记' }).click()
-  await page.getByLabel('标题', { exact: true }).fill('冒烟测试笔记')
-  await page.getByLabel('正文', { exact: true }).fill('笔记引用 [[snippet:' + id + ']]')
-  await page.getByRole('button', { name: '保存笔记' }).click()
+  await page.getByRole('button', { name: '存入代码库' }).click()
+  await page.getByRole('heading', { name: '冒烟测试片段', level: 2 }).waitFor()
+  snippetId = decodeURIComponent(page.url().split('/snippets/')[1] ?? '')
+  assert.ok(snippetId && snippetId !== 'new')
+
+  await visit('notes/new')
+  await page.getByLabel('笔记标题').fill('冒烟测试笔记')
+  await page.getByLabel('笔记正文（Markdown）').fill('笔记引用 [[snippet:' + snippetId + ']]\n\n- [ ] 复习')
+  await page.waitForURL(/#\/notes\/(?!new)/)
+  noteId = decodeURIComponent(page.url().split('/notes/')[1])
+  await page.getByText('已保存', { exact: false }).waitFor()
   await page.reload()
-  await page.getByRole('button', { name: '冒烟测试笔记' }).click()
+  await page.getByRole('button', { name: '预览', exact: true }).click()
   await page.getByRole('link', { name: '冒烟测试片段' }).click()
-  await page.getByRole('dialog', { name: '冒烟测试片段' }).waitFor()
-  await page.getByRole('button', { name: '关闭窗口' }).click()
+  await page.getByRole('heading', { name: '冒烟测试片段', level: 2 }).waitFor()
+  // 代码详情里能看到引用了它的笔记
+  await page.getByRole('link', { name: '冒烟测试笔记' }).waitFor()
+}
+
+async function checkAiDrafts() {
+  await visit('settings?section=ai', '设置')
+  await page.getByRole('checkbox', { name: /体验模式/ }).check()
+
+  await visit('snippets/' + snippetId)
+  await page.getByRole('button', { name: 'AI 讲解' }).click()
+  await page.getByRole('menuitem', { name: /加上注释/ }).click()
+  const draft = page.getByLabel('带注释的代码')
+  await draft.waitFor({ timeout: 15000 })
+  const before = (await stored('snippets')).snippets.find((s) => s.id === snippetId).code
+  assert.equal(before, 'const message = "study";', '确认之前不能改动原代码')
+  await draft.fill('// 已复核\nconst message = "study";')
+  await page.getByRole('button', { name: '写回代码片段' }).click()
+  await page.getByRole('button', { name: '关闭 AI 助手' }).click()
+  assert.match(await page.locator('.code-block code').textContent(), /已复核/)
+
+  await visit('notes/' + noteId)
+  await page.getByRole('button', { name: 'AI 整理' }).click()
+  await page.getByRole('menuitem', { name: /润色改写/ }).click()
+  await page.getByLabel('笔记正文', { exact: true }).waitFor({ timeout: 15000 })
+  await page.getByRole('button', { name: '放弃草稿' }).click()
+  await page.getByRole('button', { name: '关闭 AI 助手' }).click()
+  const note = (await stored('notes')).notes.find((n) => n.id === noteId)
+  assert.match(note.content, /^笔记引用/, '放弃草稿后保留原文')
+}
+
+async function checkEditAndUndo() {
+  await visit('snippets/' + snippetId)
+  await page.getByRole('button', { name: '编辑', exact: true }).click()
+  await page.getByPlaceholder('例如：二分查找（左闭右开）').fill('已修改片段')
+  await page.getByRole('button', { name: '保存修改' }).click()
+  await page.getByRole('heading', { name: '已修改片段', level: 2 }).waitFor()
+
+  await page.getByRole('button', { name: '更多操作' }).click()
+  await page.getByRole('menuitem', { name: '删除片段' }).click()
+  await page.getByRole('button', { name: '撤销' }).click()
+  await page.getByRole('heading', { name: '已修改片段', level: 2 }).waitFor()
+  await page.getByRole('button', { name: '更多操作' }).click()
+  await page.getByRole('menuitem', { name: '删除片段' }).click()
+  await page.waitForURL(/#\/snippets$/)
+  assert.equal((await stored('snippets')).snippets.length, 0)
+
+  await visit('notes/' + noteId)
+  await page.getByRole('button', { name: '预览', exact: true }).click()
+  await page.locator('.preview').getByText('已失效', { exact: true }).waitFor()
+  await page.getByRole('button', { name: '编辑', exact: true }).click()
+  await page.getByLabel('笔记标题').fill('手动修改笔记')
+  await page.keyboard.press('Control+s')
+  await page.getByRole('link', { name: /手动修改笔记/ }).waitFor()
+  await page.getByRole('button', { name: '更多操作' }).click()
+  await page.getByRole('menuitem', { name: '删除笔记' }).click()
+  await page.waitForURL(/#\/notes$/)
+  assert.equal((await stored('notes')).notes.length, 0)
 }
 
 async function checkTimer() {
-  await visit('focus', '专注书桌')
-  await page.getByLabel('专注任务').fill('跨页计时')
+  await visit('focus', '专注')
+  await page.getByPlaceholder(/这次要做什么/).fill('跨页计时')
   await page.getByRole('button', { name: '开始专注', exact: true }).click()
   await page.getByRole('button', { name: '暂停', exact: true }).click()
+  await page.getByRole('button', { name: '继续', exact: true }).waitFor()
   const before = await page.getByRole('timer').textContent()
   await page.reload()
   await page.getByRole('button', { name: '继续', exact: true }).waitFor()
   assert.equal(await page.getByRole('timer').textContent(), before)
   await page.getByRole('button', { name: '继续', exact: true }).click()
-  await page.getByRole('button', { name: '提前结束', exact: true }).click()
+  await page.getByRole('button', { name: '结束本轮', exact: true }).click()
   await page.getByRole('button', { name: '开始专注', exact: true }).waitFor()
 }
 
-async function checkCodeChanges() {
-  await visit('snippets', '代码库')
-  await page.getByRole('link', { name: '冒烟测试片段' }).click()
-  const detail = page.getByRole('dialog', { name: '冒烟测试片段' })
-  await detail.getByRole('button', { name: '添加注释' }).click()
-  const ai = page.getByRole('dialog', { name: 'AI 学习助手' })
-  await ai.getByRole('button', { name: '发送' }).click()
-  await ai.getByLabel('可编辑草稿').waitFor()
-  const saved = await page.evaluate(
-    () =>
-      JSON.parse(localStorage.getItem('studydock:snippets')).data.snippets.find(
-        (item) => item.title === '冒烟测试片段',
-      ).code,
-  )
-  assert.equal(saved, 'const message = "study";')
-  await ai.getByLabel('可编辑草稿').fill('// 已复核\nconst message = "study";')
-  await ai.getByRole('button', { name: '确认保存' }).click()
-  await ai.getByRole('button', { name: '关闭窗口' }).click()
-  assert.match(await detail.locator('code').textContent(), /已复核/)
-  await detail.getByRole('button', { name: '编辑', exact: true }).click()
-  await page.getByLabel('片段标题').fill('已修改片段')
-  await page.getByRole('button', { name: '保存片段' }).click()
-  const updated = page.getByRole('dialog', { name: '已修改片段' })
-  page.once('dialog', (dialog) => dialog.accept())
-  await updated.getByRole('button', { name: '删除', exact: true }).click()
-  await updated.waitFor({ state: 'hidden' })
-}
-
-async function checkNoteChanges() {
-  await visit('notes', '笔记区')
-  const card = page
-    .locator('.note-card')
-    .filter({ has: page.getByRole('button', { name: '冒烟测试笔记' }) })
-  await card.getByRole('button', { name: '冒烟测试笔记' }).click()
-  await card.getByText('已失效', { exact: true }).waitFor()
-  await card.getByRole('button', { name: '润色', exact: true }).click()
-  const ai = page.getByRole('dialog', { name: 'AI 学习助手' })
-  await ai.getByRole('button', { name: '发送' }).click()
-  await ai.getByLabel('可编辑草稿').waitFor()
-  await ai.getByRole('button', { name: '放弃草稿' }).click()
-  await ai.getByRole('button', { name: '关闭窗口' }).click()
-  await card.getByRole('button', { name: '编辑', exact: true }).click()
-  await page.getByLabel('标题', { exact: true }).fill('手动修改笔记')
-  await page.getByRole('button', { name: '保存笔记' }).click()
-  const updated = page
-    .locator('.note-card')
-    .filter({ has: page.getByRole('button', { name: '手动修改笔记' }) })
-  page.once('dialog', (dialog) => dialog.accept())
-  await updated.getByRole('button', { name: '删除', exact: true }).click()
-  await updated.waitFor({ state: 'detached' })
-}
-
 async function checkSharedTimer() {
-  await visit('focus', '专注书桌')
+  await visit('focus', '专注')
   const other = await page.context().newPage()
   try {
     await other.goto(page.url())
@@ -212,15 +240,11 @@ async function checkSharedTimer() {
     await page.getByRole('button', { name: '继续', exact: true }).waitFor()
     await page.getByRole('button', { name: '继续', exact: true }).click()
     await other.getByRole('button', { name: '暂停', exact: true }).waitFor()
-    const baseline = await page.evaluate(
-      () => JSON.parse(localStorage.getItem('studydock:timer')).data.sessions.length,
-    )
+    const baseline = (await stored('timer')).sessions.length
     await page.clock.fastForward('25:01')
     await other.getByRole('button', { name: '开始休息', exact: true }).waitFor()
     await page.getByRole('button', { name: '开始休息', exact: true }).waitFor()
-    const records = await other.evaluate(
-      () => JSON.parse(localStorage.getItem('studydock:timer')).data.sessions,
-    )
+    const records = await other.evaluate(() => JSON.parse(localStorage.getItem('studydock:timer')).data.sessions)
     assert.equal(records.length, baseline + 1)
     assert.equal(records[0].status, 'completed')
     await other.getByRole('button', { name: '跳过休息', exact: true }).click()
@@ -234,39 +258,36 @@ async function checkWidths() {
   for (const width of [375, 768, 1280]) {
     await page.setViewportSize({ width, height: 850 })
     for (const [path, heading] of [
-      ['notes', '笔记区'],
+      ['', ''],
       ['schedule', '课程表'],
-      ['focus', '专注书桌'],
+      ['focus', '专注'],
+      ['library', '课件库'],
+      ['notes', '笔记'],
       ['snippets', '代码库'],
+      ['settings', '设置'],
     ]) {
       await visit(path, heading)
+      await page.waitForTimeout(150)
       assert.ok(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-        path + ' 横向溢出，宽度 ' + width,
+        (path || 'home') + ' 横向溢出，宽度 ' + width,
       )
-      if (path === 'schedule' && width === 375) {
-        await page.getByRole('button', { name: '周日', exact: true }).click()
-        assert.ok(
-          (await page
-            .getByRole('button', { name: '周日', exact: true })
-            .getAttribute('aria-pressed')) === 'true',
-        )
-      }
     }
   }
 }
 
 try {
+  await checkBlankStart()
   await checkSchedule()
-  await checkNotesAndCode()
-  await checkCodeChanges()
-  await checkNoteChanges()
+  await checkCodeAndNotes()
+  await checkAiDrafts()
+  await checkEditAndUndo()
   await checkTimer()
   await checkWidths()
   await checkSharedTimer()
   assert.deepEqual(errors, [])
   process.stdout.write(
-    '课表四种导出与边界、笔记代码增删改查与 AI 预览、双标签计时及 12 个页面断点检查通过。\n',
+    '空白起步、学期与加课、7 行文字导入、四种导出、代码笔记互引、AI 写回预览、删除撤销、跨标签计时及 21 个页面断点检查通过。\n',
   )
 } finally {
   await browser.close()

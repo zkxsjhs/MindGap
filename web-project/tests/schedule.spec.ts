@@ -1,7 +1,7 @@
 // 用统一的校历样本验证周次边界、单双周、下一节课和冲突判定。
 import { describe, expect, it } from 'vitest'
 import cases from '../../shared/test-cases.json'
-import seed from '../../shared/mock/seed.json'
+import seed from '../../shared/test-calendar.json'
 import {
   detectConflicts,
   getCoursesOn,

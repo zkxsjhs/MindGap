@@ -1,17 +1,27 @@
-// 两端选定同一服务地址后才允许开发代理附带用户密钥。
+// 规范化模型服务地址：只接受 HTTPS，或本机的 HTTP 服务（例如 Ollama、LM Studio）。
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
+
+export function isLocalUrl(value: string) {
+  try {
+    return LOCAL_HOSTS.has(new URL(value).hostname)
+  } catch {
+    return false
+  }
+}
+
 export function endpoint(value: string) {
   try {
-    const url = new URL(value)
-    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash)
-      return ''
+    const url = new URL(value.trim())
+    const local = url.protocol === 'http:' && LOCAL_HOSTS.has(url.hostname)
+    if ((url.protocol !== 'https:' && !local) || url.username || url.password) return ''
+    if (url.search || url.hash) return ''
     return (url.origin + url.pathname).replace(/\/+$/, '')
   } catch {
     return ''
   }
 }
-export function proxyError(base: string, target: string) {
-  if (!target) return '开发代理尚未配置，请填写 AI_PROXY_TARGET 并重启开发服务。'
-  return endpoint(base) === endpoint(target)
-    ? ''
-    : '代理目标与 Base URL 不一致，请核对服务和配置后再发送。'
+
+// 常见误填：把完整的 /chat/completions 地址填进 Base URL。
+export function normalizeBaseUrl(value: string) {
+  return value.trim().replace(/\/chat\/completions\/?$/, '').replace(/\/+$/, '')
 }

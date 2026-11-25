@@ -1,6 +1,7 @@
 // markdown-it 在普通链接前识别学习引用，目标消失时仍保留可读提示。
 import MarkdownIt from 'markdown-it'
 import DOMPurify from 'dompurify'
+import { highlight, escapeHtml } from '../../services/highlight'
 import type { NoteAnchor, Snippet, StudyFile } from '../../types/models'
 
 type LinkTarget = Pick<StudyFile, 'id' | 'name' | 'pageCount'>
@@ -29,7 +30,7 @@ function referencePlugin(md: MarkdownIt, files: LinkTarget[], snippets: CodeTarg
       let target: Target | null = null
       if (match[1] === 'slide') target = slideTarget(files, match[2], Number(match[3]))
       else if (snippet && !match[3])
-        target = { href: '#/snippets?id=' + encodeURIComponent(snippet.id), text: snippet.title }
+        target = { href: '#/snippets/' + encodeURIComponent(snippet.id), text: snippet.title }
       const token = state.push('study-reference', '', 0)
       token.content = target?.text ?? '已失效'
       token.attrSet('href', target?.href ?? '')
@@ -45,9 +46,40 @@ function referencePlugin(md: MarkdownIt, files: LinkTarget[], snippets: CodeTarg
   }
 }
 
+// - [ ] 任务列表：把列表项开头的 [ ] / [x] 渲染成只读复选框
+function taskListPlugin(md: MarkdownIt) {
+  md.core.ruler.after('inline', 'study-tasks', (state) => {
+    const tokens = state.tokens
+    for (let i = 2; i < tokens.length; i++) {
+      const inline = tokens[i]
+      if (inline.type !== 'inline' || tokens[i - 1].type !== 'paragraph_open') continue
+      if (tokens[i - 2].type !== 'list_item_open') continue
+      const first = inline.children?.[0]
+      const match = first?.type === 'text' ? /^\[([ xX])\]\s+/.exec(first.content) : null
+      if (!first || !match) continue
+      first.content = first.content.slice(match[0].length)
+      const done = match[1] !== ' '
+      const box = new state.Token('html_inline', '', 0)
+      box.content =
+        '<span class="task-box' + (done ? ' done' : '') + '" role="img" aria-label="' + (done ? '已完成' : '未完成') + '"></span>'
+      inline.children!.unshift(box)
+      tokens[i - 2].attrJoin('class', 'task')
+    }
+  })
+}
+
 export function renderNote(text: string, files: LinkTarget[], snippets: CodeTarget[]): string {
-  const md = new MarkdownIt({ html: false, breaks: true, linkify: false })
+  const md = new MarkdownIt({
+    html: false,
+    breaks: true,
+    linkify: false,
+    highlight(code, lang) {
+      const html = lang ? highlight(code, lang) : null
+      return '<pre class="code"><code>' + (html ?? escapeHtml(code)) + '</code></pre>'
+    },
+  })
   md.use(referencePlugin, files, snippets)
+  md.use(taskListPlugin)
   return DOMPurify.sanitize(md.render(text))
 }
 

@@ -1,10 +1,12 @@
-<!-- 课件工具栏通过统一控制器翻页；页码和提取的文字交给外层保存和使用。 -->
+<!-- 课件画布：由外层控制页码和缩放，内部通过统一控制器渲染 PDF / PPTX。
+     页码、页面文字和错误通过事件交给阅读页；左右方向键翻页。 -->
 <script setup lang="ts">
 import { ref, shallowRef, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { ReaderController } from '../../reader-core/controller'
 import type { ReaderEngine, ReaderSource, ReaderType } from '../../reader-core/engine'
 import ReaderThumbnails from './ReaderThumbnails.vue'
-const props = defineProps<{ source: ReaderSource; type: ReaderType; page: number }>()
+
+const props = defineProps<{ source: ReaderSource; type: ReaderType; page: number; scale: number; rail: boolean }>()
 const emit = defineEmits<{
   ready: [count: number]
   pageChange: [page: number]
@@ -12,19 +14,14 @@ const emit = defineEmits<{
   error: [message: string]
 }>()
 const host = ref<HTMLElement>()
+const paper = ref<HTMLElement>()
 const count = ref(0)
 const current = ref(1)
-const scale = ref(1)
 const loading = ref(false)
 const error = ref('')
-const keyword = ref('')
-const hits = ref<number[]>([])
-const searched = ref(false)
-const searching = ref(false)
 const engine = shallowRef<ReaderEngine>()
 let observer: ResizeObserver | undefined
 let width = 0
-let searchId = 0
 const controller = new ReaderController({
   onReady(total) {
     count.value = total
@@ -34,6 +31,7 @@ const controller = new ReaderController({
   onPageChange(page) {
     current.value = page
     loading.value = false
+    paper.value?.scrollTo({ top: 0 })
     emit('pageChange', page)
   },
   onPageText(text) {
@@ -50,51 +48,17 @@ async function goTo(page: number) {
   if (!host.value || !count.value) return
   loading.value = true
   error.value = ''
-  await controller.show(
-    Math.min(count.value, Math.max(1, Math.trunc(page) || 1)),
-    host.value,
-    scale.value,
-  )
+  await controller.show(Math.min(count.value, Math.max(1, Math.trunc(page) || 1)), host.value, props.scale)
 }
 async function open() {
   loading.value = true
   error.value = ''
   count.value = 0
   engine.value = undefined
-  hits.value = []
-  searched.value = false
-  searching.value = false
-  searchId++
-  scale.value = 1
   host.value?.replaceChildren()
   if (await controller.open(props.type, props.source)) {
     await nextTick()
     await goTo(props.page)
-  }
-}
-async function find() {
-  const id = ++searchId
-  searching.value = true
-  searched.value = false
-  try {
-    const result = await engine.value?.search(keyword.value)
-    if (id !== searchId) return
-    hits.value = result || []
-    searched.value = true
-    if (hits.value[0]) await goTo(hits.value[0])
-  } catch (reason) {
-    if (id === searchId) controller.report(reason)
-  } finally {
-    if (id === searchId) searching.value = false
-  }
-}
-function keydown(event: KeyboardEvent) {
-  if ((event.target as HTMLElement).matches('input,select,textarea,button,[contenteditable]'))
-    return
-  const offset = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
-  if (offset) {
-    event.preventDefault()
-    void goTo(current.value + offset)
   }
 }
 watch(() => [props.type, props.source], open)
@@ -104,98 +68,135 @@ watch(
     if (value !== current.value) void goTo(value)
   },
 )
-watch(scale, () => {
-  if (count.value) void goTo(current.value)
-})
-watch(keyword, () => {
-  searchId++
-  hits.value = []
-  searching.value = searched.value = false
-})
+watch(
+  () => props.scale,
+  () => {
+    if (count.value) void goTo(current.value)
+  },
+)
+watch(
+  () => props.rail,
+  () =>
+    void nextTick(() => {
+      if (count.value) void goTo(current.value)
+    }),
+)
+function keydown(event: KeyboardEvent) {
+  if ((event.target as HTMLElement).matches('input,select,textarea,[contenteditable]')) return
+  if (document.querySelector('dialog[open]')) return
+  const next = ['ArrowRight', 'PageDown'].includes(event.key) ? 1 : ['ArrowLeft', 'PageUp'].includes(event.key) ? -1 : 0
+  if (next) {
+    event.preventDefault()
+    void goTo(current.value + next)
+  } else if (event.key === 'Home') void goTo(1)
+  else if (event.key === 'End') void goTo(count.value)
+}
 onMounted(() => {
   void open()
+  window.addEventListener('keydown', keydown)
   observer = new ResizeObserver((entries) => {
     const next = Math.round(entries[0]?.contentRect.width ?? 0)
-    if (width !== next && count.value && !loading.value) void goTo(current.value)
+    if (Math.abs(width - next) > 8 && count.value && !loading.value) void goTo(current.value)
     width = next
   })
   if (host.value) observer.observe(host.value)
 })
 onBeforeUnmount(() => {
-  searchId++
+  window.removeEventListener('keydown', keydown)
   observer?.disconnect()
   void controller.destroy().catch((reason) => controller.report(reason))
 })
-defineExpose({ getPageText: async (n: number) => (await engine.value?.getPageText(n)) ?? '' })
+defineExpose({
+  goTo,
+  reload: open,
+  getPageText: async (n: number) => (await engine.value?.getPageText(n)) ?? '',
+  search: async (keyword: string) => (await engine.value?.search(keyword)) ?? [],
+})
 </script>
 <template>
-  <section
-    class="engine-viewer"
-    tabindex="0"
-    aria-label="课件阅读器，左右方向键翻页"
-    @keydown="keydown"
-  >
-    <div class="reader-controls">
-      <button type="button" :disabled="!count || current <= 1" @click="goTo(current - 1)">
-        上一页
-      </button>
-      <label>
-        页码
-        <input
-          type="number"
-          :value="current"
-          min="1"
-          :max="count"
-          :disabled="!count"
-          @change="goTo(Number(($event.target as HTMLInputElement).value))"
-        />
-        / {{ count }}
-      </label>
-      <button type="button" :disabled="current >= count" @click="goTo(current + 1)">下一页</button>
-      <label>
-        缩放
-        <select v-model.number="scale">
-          <option v-for="n in [0.75, 1, 1.25, 1.5, 2]" :key="n" :value="n">
-            {{ Math.round(n * 100) }}%
-          </option>
-        </select>
-      </label>
-    </div>
-    <form class="reader-controls" @submit.prevent="find">
-      <label>
-        页内文字
-        <input v-model="keyword" type="search" placeholder="搜索整份课件" />
-      </label>
-      <button :disabled="!count || !keyword.trim() || searching">
-        {{ searching ? '查找中…' : '查找' }}
-      </button>
-      <label v-if="hits.length">
-        匹配页
-        <select
-          :value="hits.includes(current) ? current : ''"
-          @change="goTo(Number(($event.target as HTMLSelectElement).value))"
-        >
-          <option v-for="n in hits" :key="n" :value="n">{{ n }}</option>
-        </select>
-      </label>
-      <span v-else-if="searched" role="status">没有匹配的页面</span>
-    </form>
-    <p v-if="loading" role="status">正在读取课件…</p>
-    <p v-if="error" role="alert">
-      {{ error }}
-      <button type="button" @click="open">重试</button>
-    </p>
-    <div class="reader-spread">
-      <ReaderThumbnails
-        v-if="engine && count"
-        :engine="engine"
-        :page="current"
-        :count="count"
-        @select="goTo"
-        @error="(message) => controller.report(message)"
-      />
-      <div ref="host" class="reader-paper" aria-label="课件正文"></div>
+  <section class="viewer" :class="{ 'no-rail': !rail }">
+    <ReaderThumbnails
+      v-if="rail && engine && count"
+      :engine="engine"
+      :page="current"
+      :count="count"
+      @select="goTo"
+    />
+    <div ref="paper" class="paper-area" aria-label="课件正文">
+      <div ref="host" class="paper" :class="{ busy: loading && count }" />
+      <div v-if="loading && !count" class="loading">
+        <div class="skeleton page-skel" />
+        <p class="small muted">正在打开课件…</p>
+      </div>
+      <div v-if="error" class="error" role="alert">
+        <p>{{ error }}</p>
+        <button class="btn sm" @click="open">重新打开</button>
+      </div>
     </div>
   </section>
 </template>
-<style scoped src="../../styles/engine-viewer.css"></style>
+<style scoped>
+.viewer {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  min-height: 0;
+  height: 100%;
+}
+.viewer.no-rail {
+  grid-template-columns: minmax(0, 1fr);
+}
+.paper-area {
+  position: relative;
+  overflow: auto;
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+  background: var(--surface-3);
+}
+/* 宿主宽度固定为可用宽度（放大后的画布向右溢出并滚动），避免尺寸监听反复重绘 */
+.paper {
+  width: 100%;
+  min-height: 120px;
+  transition: opacity 0.15s;
+}
+.paper.busy {
+  opacity: 0.55;
+}
+.paper > :deep(*) {
+  display: block;
+  margin: 0 auto;
+  box-shadow: var(--shadow-2);
+  border-radius: 2px;
+  background: #fff;
+}
+.loading {
+  position: absolute;
+  inset: 1.5rem;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 0.75rem;
+}
+.page-skel {
+  width: min(100%, 52rem);
+  aspect-ratio: 16 / 9;
+}
+.error {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  margin: 2rem auto;
+  padding: 1.25rem;
+  max-width: 28rem;
+  text-align: center;
+  border-radius: var(--r-lg);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+@media (max-width: 760px) {
+  .viewer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .viewer :deep(.rail) {
+    display: none;
+  }
+}
+</style>

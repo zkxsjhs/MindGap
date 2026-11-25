@@ -1,4 +1,4 @@
-// 此文件由 harmony-fixtures.mjs 从 shared/test-cases.json 和演示校历生成。
+// 此文件由 harmony-fixtures.mjs 从 shared/test-cases.json 和 shared/test-calendar.json 生成。
 import { Course, SemesterConfig } from '../main/ets/model/Models'
 import { ParseCase, WeekCase, DayCase, NextCase, ConflictCase, ExportCase, ImportCase, ListCase, TimerCase, JsonCase, ReferenceCase } from './FixtureTypes'
 

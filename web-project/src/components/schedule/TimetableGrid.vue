@@ -1,172 +1,484 @@
-<!-- 桌面按节次纵向排布，窄屏按天排列，块的高度与课程跨度对应。 -->
+<!-- 课表网格：列是星期，行是节次；空白格子可以直接点击添加课程。
+     正在查看本周时，今天这一列和「现在」所在位置用荧光黄标出。窄屏自动改为按天查看。 -->
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import type { Course } from '../../types/models'
+import { computed, ref, watch } from 'vue'
+import type { Course, CourseSession } from '../../types/models'
 import { useScheduleStore } from '../../stores/schedule'
-import { dateKey, weekday } from '../../core/scheduleDates'
+import { addDays, dateKey, weekday } from '../../core/scheduleDates'
+import { getWeekIndex, minutesOfDay } from '../../core/schedule'
+import { toMinutes } from '../../core/periods'
 import { weekdays } from '../../core/validate/course'
-const props = defineProps<{ week: number; mode: 'week' | 'day' }>()
-const emit = defineEmits<{ select: [course: Course] }>()
+import StudyIcon from '../base/StudyIcon.vue'
+
+const props = defineProps<{ week: number; mode: 'week' | 'day'; now: number }>()
+const emit = defineEmits<{
+  select: [course: Course]
+  create: [slot: { day: number; period: number }]
+}>()
 const store = useScheduleStore()
-const day = ref(weekday(dateKey(new Date())))
-const entries = computed(() =>
+const periods = computed(() => store.semester.periods)
+const today = computed(() => dateKey(props.now))
+const isThisWeek = computed(() => getWeekIndex(props.now, store.semester.startDate) === props.week)
+const todayIndex = computed(() => (isThisWeek.value ? weekday(today.value) : 0))
+const selectedDay = ref(weekday(dateKey(Date.now())))
+watch(
+  () => props.week,
+  () => {
+    if (isThisWeek.value) selectedDay.value = todayIndex.value
+  },
+)
+const dates = computed(() =>
+  weekdays.map((_, i) => {
+    const date = addDays(store.semester.startDate, (props.week - 1) * 7 + i)
+    return Number(date.slice(5, 7)) + '/' + Number(date.slice(8, 10))
+  }),
+)
+interface Entry {
+  course: Course
+  session: CourseSession
+  key: string
+}
+const entries = computed<Entry[]>(() =>
   store.courses.flatMap((course) =>
     course.sessions
       .filter((session) => session.weeks.includes(props.week))
-      .map((session) => ({ course, session })),
+      .map((session, i) => ({
+        course,
+        session,
+        key: course.id + '/' + i + '/' + session.dayOfWeek + '/' + session.startPeriod,
+      })),
   ),
 )
-const selected = computed(() =>
+const rowOf = (index: number) => periods.value.findIndex((p) => p.index === index) + 2
+// 被课程占用的格子，空白格子才显示「添加」按钮
+const occupied = computed(() => {
+  const set = new Set<string>()
+  for (const e of entries.value)
+    for (let p = e.session.startPeriod; p <= e.session.endPeriod; p++) set.add(e.session.dayOfWeek + '-' + p)
+  return set
+})
+const minute = computed(() => minutesOfDay(props.now))
+// 「现在」落在哪一节：上课中返回节次和进度；课间返回下一节、进度 0
+const nowMark = computed(() => {
+  if (!isThisWeek.value) return null
+  for (const [i, p] of periods.value.entries()) {
+    const start = toMinutes(p.start)
+    const end = toMinutes(p.end)
+    if (minute.value < start) return i === 0 ? null : { row: i + 2, pct: 0 }
+    if (minute.value < end) return { row: i + 2, pct: ((minute.value - start) / (end - start)) * 100 }
+  }
+  return null
+})
+function isNow(e: Entry) {
+  if (!isThisWeek.value || e.session.dayOfWeek !== todayIndex.value) return false
+  const start = periods.value.find((p) => p.index === e.session.startPeriod)?.start ?? ''
+  const end = periods.value.find((p) => p.index === e.session.endPeriod)?.end ?? ''
+  return toMinutes(start) <= minute.value && minute.value < toMinutes(end)
+}
+const dayEntries = computed(() =>
   entries.value
-    .filter((row) => row.session.dayOfWeek === day.value)
+    .filter((e) => e.session.dayOfWeek === selectedDay.value)
     .sort((a, b) => a.session.startPeriod - b.session.startPeriod),
 )
+// 日视图：按节次排出课程和空档，空档可以直接添加
+const dayTimeline = computed(() => {
+  const rows: ({ type: 'lesson'; entry: Entry } | { type: 'free'; period: number })[] = []
+  let cursor = periods.value[0]?.index ?? 1
+  for (const e of dayEntries.value) {
+    for (; cursor < e.session.startPeriod; cursor++) rows.push({ type: 'free', period: cursor })
+    rows.push({ type: 'lesson', entry: e })
+    cursor = Math.max(cursor, e.session.endPeriod + 1)
+  }
+  const last = periods.value.at(-1)?.index ?? 0
+  for (; cursor <= last; cursor++) rows.push({ type: 'free', period: cursor })
+  return rows
+})
 function time(index: number, end = false) {
-  const period = store.semester.periods.find((row) => row.index === index)
+  const period = periods.value.find((row) => row.index === index)
   return end ? period?.end : period?.start
-}
-function key(id: string, day: number, period: number) {
-  return [id, day, period].join('/')
 }
 </script>
 <template>
-  <section class="panel timetable" :class="{ daymode: mode === 'day' }">
-    <div class="week-board">
-      <span class="corner">节次</span>
-      <strong v-for="(name, i) in weekdays" :key="name" :style="{ gridColumn: i + 2, gridRow: 1 }">
-        {{ name }}
-      </strong>
-      <span
-        v-for="(period, i) in store.semester.periods"
-        :key="period.index"
+  <section class="timetable" :class="{ daymode: mode === 'day' }" aria-label="课程表">
+    <div
+      class="week-board"
+      :style="{ gridTemplateRows: 'auto repeat(' + periods.length + ', minmax(3.4rem, auto))' }"
+    >
+      <span class="corner" />
+      <div
+        v-for="(name, i) in weekdays"
+        :key="name"
+        class="day-head"
+        :class="{ today: todayIndex === i + 1 }"
+        :style="{ gridColumn: i + 2, gridRow: 1 }"
+      >
+        <b>{{ name }}</b>
+        <span class="num">{{ dates[i] }}</span>
+      </div>
+      <div
+        v-for="(period, i) in periods"
+        :key="'p' + period.index"
         class="period"
+        :class="{ current: nowMark?.row === i + 2 }"
         :style="{ gridColumn: 1, gridRow: i + 2 }"
       >
-        {{ period.index }}
-        <small>{{ period.start }}</small>
-      </span>
+        <b class="num">{{ period.index }}</b>
+        <small class="num">{{ period.start }}</small>
+      </div>
+      <template v-for="(period, i) in periods" :key="'r' + period.index">
+        <template v-for="d in 7" :key="d + '-' + period.index">
+          <button
+            v-if="!occupied.has(d + '-' + period.index)"
+            class="slot"
+            :class="{ today: todayIndex === d }"
+            :style="{ gridColumn: d + 1, gridRow: i + 2 }"
+            :aria-label="weekdays[d - 1] + '第 ' + period.index + ' 节，添加课程'"
+            @click="emit('create', { day: d, period: period.index })"
+          >
+            <StudyIcon name="plus" :size="16" />
+          </button>
+        </template>
+      </template>
       <button
-        v-for="item in entries"
-        :key="key(item.course.id, item.session.dayOfWeek, item.session.startPeriod)"
+        v-for="e in entries"
+        :key="e.key"
         class="lesson"
+        :class="{ now: isNow(e) }"
         :style="{
-          gridColumn: item.session.dayOfWeek + 1,
-          gridRow:
-            store.semester.periods.findIndex((p) => p.index === item.session.startPeriod) +
-            2 +
-            ' / span ' +
-            (item.session.endPeriod - item.session.startPeriod + 1),
-          borderColor: item.course.color,
+          gridColumn: e.session.dayOfWeek + 1,
+          gridRow: rowOf(e.session.startPeriod) + ' / span ' + (e.session.endPeriod - e.session.startPeriod + 1),
+          '--c': e.course.color,
         }"
-        @click="emit('select', item.course)"
+        @click="emit('select', e.course)"
       >
-        <b>{{ item.course.name }}</b>
-        <span>{{ item.course.location || '地点待定' }}</span>
+        <b>{{ e.course.name }}</b>
+        <span v-if="e.course.location">{{ e.course.location }}</span>
+        <span v-if="e.course.teacher" class="teacher">{{ e.course.teacher }}</span>
       </button>
+      <div
+        v-if="nowMark && todayIndex"
+        class="now-cell"
+        :style="{ gridColumn: todayIndex + 1, gridRow: nowMark.row }"
+        aria-hidden="true"
+      >
+        <i :style="{ top: nowMark.pct + '%' }" />
+      </div>
     </div>
+
     <div class="day-board">
-      <div class="weekday-tabs" role="group" aria-label="选择星期">
+      <div class="day-tabs" role="group" aria-label="选择星期">
         <button
           v-for="(name, i) in weekdays"
           :key="name"
-          class="btn"
-          :aria-pressed="day === i + 1"
-          @click="day = i + 1"
+          :aria-pressed="selectedDay === i + 1"
+          :class="{ today: todayIndex === i + 1 }"
+          @click="selectedDay = i + 1"
         >
-          {{ name }}
+          <span>{{ name.slice(1) }}</span>
+          <small class="num">{{ dates[i] }}</small>
         </button>
       </div>
-      <button
-        v-for="item in selected"
-        :key="key(item.course.id, day, item.session.startPeriod)"
-        class="day-row"
-        :style="{ borderColor: item.course.color }"
-        @click="emit('select', item.course)"
-      >
-        <span>{{ time(item.session.startPeriod) }}–{{ time(item.session.endPeriod, true) }}</span>
-        <strong>{{ item.course.name }}</strong>
-        <span>
-          {{ item.course.location || '地点待定' }} · {{ item.course.teacher || '教师待定' }}
-        </span>
-      </button>
-      <p v-if="!selected.length">这一天没有排课。</p>
+      <ol class="day-list">
+        <li v-for="row in dayTimeline" :key="row.type === 'lesson' ? row.entry.key : 'f' + row.period">
+          <button
+            v-if="row.type === 'lesson'"
+            class="day-lesson"
+            :class="{ now: isNow(row.entry) }"
+            :style="{ '--c': row.entry.course.color }"
+            @click="emit('select', row.entry.course)"
+          >
+            <span class="when num">
+              {{ time(row.entry.session.startPeriod) }}
+              <small>{{ time(row.entry.session.endPeriod, true) }}</small>
+            </span>
+            <span class="what">
+              <b>{{ row.entry.course.name }}</b>
+              <small>
+                第 {{ row.entry.session.startPeriod }}–{{ row.entry.session.endPeriod }} 节
+                <template v-if="row.entry.course.location">　{{ row.entry.course.location }}</template>
+                <template v-if="row.entry.course.teacher">　{{ row.entry.course.teacher }}</template>
+              </small>
+            </span>
+            <span v-if="isNow(row.entry)" class="badge marker">上课中</span>
+          </button>
+          <button
+            v-else
+            class="day-free"
+            :aria-label="weekdays[selectedDay - 1] + '第 ' + row.period + ' 节，添加课程'"
+            @click="emit('create', { day: selectedDay, period: row.period })"
+          >
+            <span class="when num">{{ time(row.period) }}</span>
+            <span>第 {{ row.period }} 节　空闲</span>
+            <StudyIcon name="plus" :size="15" />
+          </button>
+        </li>
+      </ol>
     </div>
   </section>
 </template>
 <style scoped>
 .timetable {
-  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  /* clip 而非 hidden：不形成滚动容器，表头才能吸顶 */
+  overflow: clip;
 }
 .week-board {
   display: grid;
-  grid-template-columns: 3rem repeat(7, minmax(0, 1fr));
-  grid-auto-rows: minmax(3.3rem, auto);
-  gap: 3px;
-  background: #e4e9df;
+  grid-template-columns: 3.6rem repeat(7, minmax(0, 1fr));
+  background:
+    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 100% 14px,
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 14px 100%,
+    var(--surface);
 }
-.week-board > strong,
 .corner,
+.day-head {
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 3;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.day-head {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  padding: 0.55rem 0.25rem;
+  line-height: 1.25;
+}
+.day-head b {
+  font-size: 0.88rem;
+}
+.day-head span {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.day-head.today {
+  background: var(--marker-soft);
+}
+.day-head.today span {
+  color: var(--marker-ink);
+}
 .period {
   display: grid;
   align-content: center;
   justify-items: center;
-  background: #f8faf4;
-  font-size: 0.84rem;
+  border-right: 1px solid var(--line);
+  border-top: 1px dashed var(--line);
+  background: var(--surface);
+  line-height: 1.2;
+}
+.period b {
+  font-size: 1rem;
+  color: var(--ink-2);
 }
 .period small {
-  font-size: 0.65rem;
+  font-size: 0.7rem;
+  color: var(--muted);
 }
-.lesson,
-.day-row {
-  text-align: left;
+.period.current b {
+  background: var(--marker);
+  color: #3d2e00;
+  border-radius: 5px;
+  padding: 0 0.35rem;
+}
+.slot {
   border: 0;
-  border-left: 4px solid;
-  background: #edf3e9;
-  color: #243d2f;
-  cursor: pointer;
+  border-top: 1px dashed var(--line);
+  border-left: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
+  background: transparent;
+  color: transparent;
+  display: grid;
+  place-items: center;
+}
+.slot.today {
+  background: color-mix(in srgb, var(--marker-soft) 35%, transparent);
+}
+.slot:hover,
+.slot:focus-visible {
+  color: var(--pine);
+  background: var(--pine-soft);
 }
 .lesson {
-  padding: 0.35rem;
-  overflow-wrap: anywhere;
-  align-self: stretch;
+  position: relative;
+  z-index: 1;
+  margin: 3px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.3rem;
+  gap: 0.15rem;
+  padding: 0.45rem 0.5rem 0.45rem 0.65rem;
+  border: 0;
+  border-radius: 8px;
+  text-align: left;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--c) 15%, var(--surface));
+  color: var(--ink);
+  box-shadow: inset 3px 0 0 var(--c);
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s;
+}
+.lesson:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 3px 0 0 var(--c),
+    var(--shadow-2);
+}
+.lesson b {
+  font-size: 0.86rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 .lesson span {
-  font-size: 0.75rem;
+  font-size: 0.74rem;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
 }
+.lesson .teacher {
+  color: var(--muted);
+}
+.lesson.now {
+  outline: 2px solid var(--marker);
+  outline-offset: 1px;
+}
+.now-cell {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+.now-cell i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--marker);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--marker) 40%, transparent);
+}
+.now-cell i::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--marker);
+}
+
 .day-board,
 .daymode .week-board {
   display: none;
 }
 .daymode .day-board {
-  display: grid;
-  gap: 0.65rem;
+  display: block;
 }
-.weekday-tabs {
+.day-tabs {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+.day-tabs button {
+  display: grid;
+  justify-items: center;
+  border: 0;
+  background: transparent;
+  padding: 0.35rem 0;
+  border-radius: var(--r-md);
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.day-tabs small {
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+.day-tabs button.today small {
+  color: var(--marker-ink);
+}
+.day-tabs button.today {
+  box-shadow: inset 0 -3px 0 var(--marker);
+}
+.day-tabs button[aria-pressed='true'] {
+  background: var(--pine);
+  color: var(--on-pine);
+}
+.day-tabs button[aria-pressed='true'] small {
+  color: inherit;
+  opacity: 0.85;
+}
+.day-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem;
+  display: grid;
+  gap: 0.35rem;
+}
+.day-lesson,
+.day-free {
+  width: 100%;
   display: flex;
-  gap: 0.25rem;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+  text-align: left;
+  border: 0;
+  border-radius: var(--r-md);
 }
-.weekday-tabs .btn[aria-pressed='true'] {
-  background: #285940;
-  color: white;
+.day-lesson {
+  padding: 0.7rem 0.8rem;
+  background: color-mix(in srgb, var(--c) 14%, var(--surface));
+  box-shadow: inset 4px 0 0 var(--c);
 }
-.day-row {
-  padding: 0.7rem;
+.day-lesson.now {
+  outline: 2px solid var(--marker);
+}
+.day-free {
+  padding: 0.45rem 0.8rem;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.day-free:hover {
+  background: var(--pine-soft);
+  color: var(--pine-ink);
+}
+.day-free svg {
+  margin-left: auto;
+}
+.when {
   display: grid;
-  gap: 0.25rem;
-  border-radius: 4px;
+  min-width: 3.2rem;
+  font-weight: 650;
+  line-height: 1.2;
 }
-@media (max-width: 850px) {
+.when small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.what {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.what small {
+  color: var(--ink-2);
+  font-size: 0.8rem;
+}
+@media (max-width: 760px) {
   .week-board {
     display: none;
   }
   .day-board {
-    display: grid;
-    gap: 0.65rem;
+    display: block;
+  }
+}
+@media (max-width: 639px) {
+  .corner,
+  .day-head {
+    top: 52px;
   }
 }
 </style>

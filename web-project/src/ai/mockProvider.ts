@@ -1,4 +1,4 @@
-// 固定的演示回复来自本机；写入任务使用与真实服务相同的字段校验。
+// 体验模式：回复来自本机的固定示例，不联网、不需要密钥；写入任务使用与真实服务相同的字段校验。
 import type { AiProvider, RequestData } from './provider'
 import { delay } from './provider'
 import { extractJson } from '../core/validate'
@@ -24,7 +24,7 @@ export class MockProvider implements AiProvider {
   constructor(private fail = false) {}
   async chat(r: RequestData) {
     await delay(750, r.signal)
-    if (this.fail) throw new Error('模拟请求失败，请关闭「模拟 AI 出错」后重试。')
+    if (this.fail) throw new Error('模拟请求失败。这是体验模式下的出错演示，可在设置中关闭。')
     const source = r.messages.at(-1)?.content.split('\n\n').slice(1).join('\n\n') || ''
     if (r.task === 'slideToNote' || r.task === 'polishNote')
       return JSON.stringify({
@@ -44,9 +44,13 @@ export class MockProvider implements AiProvider {
     if (r.task === 'parseTimetable') return JSON.stringify({ text: source.trim() })
     return samples[r.task] || samples.chat
   }
+  // 体验模式也逐字输出，和真实服务的流式效果一致
   async chatStream(r: RequestData, onToken: (text: string) => void) {
     const result = await this.chat(r)
-    onToken(result)
+    for (let i = 0; i < result.length; i += 3) {
+      await delay(16, r.signal)
+      onToken(result.slice(i, i + 3))
+    }
     return result
   }
   async chatJson(r: RequestData) {

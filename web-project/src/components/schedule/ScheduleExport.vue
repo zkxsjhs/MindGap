@@ -5,6 +5,7 @@ import { buildCsv, buildIcs } from '../../core/export'
 import { useScheduleStore } from '../../stores/schedule'
 import { toast } from '../../services/toast'
 import { weekdays } from '../../core/validate/course'
+import StudyIcon from '../base/StudyIcon.vue'
 const props = defineProps<{ week: number }>()
 const store = useScheduleStore()
 const alarm = ref(10)
@@ -25,6 +26,10 @@ const days = computed(() =>
       .sort((a, b) => a.row.startPeriod - b.row.startPeriod),
   })),
 )
+function clock(index: number, end = false) {
+  const p = store.semester.periods.find((row) => row.index === index)
+  return (end ? p?.end : p?.start) ?? ''
+}
 function download(blob: Blob, ext: string) {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
@@ -55,7 +60,7 @@ function exportText(format: 'csv' | 'ics') {
     }),
     format,
   )
-  toast('已生成课表文件')
+  toast(format === 'ics' ? '日历文件已导出，用手机或电脑打开即可导入' : '表格已导出', { tone: 'success' })
 }
 async function image(isWallpaper: boolean) {
   if (busy.value) return
@@ -80,7 +85,7 @@ async function image(isWallpaper: boolean) {
       ),
     )
     download(blob, 'png')
-    toast('课表图片已生成')
+    toast('课表图片已导出', { tone: 'success' })
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : '图片导出失败，请重试'
   } finally {
@@ -90,21 +95,41 @@ async function image(isWallpaper: boolean) {
 </script>
 <template>
   <section class="exports">
-    <div class="toolbar">
-      <label>
-        <input v-model="withAlarm" type="checkbox" />
-        日历提醒
-      </label>
-      <label v-if="withAlarm">
-        提前分钟数
-        <input v-model.number="alarm" type="number" min="0" max="1440" />
-      </label>
+    <p v-if="!store.courses.length" class="empty-note">课表里还没有课程，先添加课程再导出。</p>
+    <div class="option">
+      <span class="icon"><StudyIcon name="schedule" :size="20" /></span>
+      <div class="text">
+        <b>导入手机或电脑日历（.ics）</b>
+        <p>整个学期的每一节课都会出现在系统日历里，支持单双周。</p>
+        <label class="check small">
+          <input v-model="withAlarm" type="checkbox" />
+          上课前
+          <input v-model.number="alarm" class="alarm" type="number" min="0" max="1440" :disabled="!withAlarm" aria-label="提前提醒的分钟数" />
+          分钟提醒
+        </label>
+      </div>
+      <button class="btn primary" :disabled="!store.courses.length" @click="exportText('ics')">导出</button>
     </div>
-    <button class="btn" @click="exportText('ics')">导出全学期日历 .ics</button>
-    <button class="btn" @click="exportText('csv')">导出全学期 CSV</button>
-    <button class="btn" :disabled="busy" @click="image(false)">第 {{ week }} 周横版图片</button>
-    <button class="btn" :disabled="busy" @click="image(true)">第 {{ week }} 周手机壁纸</button>
-    <p v-if="busy" role="status">正在排版课表…</p>
+    <div class="option">
+      <span class="icon"><StudyIcon name="rows" :size="20" /></span>
+      <div class="text">
+        <b>表格（.csv）</b>
+        <p>可以用 Excel 或 WPS 打开、打印。</p>
+      </div>
+      <button class="btn" :disabled="!store.courses.length" @click="exportText('csv')">导出</button>
+    </div>
+    <div class="option">
+      <span class="icon"><StudyIcon name="grid" :size="20" /></span>
+      <div class="text">
+        <b>第 {{ week }} 周课表图片</b>
+        <p>横版适合电脑和分享，竖版尺寸 1080×2400，可以设为手机壁纸。</p>
+      </div>
+      <div class="toolbar">
+        <button class="btn" :disabled="busy || !store.courses.length" @click="image(false)">横版</button>
+        <button class="btn" :disabled="busy || !store.courses.length" @click="image(true)">手机壁纸</button>
+      </div>
+    </div>
+    <p v-if="busy" role="status" class="small muted">正在排版课表…</p>
     <p v-if="error" role="alert">{{ error }}</p>
     <Teleport to="body">
       <div v-if="busy" class="staging" aria-hidden="true">
@@ -117,11 +142,13 @@ async function image(isWallpaper: boolean) {
                 v-for="item in day.rows"
                 :key="item.course.id + '-' + item.row.startPeriod"
                 class="lesson"
+                :style="{ borderLeftColor: item.course.color }"
               >
                 <strong>{{ item.course.name }}</strong>
                 <span>
-                  {{ item.row.startPeriod }}–{{ item.row.endPeriod }} 节 ·
-                  {{ item.course.location || '待定教室' }}
+                  {{ clock(item.row.startPeriod) }}–{{ clock(item.row.endPeriod, true) }}　{{
+                    item.course.location || ''
+                  }}
                 </span>
               </div>
               <p v-if="!day.rows.length">无课</p>
@@ -135,15 +162,55 @@ async function image(isWallpaper: boolean) {
 <style scoped>
 .exports {
   display: grid;
-  gap: 0.7rem;
+  gap: 0.6rem;
 }
-.exports .toolbar label {
-  display: flex;
+.empty-note {
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--r-md);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 0.88rem;
+}
+.option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.85rem;
   align-items: center;
-  gap: 0.4rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
 }
-.exports input[type='number'] {
-  width: 5rem;
+.option .icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--pine-soft);
+  color: var(--pine);
+}
+.option .text {
+  display: grid;
+  gap: 0.15rem;
+}
+.option p {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+.alarm {
+  width: 4.2rem !important;
+  min-height: 30px !important;
+  padding: 0.15rem 0.4rem !important;
+}
+@media (max-width: 520px) {
+  .option {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .option > .btn,
+  .option > .toolbar {
+    grid-column: 2;
+    justify-self: start;
+  }
 }
 .staging {
   position: fixed;
@@ -171,8 +238,9 @@ async function image(isWallpaper: boolean) {
 .days section {
   min-width: 0;
   overflow-wrap: anywhere;
-  border-top: 5px solid #749780;
-  background: #eef2e8;
+  border-top: 6px solid #1f5b4a;
+  background: #eef2ec;
+  border-radius: 10px;
   padding: 16px;
 }
 .days h2 {
@@ -182,8 +250,11 @@ async function image(isWallpaper: boolean) {
 .lesson {
   display: grid;
   gap: 4px;
-  padding: 14px 0;
-  border-top: 1px solid #c6d7c6;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-left: 8px solid #2f7d62;
+  border-radius: 6px;
+  background: #ffffff;
 }
 .lesson strong {
   font-size: 28px;

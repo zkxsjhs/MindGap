@@ -1,0 +1,1166 @@
+{
+  "semester": {
+    "startDate": "2026-09-07",
+    "totalWeeks": 18,
+    "periods": [
+      {
+        "index": 1,
+        "start": "08:00",
+        "end": "08:45"
+      },
+      {
+        "index": 2,
+        "start": "08:55",
+        "end": "09:40"
+      },
+      {
+        "index": 3,
+        "start": "10:00",
+        "end": "10:45"
+      },
+      {
+        "index": 4,
+        "start": "10:55",
+        "end": "11:40"
+      },
+      {
+        "index": 5,
+        "start": "13:30",
+        "end": "14:15"
+      },
+      {
+        "index": 6,
+        "start": "14:25",
+        "end": "15:10"
+      },
+      {
+        "index": 7,
+        "start": "15:30",
+        "end": "16:15"
+      },
+      {
+        "index": 8,
+        "start": "16:25",
+        "end": "17:10"
+      },
+      {
+        "index": 9,
+        "start": "18:30",
+        "end": "19:15"
+      },
+      {
+        "index": 10,
+        "start": "19:25",
+        "end": "20:10"
+      }
+    ]
+  },
+  "courses": [
+    {
+      "id": "cs-ds",
+      "name": "数据结构",
+      "teacher": "林舟",
+      "location": "明理楼 A301",
+      "color": "#4d7061",
+      "sessions": [
+        {
+          "dayOfWeek": 1,
+          "startPeriod": 1,
+          "endPeriod": 2,
+          "weeks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ]
+        },
+        {
+          "dayOfWeek": 3,
+          "startPeriod": 5,
+          "endPeriod": 6,
+          "weeks": [
+            1,
+            3,
+            5,
+            7,
+            9,
+            11,
+            13,
+            15,
+            17
+          ]
+        }
+      ],
+      "createdAt": 1788739200000,
+      "updatedAt": 1788739200000
+    },
+    {
+      "id": "math-discrete",
+      "name": "离散数学",
+      "teacher": "顾言",
+      "location": "思源楼 B204",
+      "color": "#725e86",
+      "sessions": [
+        {
+          "dayOfWeek": 2,
+          "startPeriod": 3,
+          "endPeriod": 4,
+          "weeks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ]
+        },
+        {
+          "dayOfWeek": 4,
+          "startPeriod": 1,
+          "endPeriod": 2,
+          "weeks": [
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            14,
+            16,
+            18
+          ]
+        }
+      ],
+      "createdAt": 1788739200000,
+      "updatedAt": 1788739200000
+    },
+    {
+      "id": "cs-net",
+      "name": "计算机网络",
+      "teacher": "陈一",
+      "location": "信息楼 C205",
+      "color": "#376d8b",
+      "sessions": [
+        {
+          "dayOfWeek": 1,
+          "startPeriod": 5,
+          "endPeriod": 6,
+          "weeks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ]
+        },
+        {
+          "dayOfWeek": 4,
+          "startPeriod": 3,
+          "endPeriod": 4,
+          "weeks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ]
+        }
+      ],
+      "createdAt": 1788739200000,
+      "updatedAt": 1788739200000
+    },
+    {
+      "id": "cs-web",
+      "name": "前端开发",
+      "teacher": "许宁",
+      "location": "实验楼 302",
+      "color": "#9a6340",
+      "sessions": [
+        {
+          "dayOfWeek": 3,
+          "startPeriod": 3,
+          "endPeriod": 4,
+          "weeks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ]
+        },
+        {
+          "dayOfWeek": 5,
+          "startPeriod": 5,
+          "endPeriod": 6,
+          "weeks": [
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            14,
+            16,
+            18
+          ]
+        }
+      ],
+      "createdAt": 1788739200000,
+      "updatedAt": 1788739200000
+    },
+    {
+      "id": "en",
+      "name": "大学英语",
+      "teacher": "周可",
+      "location": "人文楼 201",
+      "color": "#a55e69",
+      "sessions": [
+        {
+          "dayOfWeek": 2,
+          "startPeriod": 5,
+          "endPeriod": 6,
+          "weeks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ]
+        },
+        {
+          "dayOfWeek": 5,
+          "startPeriod": 1,
+          "endPeriod": 2,
+          "weeks": [
+            1,
+            3,
+            5,
+            7,
+            9,
+            11,
+            13,
+            15,
+            17
+          ]
+        }
+      ],
+      "createdAt": 1788739200000,
+      "updatedAt": 1788739200000
+    },
+    {
+      "id": "math",
+      "name": "高等数学",
+      "teacher": "徐南",
+      "location": "思源楼 B302",
+      "color": "#6a7551",
+      "sessions": [
+        {
+          "dayOfWeek": 1,
+          "startPeriod": 3,
+          "endPeriod": 4,
+          "weeks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ]
+        },
+        {
+          "dayOfWeek": 4,
+          "startPeriod": 5,
+          "endPeriod": 6,
+          "weeks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ]
+        }
+      ],
+      "createdAt": 1788739200000,
+      "updatedAt": 1788739200000
+    }
+  ],
+  "timerSettings": {
+    "focusMinutes": 25,
+    "shortBreakMinutes": 5,
+    "longBreakMinutes": 15,
+    "longBreakEvery": 4,
+    "autoStartNext": false,
+    "soundOn": false
+  },
+  "timerState": {
+    "phase": "idle",
+    "pausedPhase": "",
+    "endAt": 0,
+    "remainingMs": 0,
+    "completedInCycle": 0,
+    "title": "",
+    "startedAt": 0
+  },
+  "sessions": [
+    {
+      "id": "demo-focus-1-1",
+      "title": "数据结构课后整理",
+      "courseId": "cs-ds",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1792890000000,
+      "endedAt": 1792891500000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-1-2",
+      "title": "离散数学实验练习",
+      "courseId": "math-discrete",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1792911600000,
+      "endedAt": 1792913100000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-2-1",
+      "title": "离散数学课后整理",
+      "courseId": "math-discrete",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1792976400000,
+      "endedAt": 1792977900000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-3-1",
+      "title": "计算机网络课后整理",
+      "courseId": "cs-net",
+      "plannedMinutes": 25,
+      "actualSeconds": 480,
+      "startedAt": 1793062800000,
+      "endedAt": 1793063280000,
+      "status": "abandoned"
+    },
+    {
+      "id": "demo-focus-4-1",
+      "title": "前端开发课后整理",
+      "courseId": "cs-web",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1793149200000,
+      "endedAt": 1793150700000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-5-1",
+      "title": "大学英语课后整理",
+      "courseId": "en",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1793235600000,
+      "endedAt": 1793237100000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-5-2",
+      "title": "高等数学实验练习",
+      "courseId": "math",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1793257200000,
+      "endedAt": 1793258700000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-7-1",
+      "title": "数据结构课后整理",
+      "courseId": "cs-ds",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1793408400000,
+      "endedAt": 1793409900000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-8-1",
+      "title": "离散数学课后整理",
+      "courseId": "math-discrete",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1793494800000,
+      "endedAt": 1793496300000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-9-1",
+      "title": "计算机网络课后整理",
+      "courseId": "cs-net",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1793581200000,
+      "endedAt": 1793582700000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-9-2",
+      "title": "前端开发实验练习",
+      "courseId": "cs-web",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1793602800000,
+      "endedAt": 1793604300000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-10-1",
+      "title": "前端开发课后整理",
+      "courseId": "cs-web",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1793667600000,
+      "endedAt": 1793669100000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-11-1",
+      "title": "大学英语课后整理",
+      "courseId": "en",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1793754000000,
+      "endedAt": 1793755500000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-12-1",
+      "title": "高等数学课后整理",
+      "courseId": "math",
+      "plannedMinutes": 25,
+      "actualSeconds": 660,
+      "startedAt": 1793840400000,
+      "endedAt": 1793841060000,
+      "status": "abandoned"
+    },
+    {
+      "id": "demo-focus-13-1",
+      "title": "数据结构课后整理",
+      "courseId": "cs-ds",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1793926800000,
+      "endedAt": 1793928300000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-13-2",
+      "title": "离散数学实验练习",
+      "courseId": "math-discrete",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1793948400000,
+      "endedAt": 1793949900000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-15-1",
+      "title": "计算机网络课后整理",
+      "courseId": "cs-net",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1794099600000,
+      "endedAt": 1794101100000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-16-1",
+      "title": "前端开发课后整理",
+      "courseId": "cs-web",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1794186000000,
+      "endedAt": 1794187500000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-17-1",
+      "title": "大学英语课后整理",
+      "courseId": "en",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1794272400000,
+      "endedAt": 1794273900000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-17-2",
+      "title": "高等数学实验练习",
+      "courseId": "math",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1794294000000,
+      "endedAt": 1794295500000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-18-1",
+      "title": "高等数学课后整理",
+      "courseId": "math",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1794358800000,
+      "endedAt": 1794360300000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-19-1",
+      "title": "数据结构课后整理",
+      "courseId": "cs-ds",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1794445200000,
+      "endedAt": 1794446700000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-20-1",
+      "title": "离散数学课后整理",
+      "courseId": "math-discrete",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1794531600000,
+      "endedAt": 1794533100000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-21-1",
+      "title": "计算机网络课后整理",
+      "courseId": "cs-net",
+      "plannedMinutes": 25,
+      "actualSeconds": 480,
+      "startedAt": 1794618000000,
+      "endedAt": 1794618480000,
+      "status": "abandoned"
+    },
+    {
+      "id": "demo-focus-21-2",
+      "title": "前端开发实验练习",
+      "courseId": "cs-web",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1794639600000,
+      "endedAt": 1794641100000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-23-1",
+      "title": "大学英语课后整理",
+      "courseId": "en",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1794790800000,
+      "endedAt": 1794792300000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-24-1",
+      "title": "高等数学课后整理",
+      "courseId": "math",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1794877200000,
+      "endedAt": 1794878700000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-25-1",
+      "title": "数据结构课后整理",
+      "courseId": "cs-ds",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1794963600000,
+      "endedAt": 1794965100000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-25-2",
+      "title": "离散数学实验练习",
+      "courseId": "math-discrete",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1794985200000,
+      "endedAt": 1794986700000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-26-1",
+      "title": "离散数学课后整理",
+      "courseId": "math-discrete",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1795050000000,
+      "endedAt": 1795051500000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-27-1",
+      "title": "计算机网络课后整理",
+      "courseId": "cs-net",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1795136400000,
+      "endedAt": 1795137900000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-28-1",
+      "title": "前端开发课后整理",
+      "courseId": "cs-web",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1795222800000,
+      "endedAt": 1795224300000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-29-1",
+      "title": "大学英语课后整理",
+      "courseId": "en",
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "startedAt": 1795309200000,
+      "endedAt": 1795310700000,
+      "status": "completed"
+    },
+    {
+      "id": "demo-focus-29-2",
+      "title": "高等数学实验练习",
+      "courseId": "math",
+      "plannedMinutes": 25,
+      "actualSeconds": 600,
+      "startedAt": 1795330800000,
+      "endedAt": 1795331400000,
+      "status": "abandoned"
+    }
+  ],
+  "files": [
+    {
+      "id": "demo-pdf",
+      "name": "structures.pdf",
+      "type": "pdf",
+      "size": 61870,
+      "courseId": "cs-ds",
+      "pageCount": 4,
+      "lastPage": 1,
+      "lastOpenedAt": 1794990600000,
+      "createdAt": 1788739200000
+    },
+    {
+      "id": "demo-pptx",
+      "name": "networks.pptx",
+      "type": "pptx",
+      "size": 28634,
+      "courseId": "cs-net",
+      "pageCount": 3,
+      "lastPage": 1,
+      "lastOpenedAt": 1794904200000,
+      "createdAt": 1788739200000
+    }
+  ],
+  "notes": [
+    {
+      "id": "note-1",
+      "title": "线性表的逻辑顺序",
+      "courseId": "cs-ds",
+      "content": "在同一张纸上画出顺序表和链表。前者依赖连续地址表达次序，后者把后继结点的位置保存在指针中。",
+      "tags": [
+        "课堂"
+      ],
+      "anchor": {
+        "fileId": "demo-pdf",
+        "page": 1
+      },
+      "createdAt": 1793953800000,
+      "updatedAt": 1793953800000
+    },
+    {
+      "id": "note-2",
+      "title": "按下标读取第三个元素",
+      "courseId": "cs-ds",
+      "content": "数组通过起始地址和偏移量定位元素。链表则要从表头沿 next 走两步才能找到第三个结点。",
+      "tags": [
+        "阅读"
+      ],
+      "anchor": {
+        "fileId": "demo-pdf",
+        "page": 2
+      },
+      "createdAt": 1794040200000,
+      "updatedAt": 1794040200000
+    },
+    {
+      "id": "note-3",
+      "title": "用前缀长度分出网络位",
+      "courseId": "cs-net",
+      "content": "把 IPv4 地址写成 32 位。斜杠后的数指定网络前缀长度，其余比特用于区分网段中的主机。",
+      "tags": [
+        "课堂"
+      ],
+      "anchor": {
+        "fileId": "demo-pptx",
+        "page": 1
+      },
+      "createdAt": 1794126600000,
+      "updatedAt": 1794126600000
+    },
+    {
+      "id": "note-4",
+      "title": "两台主机是否同网段",
+      "courseId": "cs-net",
+      "content": "使用同一个子网掩码分别对两个地址按位与。得到的网络地址相同，说明它们属于同一网段。",
+      "tags": [
+        "阅读"
+      ],
+      "anchor": {
+        "fileId": "demo-pptx",
+        "page": 2
+      },
+      "createdAt": 1794213000000,
+      "updatedAt": 1794213000000
+    },
+    {
+      "id": "note-5",
+      "title": "二分的循环不变量",
+      "courseId": "cs-ds",
+      "content": "在每次循环之前，答案都位于当前搜索范围内。用空数组和全相等数组检查边界。\n\n[[snippet:binary-search]]",
+      "tags": [
+        "算法"
+      ],
+      "createdAt": 1794299400000,
+      "updatedAt": 1794299400000
+    },
+    {
+      "id": "note-6",
+      "title": "搜索框为何会抖动",
+      "courseId": "cs-web",
+      "content": "连续键入字符会重复执行过滤。输入停止一个短间隔后再更新，可以减少列表重排。\n\n[[snippet:debounce]]",
+      "tags": [
+        "实验"
+      ],
+      "createdAt": 1794385800000,
+      "updatedAt": 1794385800000
+    },
+    {
+      "id": "note-7",
+      "title": "量词的否定",
+      "courseId": "math-discrete",
+      "content": "把“所有”否定为“存在”，然后否定性质本身。先在自然数集合上写一个反例。",
+      "tags": [
+        "证明"
+      ],
+      "createdAt": 1794472200000,
+      "updatedAt": 1794472200000
+    },
+    {
+      "id": "note-8",
+      "title": "长句的主干",
+      "courseId": "en",
+      "content": "先标主语和谓语，再找修饰成分。读第二遍时把每个从句改写为独立短句。",
+      "tags": [
+        "阅读"
+      ],
+      "createdAt": 1794558600000,
+      "updatedAt": 1794558600000
+    },
+    {
+      "id": "note-9",
+      "title": "导数的几何意义",
+      "courseId": "math",
+      "content": "用割线逼近切线。对抛物线取两个横坐标间距越来越小的点，比较割线斜率。",
+      "tags": [
+        "复习"
+      ],
+      "createdAt": 1794645000000,
+      "updatedAt": 1794645000000
+    },
+    {
+      "id": "note-10",
+      "title": "响应式数据的来源",
+      "courseId": "cs-web",
+      "content": "组件用 props 接收课程对象，修改意图通过事件发回父级。共享数据由 store 更新。",
+      "tags": [
+        "课堂"
+      ],
+      "createdAt": 1794731400000,
+      "updatedAt": 1794731400000
+    },
+    {
+      "id": "note-11",
+      "title": "传输延迟和排队延迟",
+      "courseId": "cs-net",
+      "content": "链路速率决定把分组送上链路所需的时间。排队延迟还取决于队列里已有多少分组。",
+      "tags": [
+        "复习"
+      ],
+      "createdAt": 1794817800000,
+      "updatedAt": 1794817800000
+    },
+    {
+      "id": "note-12",
+      "title": "全称命题的证明",
+      "courseId": "math-discrete",
+      "content": "任选一个满足前提的元素，论证它一定满足结论。举几个例子只能帮助寻找思路。",
+      "tags": [
+        "证明"
+      ],
+      "createdAt": 1794904200000,
+      "updatedAt": 1794904200000
+    }
+  ],
+  "snippets": [
+    {
+      "id": "binary-search",
+      "title": "有序数组的左边界",
+      "language": "C++",
+      "courseId": "cs-ds",
+      "tags": [
+        "二分搜索"
+      ],
+      "description": "使用半开区间，定位第一个不小于目标的元素。",
+      "code": "#include <vector>\nint lowerBound(const std::vector<int>& a, int target) {\n    int left = 0, right = static_cast<int>(a.size());\n    while (left < right) {\n        int mid = left + (right - left) / 2;\n        if (a[mid] < target) left = mid + 1;\n        else right = mid;\n    }\n    return left;\n}",
+      "starred": true,
+      "useCount": 0,
+      "createdAt": 1793953800000,
+      "updatedAt": 1793953800000
+    },
+    {
+      "id": "bfs",
+      "title": "图的广度优先遍历",
+      "language": "Python",
+      "courseId": "cs-ds",
+      "tags": [
+        "图"
+      ],
+      "description": "入队时标记，避免同一个顶点反复入队。",
+      "code": "from collections import deque\n\ndef bfs(graph, start):\n    seen = {start}\n    queue = deque([start])\n    while queue:\n        current = queue.popleft()\n        yield current\n        for node in graph.get(current, []):\n            if node not in seen:\n                seen.add(node)\n                queue.append(node)",
+      "starred": false,
+      "useCount": 1,
+      "createdAt": 1794040200000,
+      "updatedAt": 1794040200000
+    },
+    {
+      "id": "debounce",
+      "title": "输入防抖",
+      "language": "JavaScript",
+      "courseId": "cs-web",
+      "tags": [
+        "事件"
+      ],
+      "description": "等用户停下输入后，再执行列表过滤。",
+      "code": "function debounce(action, delay) {\n  let timer\n  return (...args) => {\n    clearTimeout(timer)\n    timer = setTimeout(() => action(...args), delay)\n  }\n}",
+      "starred": false,
+      "useCount": 2,
+      "createdAt": 1794126600000,
+      "updatedAt": 1794126600000
+    },
+    {
+      "id": "freq",
+      "title": "单词词频统计",
+      "language": "Java",
+      "courseId": "en",
+      "tags": [
+        "集合"
+      ],
+      "description": "合并同一单词的出现次数。",
+      "code": "import java.util.HashMap;\nimport java.util.Map;\nclass WordCount {\n    static Map<String, Integer> count(String[] words) {\n        Map<String, Integer> totals = new HashMap<>();\n        for (String word : words) totals.merge(word, 1, Integer::sum);\n        return totals;\n    }\n}",
+      "starred": false,
+      "useCount": 3,
+      "createdAt": 1794213000000,
+      "updatedAt": 1794213000000
+    },
+    {
+      "id": "unique",
+      "title": "保持顺序去重",
+      "language": "Python",
+      "courseId": "math-discrete",
+      "tags": [
+        "集合"
+      ],
+      "description": "键按照插入顺序排列，因此可以保留首次出现的位置。",
+      "code": "def unique(items):\n    return list(dict.fromkeys(items))",
+      "starred": true,
+      "useCount": 4,
+      "createdAt": 1794299400000,
+      "updatedAt": 1794299400000
+    },
+    {
+      "id": "merge",
+      "title": "合并有序序列",
+      "language": "C++",
+      "courseId": "cs-ds",
+      "tags": [
+        "排序"
+      ],
+      "description": "借助标准库合并两个已排序数组。",
+      "code": "#include <algorithm>\n#include <iterator>\n#include <vector>\nstd::vector<int> mergeSorted(std::vector<int> a, std::vector<int> b) {\n    std::vector<int> out;\n    std::merge(a.begin(), a.end(), b.begin(), b.end(), std::back_inserter(out));\n    return out;\n}",
+      "starred": false,
+      "useCount": 0,
+      "createdAt": 1794385800000,
+      "updatedAt": 1794385800000
+    },
+    {
+      "id": "query",
+      "title": "解析查询参数",
+      "language": "JavaScript",
+      "courseId": "cs-web",
+      "tags": [
+        "路由"
+      ],
+      "description": "从地址栏读取页码并处理缺省值。",
+      "code": "function pageOf(search) {\n  const value = Number(new URLSearchParams(search).get('page'))\n  return Number.isInteger(value) && value > 0 ? value : 1\n}",
+      "starred": false,
+      "useCount": 1,
+      "createdAt": 1794472200000,
+      "updatedAt": 1794472200000
+    },
+    {
+      "id": "network",
+      "title": "IPv4 网段归属",
+      "language": "Python",
+      "courseId": "cs-net",
+      "tags": [
+        "寻址"
+      ],
+      "description": "用标准库判断 IP 地址是否属于指定网络。",
+      "code": "from ipaddress import ip_address, ip_network\n\ndef belongs(address, network):\n    return ip_address(address) in ip_network(network, strict=False)",
+      "starred": false,
+      "useCount": 2,
+      "createdAt": 1794558600000,
+      "updatedAt": 1794558600000
+    },
+    {
+      "id": "gcd",
+      "title": "欧几里得算法",
+      "language": "Java",
+      "courseId": "math-discrete",
+      "tags": [
+        "数论"
+      ],
+      "description": "用余数逐步缩小最大公因数问题。",
+      "code": "class Arithmetic {\n    static long gcd(long a, long b) {\n        while (b != 0) {\n            long rest = a % b;\n            a = b;\n            b = rest;\n        }\n        return Math.abs(a);\n    }\n}",
+      "starred": true,
+      "useCount": 3,
+      "createdAt": 1794645000000,
+      "updatedAt": 1794645000000
+    },
+    {
+      "id": "trap",
+      "title": "梯形法近似积分",
+      "language": "Python",
+      "courseId": "math",
+      "tags": [
+        "积分"
+      ],
+      "description": "用相邻端点的函数值估计一小段面积。",
+      "code": "def trapezoid(f, a, b, n):\n    if n <= 0:\n        raise ValueError('n must be positive')\n    h = (b - a) / n\n    middle = sum(f(a + k * h) for k in range(1, n))\n    return h * ((f(a) + f(b)) / 2 + middle)",
+      "starred": false,
+      "useCount": 4,
+      "createdAt": 1794731400000,
+      "updatedAt": 1794731400000
+    },
+    {
+      "id": "group",
+      "title": "按课程分组",
+      "language": "JavaScript",
+      "courseId": "cs-web",
+      "tags": [
+        "列表"
+      ],
+      "description": "使用 Map 保存每个课程的笔记列表。",
+      "code": "function groupByCourse(notes) {\n  const groups = new Map()\n  for (const note of notes) {\n    const key = note.courseId ?? '未分类'\n    if (!groups.has(key)) groups.set(key, [])\n    groups.get(key).push(note)\n  }\n  return groups\n}",
+      "starred": false,
+      "useCount": 0,
+      "createdAt": 1794817800000,
+      "updatedAt": 1794817800000
+    },
+    {
+      "id": "stack",
+      "title": "括号配对检查",
+      "language": "C++",
+      "courseId": "cs-ds",
+      "tags": [
+        "栈"
+      ],
+      "description": "扫描仅含圆括号的表达式，右括号不能先于左括号。",
+      "code": "#include <string>\nbool balanced(const std::string& text) {\n    int open = 0;\n    for (char c : text) {\n        if (c == '(') ++open;\n        if (c == ')' && --open < 0) return false;\n    }\n    return open == 0;\n}",
+      "starred": false,
+      "useCount": 1,
+      "createdAt": 1794904200000,
+      "updatedAt": 1794904200000
+    },
+    {
+      "id": "mean",
+      "title": "往返时延的均值",
+      "language": "Python",
+      "courseId": "cs-net",
+      "tags": [
+        "测量"
+      ],
+      "description": "先剔除超时样本，再统计成功请求的均值。",
+      "code": "def mean_latency(samples):\n    valid = [value for value in samples if value is not None]\n    return sum(valid) / len(valid) if valid else None",
+      "starred": true,
+      "useCount": 2,
+      "createdAt": 1794990600000,
+      "updatedAt": 1794990600000
+    },
+    {
+      "id": "sets",
+      "title": "求集合交集",
+      "language": "Java",
+      "courseId": "math-discrete",
+      "tags": [
+        "集合"
+      ],
+      "description": "复制一个集合后再计算交集，保留原始集合。",
+      "code": "import java.util.HashSet;\nimport java.util.Set;\nclass Sets {\n    static Set<String> common(Set<String> a, Set<String> b) {\n        Set<String> result = new HashSet<>(a);\n        result.retainAll(b);\n        return result;\n    }\n}",
+      "starred": false,
+      "useCount": 3,
+      "createdAt": 1795077000000,
+      "updatedAt": 1795077000000
+    },
+    {
+      "id": "fmt",
+      "title": "格式化倒计时",
+      "language": "JavaScript",
+      "courseId": "cs-web",
+      "tags": [
+        "计时"
+      ],
+      "description": "向上取整，确保最后一秒仍然可见。",
+      "code": "function displayTime(ms) {\n  const seconds = Math.max(0, Math.ceil(ms / 1000))\n  const minutes = Math.floor(seconds / 60)\n  return minutes + ':' + String(seconds % 60).padStart(2, '0')\n}",
+      "starred": false,
+      "useCount": 4,
+      "createdAt": 1795163400000,
+      "updatedAt": 1795163400000
+    }
+  ],
+  "conversations": [],
+  "aiSettings": {
+    "useMock": true,
+    "preset": "DeepSeek",
+    "baseUrl": "https://api.deepseek.com",
+    "model": "",
+    "apiKey": "",
+    "temperature": 0.7,
+    "connectMode": "direct",
+    "prefs": {
+      "grade": "",
+      "major": "",
+      "style": "concise",
+      "guided": true
+    }
+  }
+}

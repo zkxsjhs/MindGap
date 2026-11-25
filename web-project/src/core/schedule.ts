@@ -162,3 +162,79 @@ export function parseTimetableText(text: string): TimetableRow[] {
     .filter((line) => line.trim())
     .map(parseRow)
 }
+
+// 当前时刻（上海时间）距当天 0 点的分钟数。
+export function minutesOfDay(now: DateInput): number {
+  const time = new Date(now).getTime() + 8 * 3_600_000
+  return Math.floor((((time % 86_400_000) + 86_400_000) % 86_400_000) / 60_000)
+}
+
+function clock(time: string) {
+  const [h, m] = time.split(':').map(Number)
+  return h * 60 + m
+}
+
+export interface TodayStatus {
+  rows: ScheduledCourse[]
+  current?: ScheduledCourse
+  // 当前课程已进行的比例，0 到 1
+  progress: number
+  // 距下课或下一节课开始的分钟数
+  minutesLeft: number
+  upcoming?: ScheduledCourse
+}
+
+export function todayStatus(now: DateInput, semester: SemesterConfig, courses: Course[]): TodayStatus {
+  const rows = getCoursesOn(now, semester, courses)
+  const minute = minutesOfDay(now)
+  const current = rows.find((row) => clock(row.startTime) <= minute && minute < clock(row.endTime))
+  const upcoming = rows.find((row) => clock(row.startTime) > minute)
+  if (current) {
+    const start = clock(current.startTime)
+    const end = clock(current.endTime)
+    return {
+      rows,
+      current,
+      upcoming,
+      progress: (minute - start) / Math.max(1, end - start),
+      minutesLeft: end - minute,
+    }
+  }
+  return {
+    rows,
+    upcoming,
+    progress: 0,
+    minutesLeft: upcoming ? clock(upcoming.startTime) - minute : 0,
+  }
+}
+
+export type SemesterPhase = 'before' | 'during' | 'after'
+
+export function semesterPhase(now: DateInput, semester: SemesterConfig): SemesterPhase {
+  const week = getWeekIndex(now, semester.startDate)
+  if (week < 1) return 'before'
+  if (week > semester.totalWeeks) return 'after'
+  return 'during'
+}
+
+// 周次数组压缩成易读文字，例如 [1,3,5,7] → 1-7 单周。
+export function describeWeeks(weeks: number[]): string {
+  if (!weeks.length) return ''
+  const sorted = [...weeks].sort((a, b) => a - b)
+  const step = sorted.length > 1 ? sorted[1] - sorted[0] : 1
+  const even = sorted.every((week, i) => i === 0 || week - sorted[i - 1] === step)
+  if (even && step === 2 && sorted.length > 2)
+    return sorted[0] + '-' + sorted.at(-1) + (sorted[0] % 2 ? ' 单周' : ' 双周')
+  const parts: string[] = []
+  let start = sorted[0]
+  let prev = sorted[0]
+  for (const week of sorted.slice(1).concat(Number.NaN)) {
+    if (week === prev + 1) {
+      prev = week
+      continue
+    }
+    parts.push(start === prev ? String(start) : start + '-' + prev)
+    start = prev = week
+  }
+  return parts.join(', ') + ' 周'
+}

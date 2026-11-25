@@ -1,6 +1,6 @@
 # 共享数据契约
 
-固定演示快照以 2026 年 11 月 23 日为观察日。校历从 2026 年 9 月 7 日开始，共 18 周。复制同一份 JSON 到两端即可重现同一组课程、笔记和统计。界面的“今天”仍取设备当前时间。
+[mock/seed.json](mock/seed.json) 是两端的初始数据，结构完整但各列表为空：没有预设课程、课件、笔记、代码和对话，AI 未连接。学期开始日期留空，Web 首次打开时临时填入本周一，用户在课程表确认后才算设置完成。所有内容由用户自己创建。
 
 ## 文件和实体
 
@@ -13,17 +13,27 @@
 | files | StudyFile[] | 课件元数据和上次页码，二进制独立存储 |
 | notes | Note[] | Markdown 正文、标签、可选课件页锚点 |
 | snippets | Snippet[] | 源码、语言、标签、收藏及使用次数 |
-| conversations、aiSettings | Conversation[]、AiSettings | 本地会话、服务配置与学习偏好 |
+| conversations、aiSettings | Conversation[]、AiSettings | 本地会话、服务配置与学习偏好。aiSettings.profiles 为每个服务商分别记住的地址、模型和 Key，verifiedAt 是最近一次测试连接成功的时间（0 表示未验证） |
 
 Web 的详细字段声明见 [models.ts](../web-project/src/types/models.ts)。日期只写 `YYYY-MM-DD`，课表时间只写 `HH:mm`。学期以七个连续校历日为一周，启用新学期时推荐选择周一。所有 `createdAt`、`updatedAt`、`endAt` 等时间点都用 Unix 毫秒时间戳。课程在上海时间上课，即使浏览器使用其他时区也按同一校历计算。
 
 id 是稳定字符串。重命名课件、笔记或代码片段时保留 id。`courseId` 可省略，表示未分类。`sessions[].dayOfWeek` 以 1 表示周一，以 7 表示周日。节次和页码也从 1 开始。`weeks` 为升序、去重、落在学期范围内的整数数组。规则解析接受 1 至 53 周，课程表单还应按当前学期的 totalWeeks 校验。双端只通过 id 建立关联。
 
-## 演示数据
+## 示例课件与测试校历
 
-六门课包括单双周时段。12 条笔记中 4 条有页锚点，另有 2 条引用代码。15 个代码片段包括 C++、Python、JavaScript、Java。原创课程材料在 [mock/files](mock/files/) 下。演示 PDF 的 id 是 `demo-pdf`，PPTX 是 `demo-pptx`。上传的课件使用新 id，用户可上传重名文件。
+两份原创示例课件在 [mock/files](mock/files/) 下。Web 课件库的「先看看示例课件」按需把它们作为普通课件导入（新 id，可以删除）；鸿蒙 rawfile 保留同样两份文件。
 
-例如笔记里的 `[[snippet:binary-search]]` 可跳转到二分查找片段。`anchor: { "fileId": "demo-pdf", "page": 2 }` 把笔记钉到课件第二页。删除目标保留正文。显示层负责提示引用已失效，删除课件后页锚点显示“课件已删除”。
+单元测试需要固定的课程数据，放在 [test-calendar.json](test-calendar.json)：校历从 2026 年 9 月 7 日开始，共 18 周，六门课包括单双周时段。[test-cases.json](test-cases.json) 里的课程 id 指向这份校历。它只用于测试，不会出现在应用里。
+
+## 引用与锚点
+
+笔记里的 `[[snippet:<id>]]` 渲染成跳到代码详情（`#/snippets/<id>`）的标签，`[[slide:<fileId>#<页码>]]` 跳到课件那一页。`anchor: { "fileId": "...", "page": 2 }` 把整条笔记钉到课件第二页。删除目标后正文保留，显示层提示引用已失效，页锚点显示“课件已删除”。行首的 `- [ ]`、`- [x]` 渲染为待办勾选框。
+
+## 版本与升级
+
+localStorage 中每个仓库保存为 `{ "version": 2, "data": {...} }`。读取旧版本（0、1）时先经过 [migrate.ts](../web-project/src/plugins/migrate.ts)：旧版首次打开会自动写入一套演示课程和资料，升级时只按 id 移除这些演示记录（id 清单见 legacyDemo.ts），指向它们的 courseId、锚点改为未关联；用户自己添加的内容原样保留。仍使用旧演示开学日期的学期标记为“未设置”，提示用户重新确认。旧版默认开启的 Mock 在没有 Key 时关闭。迁移后立即以版本 2 写回。
+
+设置页导出的备份文件格式为 `{ "app": "studydock", "version": 2, "exportedAt", "stores": {...}, "files"?: [...] }`，恢复时同样经过迁移和字段校验，全部通过后才一起写入。
 
 ## 计时与恢复
 

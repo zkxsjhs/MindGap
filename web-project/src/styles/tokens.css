@@ -1,0 +1,83 @@
+/* 设计令牌：松墨（主色）、纸面（背景）、荧光笔黄（“现在”标记，只用于当前时刻、当前位置、正在计时）。
+   深色主题由 data-theme="dark" 或系统设置触发；页面只引用这些变量，不写死颜色。 */
+:root {
+  --bg: #f1f4f1;
+  --surface: #ffffff;
+  --surface-2: #f7f9f6;
+  --surface-3: #eaf0ec;
+  --line: #dce4df;
+  --line-strong: #c3cfc8;
+  --ink: #16221d;
+  --ink-2: #374740;
+  --muted: #64746d;
+  --pine: #1f5b4a;
+  --pine-strong: #164536;
+  --pine-soft: #e1eee7;
+  --pine-ink: #134032;
+  --on-pine: #ffffff;
+  --marker: #f4cd45;
+  --marker-soft: #fff3c4;
+  --marker-ink: #5c4500;
+  --danger: #b93a26;
+  --danger-soft: #fbe6e1;
+  --warning: #a8670c;
+  --warning-soft: #fdf0d8;
+  --success: #23774a;
+  --success-soft: #e0f2e7;
+  --grid-line: rgba(31, 91, 74, 0.07);
+  --scrim: rgba(12, 26, 20, 0.42);
+
+  --shadow-1: 0 1px 2px rgba(22, 34, 29, 0.06);
+  --shadow-2: 0 10px 28px -12px rgba(22, 34, 29, 0.22);
+  --shadow-3: 0 28px 70px -16px rgba(12, 26, 20, 0.35);
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+
+  --font-ui: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei',
+    'Noto Sans SC', system-ui, sans-serif;
+  /* 时间和数字使用 DIN 风格的窄体（Windows 自带 Bahnschrift），像考场计时器一样易读 */
+  --font-num: 'Bahnschrift', 'DIN Alternate', 'DIN Condensed', 'Roboto Condensed', 'Arial Narrow',
+    var(--font-ui);
+  --font-code: 'JetBrains Mono', 'Cascadia Code', 'Cascadia Mono', Consolas, 'SFMono-Regular',
+    monospace;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --sidebar-w: 236px;
+  --topbar-h: 58px;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg: #0e1512;
+  --surface: #141e1a;
+  --surface-2: #19251f;
+  --surface-3: #21302a;
+  --line: #26352e;
+  --line-strong: #36483f;
+  --ink: #e3ece7;
+  --ink-2: #bccac3;
+  --muted: #8c9d95;
+  --pine: #5fbd9a;
+  --pine-strong: #7fd0b1;
+  --pine-soft: #1b392e;
+  --pine-ink: #a9e4cc;
+  --on-pine: #08211a;
+  --marker: #e7c24c;
+  --marker-soft: #3a3217;
+  --marker-ink: #f4dd8e;
+  --danger: #f08470;
+  --danger-soft: #3b1f1a;
+  --warning: #e9b25c;
+  --warning-soft: #3a2c14;
+  --success: #6fcf98;
+  --success-soft: #16352a;
+  --grid-line: rgba(127, 208, 177, 0.06);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 12px 30px -12px rgba(0, 0, 0, 0.7);
+  --shadow-3: 0 28px 70px -16px rgba(0, 0, 0, 0.8);
+  color-scheme: dark;
+}

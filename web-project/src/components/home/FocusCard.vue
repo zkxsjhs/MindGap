@@ -1,125 +1,95 @@
-<!-- 首页番茄卡直接操作共享状态，专注详情页可以调整时长与查看记录。 -->
+<!-- 首页番茄卡：直接开始或暂停，显示今天的专注时长和连续天数。详细设置和记录在专注页。 -->
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { useTimerStore } from '../../stores/timer'
+import { computed } from 'vue'
+import { useTimerView } from '../../composables/useTimerView'
+import { summarize, formatMinutes } from '../../core/stats'
+import { toast } from '../../services/toast'
+import TimerRing from '../focus/TimerRing.vue'
 import StudyIcon from '../base/StudyIcon.vue'
-const timer = useTimerStore(),
-  now = ref(Date.now())
-const state = computed(() => timer.timerState)
-const seconds = computed(() =>
-  Math.ceil(
-    (state.value.phase === 'idle'
-      ? timer.settings.focusMinutes * 60000
-      : state.value.endAt
-        ? Math.max(0, state.value.endAt - now.value)
-        : state.value.remainingMs) / 1000,
-  ),
+
+const { timer, state, running, isBreak, progress, clock, label } = useTimerView(500)
+const stats = computed(() => summarize(timer.sessions))
+const tone = computed(() =>
+  state.value.phase === 'idle' ? 'idle' : state.value.phase === 'paused' ? 'paused' : isBreak.value ? 'break' : 'focus',
 )
-const display = computed(
-  () =>
-    String(Math.floor(seconds.value / 60)).padStart(2, '0') +
-    ':' +
-    String(seconds.value % 60).padStart(2, '0'),
+const action = computed(() =>
+  running.value ? '暂停' : state.value.phase === 'paused' ? '继续' : state.value.phase === 'idle' ? '开始专注' : '开始休息',
 )
-const running = computed(() => state.value.endAt > 0 && state.value.phase !== 'paused')
-function action() {
-  timer.dispatch({
-    type: state.value.phase === 'paused' ? 'resume' : running.value ? 'pause' : 'start',
-    title: state.value.title || '自主学习',
-  })
+function main() {
+  const type = state.value.phase === 'paused' ? 'resume' : running.value ? 'pause' : 'start'
+  void timer.dispatch({ type, title: state.value.title || '自主学习' })
+  if (type === 'start' && state.value.phase === 'idle') toast('专注开始，' + timer.settings.focusMinutes + ' 分钟后提醒你休息')
 }
-let handle: ReturnType<typeof setInterval>
-onMounted(() => {
-  handle = setInterval(() => {
-    now.value = Date.now()
-  }, 500)
-})
-onBeforeUnmount(() => clearInterval(handle))
 </script>
 <template>
-  <section class="focus-card">
-    <header>
-      <span>
-        <StudyIcon name="focus" :size="17" />
-        番茄专注
-      </span>
-      <RouterLink to="/focus" aria-label="专注设置与统计">
-        <StudyIcon name="arrow" :size="17" />
-      </RouterLink>
-    </header>
-    <div class="clock">{{ display }}</div>
-    <p>
-      {{
-        state.phase === 'idle'
-          ? '准备开始本轮专注'
-          : state.phase === 'paused'
-            ? '已暂停'
-            : state.phase === 'focusing'
-              ? state.title
-              : '休息时间'
-      }}
-    </p>
-    <button @click="action">
-      <StudyIcon :name="running ? 'pause' : 'play'" :size="15" />
-      {{
-        running
-          ? '暂停'
-          : state.phase === 'paused'
-            ? '继续计时'
-            : state.phase === 'idle'
-              ? '开始专注'
-              : '开始休息'
-      }}
-    </button>
+  <section class="card focus-card">
+    <div class="card-head">
+      <h2>番茄专注</h2>
+      <RouterLink to="/focus">专注页</RouterLink>
+    </div>
+    <div class="body">
+      <TimerRing :progress="progress" :size="132" :width="8" :tone="tone">
+        <strong class="num clock">{{ clock }}</strong>
+        <small>{{ label }}</small>
+      </TimerRing>
+      <div class="side">
+        <p v-if="state.phase !== 'idle'" class="task ellipsis">{{ state.title }}</p>
+        <button class="btn" :class="running ? '' : 'primary'" @click="main">
+          <StudyIcon :name="running ? 'pause' : 'play'" :size="15" />{{ action }}
+        </button>
+        <dl class="stats">
+          <div><dt>今天</dt><dd class="num">{{ formatMinutes(stats.todayMinutes) }}</dd></div>
+          <div><dt>完成番茄</dt><dd class="num">{{ stats.todayCount }} 个</dd></div>
+          <div><dt>连续专注</dt><dd class="num">{{ stats.streakDays }} 天</dd></div>
+        </dl>
+      </div>
+    </div>
   </section>
 </template>
 <style scoped>
-.focus-card {
-  background: #f3e6cb;
-  border: 1px solid #e1d1ae;
-  border-radius: var(--radius);
-  padding: 1.35rem 1.5rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  color: #4c3c26;
-}
-.focus-card header,
-.focus-card header span,
-.focus-card button {
+.body {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-}
-.focus-card header {
-  justify-content: space-between;
-  font-weight: 650;
-}
-.focus-card header a {
-  display: grid;
-  place-items: center;
-  color: #645339;
-  width: 32px;
-  height: 32px;
+  gap: 1.25rem;
 }
 .clock {
-  font-size: clamp(2.7rem, 4.6vw, 4.4rem);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  letter-spacing: -0.06em;
+  font-size: 2rem;
   line-height: 1;
-  margin: 0.9rem 0 0.4rem;
+  font-weight: 600;
 }
-.focus-card p {
+.ring small {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.side {
+  display: grid;
+  gap: 0.7rem;
+  flex: 1;
+  min-width: 0;
+  justify-items: start;
+}
+.task {
+  max-width: 100%;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.stats {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  width: 100%;
+}
+.stats div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
   font-size: 0.84rem;
-  color: #67583e;
 }
-.focus-card button {
-  align-self: flex-start;
-  border: 1px solid #c2ab80;
-  background: #fffaeb;
-  border-radius: 8px;
-  padding: 8px 14px;
-  min-height: 40px;
+.stats dt {
+  color: var(--muted);
+}
+.stats dd {
+  margin: 0;
+  font-weight: 650;
 }
 </style>

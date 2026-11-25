@@ -87,6 +87,7 @@ export interface Note {
   courseId?: string
   tags: string[]
   anchor?: NoteAnchor
+  pinned?: boolean
   createdAt: number
   updatedAt: number
 }
@@ -127,6 +128,14 @@ export interface AiPreferences {
   guided: boolean
 }
 
+// 每个服务商单独保存地址、模型和密钥，切换服务商时不会互相覆盖。
+export interface AiProfile {
+  preset: string
+  baseUrl: string
+  model: string
+  apiKey: string
+}
+
 export interface AiSettings {
   useMock: boolean
   preset: string
@@ -134,7 +143,11 @@ export interface AiSettings {
   model: string
   apiKey: string
   temperature: number
+  // auto：本机代理可用时经代理转发，否则直连；direct：浏览器直连；local：只走本机代理
   connectMode: string
+  // 最近一次测试连接成功的时间，0 表示尚未验证
+  verifiedAt: number
+  profiles: AiProfile[]
   prefs: AiPreferences
 }
 

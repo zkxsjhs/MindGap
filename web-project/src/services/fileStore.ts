@@ -1,47 +1,66 @@
-// IndexedDB 保存用户导入的二进制文件；内置样本使用 Vite 解析的相对资源 URL。
+// IndexedDB 保存用户导入的课件二进制内容和封面缩略图。课件元数据在 Pinia 中。
 import { openDB, type DBSchema } from 'idb'
+
 interface FilesDB extends DBSchema {
   files: { key: string; value: Blob }
+  thumbs: { key: string; value: Blob }
 }
-const samples: Record<string, string> = {
-  'demo-pdf': import.meta.env.BASE_URL + 'file/structures',
-  'demo-pptx': import.meta.env.BASE_URL + 'file/networks',
-}
+
 function database() {
-  return openDB<FilesDB>('studydock-files', 1, {
-    upgrade(db) {
-      db.createObjectStore('files')
+  return openDB<FilesDB>('studydock-files', 2, {
+    upgrade(db, oldVersion) {
+      if (oldVersion < 1) db.createObjectStore('files')
+      if (oldVersion < 2) db.createObjectStore('thumbs')
     },
   })
 }
-export async function readFile(id: string): Promise<Blob | string> {
-  if (samples[id]) return samples[id]
+
+async function use<T>(run: (db: Awaited<ReturnType<typeof database>>) => Promise<T>): Promise<T> {
   const db = await database()
   try {
-    const blob = await db.get('files', id)
-    if (!blob) throw new Error('课件内容已丢失，请在课件库重新导入原文件。')
-    return blob
+    return await run(db)
   } finally {
     db.close()
   }
 }
-export async function writeFile(id: string, file: File) {
+
+export async function readFile(id: string): Promise<Blob> {
+  const blob = await use((db) => db.get('files', id))
+  if (!blob) throw new Error('课件内容已丢失，请在课件库删除后重新导入原文件。')
+  return blob
+}
+
+export async function writeFile(id: string, file: Blob) {
   const estimate = await navigator.storage?.estimate?.()
   if (estimate?.quota !== undefined && estimate.quota - (estimate.usage ?? 0) < file.size)
     throw new Error('本机可用空间不足，无法保存这份课件。')
-  const db = await database()
-  try {
-    await db.put('files', file, id)
-  } finally {
-    db.close()
-  }
+  await use((db) => db.put('files', file, id))
 }
+
 export async function removeFile(id: string) {
-  if (samples[id]) return
-  const db = await database()
-  try {
+  await use(async (db) => {
     await db.delete('files', id)
-  } finally {
-    db.close()
-  }
+    await db.delete('thumbs', id)
+  })
+}
+
+export async function readThumb(id: string): Promise<Blob | undefined> {
+  return use((db) => db.get('thumbs', id))
+}
+
+export async function writeThumb(id: string, blob: Blob) {
+  await use((db) => db.put('thumbs', blob, id))
+}
+
+export async function storageUsage(): Promise<{ usage: number; quota: number } | undefined> {
+  const estimate = await navigator.storage?.estimate?.()
+  if (!estimate) return undefined
+  return { usage: estimate.usage ?? 0, quota: estimate.quota ?? 0 }
+}
+
+export async function clearFiles() {
+  await use(async (db) => {
+    await db.clear('files')
+    await db.clear('thumbs')
+  })
 }

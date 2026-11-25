@@ -1,4 +1,4 @@
-<!-- 按学习者的本地日历统计最近七天时长，卸载时释放图表资源。 -->
+<!-- 最近 7 天或 30 天的专注时长柱状图（ECharts），颜色跟随浅色 / 深色主题，卸载时释放图表资源。 -->
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { use, init, type EChartsType } from 'echarts/core'
@@ -6,38 +6,62 @@ import { BarChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 import type { FocusSession } from '../../types/models'
+import { lastDays } from '../../core/stats'
+import { useSettingsStore } from '../../stores/settings'
 use([BarChart, GridComponent, TooltipComponent, CanvasRenderer])
+
 const props = defineProps<{ sessions: FocusSession[] }>()
+const settings = useSettingsStore()
+const range = ref<7 | 30>(7)
 const element = ref<HTMLDivElement>()
 let chart: EChartsType | undefined
 let observer: ResizeObserver | undefined
-const week = computed(() =>
-  Array.from({ length: 7 }, (_, index) => {
-    const date = new Date()
-    date.setDate(date.getDate() - 6 + index)
-    const total = props.sessions
-      .filter((item) => new Date(item.endedAt).toDateString() === date.toDateString())
-      .reduce((sum, item) => sum + item.actualSeconds, 0)
-    return { day: date.getMonth() + 1 + '/' + date.getDate(), minutes: Math.round(total / 60) }
-  }),
-)
+const days = computed(() => lastDays(props.sessions, range.value))
+const total = computed(() => days.value.reduce((sum, d) => sum + d.minutes, 0))
+const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+
 function draw() {
-  chart?.setOption({
-    animation: false,
-    grid: { top: 15, left: 35, right: 15, bottom: 25 },
-    tooltip: { trigger: 'axis' },
-    xAxis: { type: 'category', data: week.value.map((row) => row.day) },
-    yAxis: { type: 'value', minInterval: 1 },
-    series: [
-      {
-        name: '分钟',
-        type: 'bar',
-        data: week.value.map((row) => row.minutes),
-        barMaxWidth: 32,
-        itemStyle: { color: '#568366', borderRadius: [5, 5, 0, 0] },
+  if (!chart) return
+  const today = days.value.length - 1
+  chart.setOption(
+    {
+      animation: false,
+      grid: { top: 12, left: 34, right: 6, bottom: 22 },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        valueFormatter: (v: number) => v + ' 分钟',
+        backgroundColor: css('--surface'),
+        borderColor: css('--line'),
+        textStyle: { color: css('--ink') },
       },
-    ],
-  })
+      xAxis: {
+        type: 'category',
+        data: days.value.map((d) => Number(d.day.slice(5, 7)) + '/' + Number(d.day.slice(8, 10))),
+        axisLine: { lineStyle: { color: css('--line') } },
+        axisTick: { show: false },
+        axisLabel: { color: css('--muted'), fontSize: 11, interval: range.value === 7 ? 0 : 4 },
+      },
+      yAxis: {
+        type: 'value',
+        minInterval: 10,
+        splitLine: { lineStyle: { color: css('--line'), type: 'dashed' } },
+        axisLabel: { color: css('--muted'), fontSize: 11 },
+      },
+      series: [
+        {
+          name: '专注',
+          type: 'bar',
+          barMaxWidth: range.value === 7 ? 26 : 12,
+          data: days.value.map((d, i) => ({
+            value: d.minutes,
+            itemStyle: { color: i === today ? css('--marker') : css('--pine'), borderRadius: [4, 4, 0, 0] },
+          })),
+        },
+      ],
+    },
+    true,
+  )
 }
 onMounted(() => {
   if (!element.value) return
@@ -46,26 +70,34 @@ onMounted(() => {
   observer = new ResizeObserver(() => chart?.resize())
   observer.observe(element.value)
 })
-watch(week, draw)
+watch([days, () => settings.theme], () => requestAnimationFrame(draw))
 onUnmounted(() => {
   observer?.disconnect()
   chart?.dispose()
 })
 </script>
 <template>
-  <section class="panel">
-    <h2>近七天专注时长</h2>
+  <section class="card">
+    <div class="card-head">
+      <h2>专注时长</h2>
+      <div class="seg" role="group" aria-label="统计范围">
+        <button :aria-pressed="range === 7" @click="range = 7">7 天</button>
+        <button :aria-pressed="range === 30" @click="range = 30">30 天</button>
+      </div>
+    </div>
+    <p class="small muted">最近 {{ range }} 天共 {{ total }} 分钟，今天用黄色标出。</p>
     <div
       ref="element"
       class="chart"
       role="img"
-      :aria-label="week.map((day) => day.day + '专注' + day.minutes + '分钟').join('，')"
+      :aria-label="'最近 ' + range + ' 天专注时长：' + days.map((d) => d.day.slice(5) + ' ' + d.minutes + ' 分钟').join('，')"
     ></div>
   </section>
 </template>
 <style scoped>
 .chart {
-  height: 185px;
+  height: 190px;
   width: 100%;
+  margin-top: 0.4rem;
 }
 </style>

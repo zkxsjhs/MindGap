@@ -1,78 +1,124 @@
-<!-- 仅绘制当前页附近的缩略图，长课件不会一次占用数百张画布。 -->
+<!-- 缩略图栏：列出全部页面，滚动到可见区域时才逐张绘制，长课件也不会一次占用大量内存。 -->
 <script setup lang="ts">
-import { ref, watch, nextTick, onBeforeUnmount, computed } from 'vue'
+import { ref, watch, nextTick, onBeforeUnmount, onMounted } from 'vue'
 import type { ReaderEngine } from '../../reader-core/engine'
 
 const props = defineProps<{ engine: ReaderEngine; page: number; count: number }>()
-const emit = defineEmits<{ select: [page: number]; error: [message: string] }>()
+const emit = defineEmits<{ select: [page: number] }>()
 const rail = ref<HTMLElement>()
-const pages = computed(() => {
-  const start = Math.max(1, Math.min(props.page - 2, props.count - 4))
-  return Array.from({ length: Math.min(5, props.count) }, (_, index) => start + index)
-})
-let generation = 0
-watch(
-  [pages, () => props.engine],
-  async () => {
-    const id = ++generation
-    await nextTick()
-    try {
-      for (const canvas of rail.value?.querySelectorAll('canvas') ?? []) {
-        if (id !== generation) return
-        const page = Number(canvas.dataset.page)
+const drawn = new Set<number>()
+const queue: number[] = []
+let busy = false
+let observer: IntersectionObserver | undefined
+let alive = true
+
+async function pump() {
+  if (busy) return
+  busy = true
+  try {
+    while (queue.length && alive) {
+      const page = queue.shift()!
+      if (drawn.has(page)) continue
+      const canvas = rail.value?.querySelector<HTMLCanvasElement>('canvas[data-page="' + page + '"]')
+      if (!canvas) continue
+      drawn.add(page)
+      try {
         await props.engine.renderThumbnail(page, canvas)
+      } catch {
+        drawn.delete(page)
       }
-    } catch (error) {
-      if (id === generation)
-        emit('error', error instanceof Error ? error.message : '缩略图无法绘制')
     }
-  },
-  { immediate: true },
+  } finally {
+    busy = false
+  }
+}
+function observe() {
+  observer?.disconnect()
+  drawn.clear()
+  observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries)
+        if (entry.isIntersecting) queue.push(Number((entry.target as HTMLElement).dataset.page))
+      void pump()
+    },
+    { root: rail.value, rootMargin: '200px 0px' },
+  )
+  rail.value?.querySelectorAll('canvas').forEach((c) => observer!.observe(c))
+}
+watch(
+  () => props.page,
+  (page) =>
+    void nextTick(() =>
+      rail.value?.querySelector('[data-thumb="' + page + '"]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+    ),
 )
+watch(
+  () => [props.engine, props.count],
+  () => void nextTick(observe),
+)
+onMounted(() => {
+  observe()
+  rail.value?.querySelector('[data-thumb="' + props.page + '"]')?.scrollIntoView({ block: 'center' })
+})
 onBeforeUnmount(() => {
-  generation++
+  alive = false
+  observer?.disconnect()
 })
 </script>
 <template>
-  <nav ref="rail" class="reader-rail" aria-label="附近页面缩略图">
+  <nav ref="rail" class="rail" aria-label="页面缩略图">
     <button
-      v-for="n in pages"
+      v-for="n in count"
       :key="n"
       type="button"
+      :data-thumb="n"
       :aria-current="n === page ? 'page' : undefined"
-      :aria-label="'前往第 ' + n + ' 页'"
+      :aria-label="'第 ' + n + ' 页'"
       @click="emit('select', n)"
     >
       <canvas :data-page="n" width="112" height="63"></canvas>
-      <span>第 {{ n }} 页</span>
+      <span class="num">{{ n }}</span>
     </button>
   </nav>
 </template>
 <style scoped>
-.reader-rail {
+.rail {
   display: grid;
   align-content: start;
-  gap: 0.65rem;
-  padding: 0.5rem;
+  gap: 0.7rem;
+  padding: 0.85rem 0.7rem;
+  overflow: auto;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
 }
-.reader-rail button {
-  width: 100%;
-  min-height: 44px;
-  border: 1px solid #c8cec7;
-  border-radius: 5px;
-  color: #364c40;
-  background: white;
-  padding: 0.25rem;
+.rail button {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
 }
-.reader-rail button[aria-current] {
-  outline: 2px solid #416854;
-}
-.reader-rail canvas {
+.rail canvas {
   display: block;
   width: 100%;
   height: auto;
+  background: var(--surface-3);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--line);
 }
-.reader-rail span {
-  font-size: 0.73rem;
+.rail button:hover canvas {
+  box-shadow: 0 0 0 2px var(--line-strong);
+}
+.rail button[aria-current] canvas {
+  box-shadow: 0 0 0 2px var(--marker);
+}
+.rail button[aria-current] span {
+  color: var(--marker-ink);
+  font-weight: 700;
+}
+.rail span {
+  font-size: 0.76rem;
 }
 </style>

@@ -16,7 +16,7 @@ npm run dev
 
 第一次安装依赖需要网络。按终端输出的 Local 地址打开应用，默认通常是 `http://localhost:5173/`。该终端保持运行，按 Ctrl+C 可停止。Windows 上若 PowerShell 限制运行 npm.ps1，可用 `npm.cmd install` 和 `npm.cmd run dev`。项目内的锁文件固定验收依赖，CI 使用 `npm ci`。
 
-首次进入时会读取演示学期，选课表“第 1 周”可以核对周一上午的“数据结构”。种子里的 34 次专注分布在 2026-10-25 到 2026-11-23。若设备当前日期处于学期之外，“下一节课”应为空，仍可选择周次查看演示安排。
+首次进入是空白书桌，没有任何预设课程。首页的「开始使用知台」列出四步：在课程表设置开学日期和作息、添加第一门课（也可以点课表里的空格子直接添加）、导入课件、连接 AI。课件库的「先看看示例课件」可以加入两份原创示例课件，用来熟悉阅读器。
 
 ## 自查和生产预览
 
@@ -30,15 +30,21 @@ npm run build
 npm run preview
 ```
 
-最后一步会打印预览地址，通常是 `http://localhost:4173/`。打开课件库、选示例 PDF、翻到第 2 页。在页旁写一条笔记后去笔记区，点击“回到课件”，再刷新浏览器，应回到同一份课件同一页。将浏览器宽度分别改为 375、768、1280 像素，检查导航、弹窗和翻页。想查看核心函数运行了哪些边界用例，可执行 `npm run test:coverage`。
+最后一步会打印预览地址，通常是 `http://localhost:4173/`。打开课件库、点「先看看示例课件」、打开示例 PDF、翻到第 2 页。在页旁写一条笔记后去笔记区，点击“回到课件”，再刷新浏览器，应回到同一份课件同一页。将浏览器宽度分别改为 375、768、1280 像素，检查导航、弹窗和翻页。想查看核心函数运行了哪些边界用例，可执行 `npm run test:coverage`。
 
-若页首显示保存失败，先记下提示并在当前页复制重要正文。数据按浏览器来源保存，从开发端口切到预览端口会使用独立数据。用户课件写入 IndexedDB，元数据和小型列表写入 localStorage。演示数据写在 [seed.json](../shared/mock/seed.json)，可另开临时浏览器配置测试首次启动。
+若页首显示保存失败，先记下提示并在当前页复制重要正文。数据按浏览器来源保存，从开发端口切到预览端口会使用独立数据。用户课件写入 IndexedDB，元数据和小型列表写入 localStorage。初始数据写在 [seed.json](../shared/mock/seed.json)（各列表均为空），可另开临时浏览器配置测试首次启动。设置页的「数据与备份」可以把全部数据（可选含课件和 Key）导出成一个 JSON 文件，换浏览器或换电脑时再恢复。
 
-## AI 演示与开发代理
+## 连接 AI
 
-默认使用 Mock，完成课件讲解和草稿预览不需要网络服务。用真实服务验收时，组员自行在设置页选择服务商、填写模型名和自己的 Key，再选择直连模式。授权过的页文字、笔记或代码会随请求发送给该服务。请在确认上下文后提交问题。
+AI 默认未连接。在「设置 → AI 连接」中：
 
-本地开发如果遇到 CORS，可按项目的 `.env.example` 在 `web-project/.env.local` 设置 `AI_PROXY_TARGET` 为服务商的兼容接口根地址，重启开发服务并选择开发代理。这个环境文件仅指定转发目标。Key 由设置页保存在当前浏览器，前缀为 `VITE_` 的变量会被嵌入前端构建。静态部署使用直连或 Mock。真实服务连通性留给持有 Key 的组员复核。
+1. 选择服务商。预设了 DeepSeek、通义千问、智谱 GLM、Kimi、硅基流动、OpenAI 和本机模型（Ollama），其他兼容 OpenAI 接口的服务选「其他服务」并填写服务地址。
+2. 粘贴自己的 API Key，选择或输入模型名称；「获取模型列表」会向服务查询可用模型。
+3. 点「测试并保存」。测试只发一条极短的请求，成功后状态变为「已连接」。
+
+连接方式默认为「自动」：先尝试浏览器直连，被跨域（CORS）拦截时改走本机转发 `/__studydock/ai/*`。转发由 [server/aiProxy.mjs](../web-project/server/aiProxy.mjs) 提供，`npm run dev`、`npm run preview` 和便携启动器都已挂载，不需要任何环境变量。转发只接受同源、带 `X-StudyDock` 请求头的请求，目标地址只能是 HTTPS 或本机 HTTP；Key 只经过本机内存，不写日志、不落盘。不要把 Key 写进代码、`.env` 或 `VITE_` 变量，`VITE_` 变量会被打包进前端。
+
+授权过的页文字、笔记或代码会随请求发送给所选服务，发送前可以在 AI 抽屉里逐项取消。没有 Key 时可以打开「体验模式」，由本机生成示例回答，适合课堂演示；「模拟出错」开关用来演示错误提示。
 
 ## 部署 Web
 
@@ -63,4 +69,4 @@ npm run preview
 
 小组将原有工程与这些新增文件合并时，请保留原模板的测试入口。在该入口已有的测试套件调用处增加一次 `sharedCoreTest()`，对应导入为 `import sharedCoreTest from './SharedCore.test'`。在项目所用的 DevEco 本地单元测试配置运行，核对用例数量、成功状态和错误原文。测试框架的依赖版本以组员原工程为准。若 SDK 报错，优先记录 ArkTS 对 Intl 排序参数、泛型回调、JSON 解析断言的检查结果，以及 Hypium 的导入路径。
 
-修改根目录 `shared/test-cases.json` 或演示校历后，在 Web 目录执行 `node scripts/harmony-fixtures.mjs --write` 更新强类型测试输入，再运行对照。生成的文件只保存固定业务样本与预期值，不包含本机个人数据。[Hypium 官方说明](https://gitee.com/openharmony/testfwk_arkxtest/blob/master/README_en.md)
+修改根目录 `shared/test-cases.json` 或测试校历 `shared/test-calendar.json` 后，在 Web 目录执行 `node scripts/harmony-fixtures.mjs --write` 更新强类型测试输入，再运行对照。生成的文件只保存固定业务样本与预期值，不包含本机个人数据。[Hypium 官方说明](https://gitee.com/openharmony/testfwk_arkxtest/blob/master/README_en.md)

@@ -1,229 +1,462 @@
-<!-- 笔记列表负责查询与导航，编辑器负责收集输入，预览组件负责安全渲染。 -->
+<!-- 笔记区：左边是可搜索、可筛选的列表，右边是编辑器。窄屏时列表和编辑器分两屏显示。
+     /notes/new?course=&fileId=&page= 新建笔记（可以带上课程和课件页），/notes/:id 打开某条笔记。 -->
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { queryList } from '../core/query'
-import { anchorLabel } from '../core/markdown/references'
+import { plainText } from '../core/markdown/plain'
+import { relativeTime } from '../core/time'
 import { useNotesStore } from '../stores/notes'
 import { useFilesStore } from '../stores/files'
 import { useScheduleStore } from '../stores/schedule'
-import { toast } from '../services/toast'
-import type { Note } from '../types/models'
-import BaseModal from '../components/base/BaseModal.vue'
-import ListPager from '../components/notes/ListPager.vue'
+import { toastUndo } from '../services/toast'
+import { useNow } from '../composables/useNow'
+import type { Note, NoteAnchor } from '../types/models'
+import ListPager from '../components/base/ListPager.vue'
 import NoteEditor from '../components/notes/NoteEditor.vue'
-import MarkdownPreview from '../components/notes/MarkdownPreview.vue'
+import StudyIcon from '../components/base/StudyIcon.vue'
 
 const route = useRoute()
 const router = useRouter()
 const store = useNotesStore()
 const files = useFilesStore()
 const schedule = useScheduleStore()
+const now = useNow(30_000)
+
 const keyword = ref('')
-const course = ref('')
-const order = ref<'asc' | 'desc'>('desc')
+const course = ref(typeof route.query.course === 'string' && !route.params.id ? route.query.course : '')
+const tag = ref('')
+const sort = ref<'updatedAt' | 'createdAt' | 'title'>('updatedAt')
 const page = ref(1)
-const composing = ref(false)
-const expanded = ref('')
-const selected = computed(() => store.notes.find((note) => note.id === route.query.edit))
-const rows = computed(() =>
-  queryList(
-    store.notes.filter((note) => !course.value || note.courseId === course.value),
-    {
-      keyword: keyword.value,
-      fields: ['title', 'content', 'tags'],
-      sortBy: 'updatedAt',
-      order: order.value,
-      page: page.value,
-      pageSize: 6,
-    },
-  ),
-)
-watch([keyword, course, order], () => {
-  page.value = 1
+const showFilters = ref(!!course.value)
+
+const routeId = computed(() => (typeof route.params.id === 'string' ? route.params.id : ''))
+const isNew = computed(() => routeId.value === 'new')
+const current = computed(() => store.notes.find((n) => n.id === routeId.value))
+// 新建笔记先在本地生成 id；第一次保存后地址换成 /notes/<id>，编辑器不会重建
+const newId = ref(crypto.randomUUID())
+watch(isNew, (value) => {
+  if (value) newId.value = crypto.randomUUID()
+})
+const editorKey = computed(() => current.value?.id ?? (isNew.value ? newId.value : ''))
+const draftCourse = computed(() => (typeof route.query.course === 'string' ? route.query.course : ''))
+const draftAnchor = computed<NoteAnchor | undefined>(() => {
+  const fileId = route.query.fileId
+  const p = Number(route.query.page)
+  return typeof fileId === 'string' && fileId && p >= 1 ? { fileId, page: Math.floor(p) } : undefined
 })
 
-function closeEditor() {
-  composing.value = false
-  if (route.query.edit) void router.replace({ path: '/notes' })
-}
-function save(note: Note) {
-  store.saveNote(note)
-  closeEditor()
-  toast('笔记已保存')
-}
-function remove(note: Note) {
-  if (!window.confirm('删除笔记「' + note.title + '」？')) return
-  store.removeNote(note.id)
-  toast('笔记已删除')
-}
-function ask(task: string, note: Note) {
-  window.dispatchEvent(
-    new CustomEvent('study-ai', { detail: { task, kind: 'note', payload: note } }),
+const draftContent = computed(() =>
+  typeof route.query.snippet === 'string' && route.query.snippet ? '[[snippet:' + route.query.snippet + ']]\n\n' : '',
+)
+
+const allTags = computed(() => {
+  const count = new Map<string, number>()
+  for (const n of store.notes) for (const t of n.tags) count.set(t, (count.get(t) ?? 0) + 1)
+  return [...count.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t)
+})
+const filtered = computed(() => {
+  const list = store.notes.filter(
+    (n) =>
+      (!course.value || (course.value === '-' ? !n.courseId : n.courseId === course.value)) &&
+      (!tag.value || n.tags.includes(tag.value)),
   )
+  const key = sort.value
+  list.sort((a, b) =>
+    key === 'title' ? a.title.localeCompare(b.title, 'zh-CN', { numeric: true }) : b[key] - a[key],
+  )
+  // 置顶的笔记始终排在最前（排序是稳定的，置顶内部仍按所选方式排列）
+  return list.sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned))
+})
+const rows = computed(() =>
+  queryList(filtered.value, {
+    keyword: keyword.value,
+    fields: ['title', 'content', 'tags'],
+    page: page.value,
+    pageSize: 14,
+  }),
+)
+const filterCount = computed(() => Number(!!course.value) + Number(!!tag.value))
+watch([keyword, course, tag, sort], () => (page.value = 1))
+watch(
+  () => route.query.course,
+  (value) => {
+    if (typeof value === 'string' && !routeId.value) {
+      course.value = value
+      showFilters.value = true
+    }
+  },
+)
+
+function excerpt(note: Note) {
+  const text = plainText(note.content)
+  return text.length > 80 ? text.slice(0, 80) + '…' : text
 }
-function recoverEmpty() {
-  if (!store.notes.length) composing.value = true
-  else {
-    keyword.value = ''
-    course.value = ''
-  }
+function anchorName(note: Note) {
+  if (!note.anchor) return ''
+  return files.files.some((f) => f.id === note.anchor!.fileId) ? '第 ' + note.anchor.page + ' 页' : ''
+}
+
+function create() {
+  const query = course.value && course.value !== '-' ? { course: course.value } : undefined
+  void router.push({ path: '/notes/new', query })
+}
+function onSave(note: Note) {
+  const existed = store.notes.some((n) => n.id === note.id)
+  store.saveNote(note)
+  if (!existed && isNew.value) void router.replace({ path: '/notes/' + note.id })
+}
+function onRemove(note: Note) {
+  const removed = store.removeNote(note.id)
+  void router.push({ path: '/notes' })
+  if (!removed) return
+  toastUndo('已删除「' + removed.title + '」', () => {
+    store.saveNote(removed)
+    void router.push({ path: '/notes/' + removed.id })
+  })
+}
+function clearFilters() {
+  keyword.value = ''
+  course.value = ''
+  tag.value = ''
 }
 </script>
+
 <template>
-  <main class="page">
-    <header class="page-heading">
-      <div>
-        <p class="eyebrow">学习记录</p>
-        <h1>笔记区</h1>
+  <main class="page notes-page" :class="{ opened: !!routeId }">
+    <aside class="list-pane card" aria-label="笔记列表">
+      <div class="list-head">
+        <div>
+          <h1>笔记</h1>
+          <p class="sub muted small">{{ store.notes.length ? '共 ' + store.notes.length + ' 篇' : '记下课堂上的重点' }}</p>
+        </div>
+        <button class="btn primary sm" @click="create"><StudyIcon name="plus" :size="15" />新建</button>
       </div>
-      <button class="btn primary" @click="composing = true">＋ 新建笔记</button>
-    </header>
-    <div class="panel filters">
-      <label>
-        搜索笔记
-        <input v-model="keyword" type="search" placeholder="标题、正文或标签" />
-      </label>
-      <label>
-        课程
-        <select v-model="course">
-          <option value="">全部课程</option>
-          <option v-for="item in schedule.courses" :key="item.id" :value="item.id">
-            {{ item.name }}
-          </option>
-        </select>
-      </label>
-      <label>
-        更新时间
-        <select v-model="order">
-          <option value="desc">最近优先</option>
-          <option value="asc">最早优先</option>
-        </select>
-      </label>
-    </div>
-    <p v-if="route.query.edit && !selected" role="status">这条笔记已删除或链接无效。</p>
-    <div class="note-grid">
-      <article v-for="note in rows.list" :key="note.id" class="panel note-card">
-        <div class="meta">
-          {{ schedule.courses.find((item) => item.id === note.courseId)?.name ?? '自由笔记' }} ·
-          {{ new Date(note.updatedAt).toLocaleDateString('zh-CN') }}
-        </div>
-        <h2>
+
+      <template v-if="store.notes.length">
+        <div class="search-row">
+          <label class="search">
+            <StudyIcon name="search" :size="15" />
+            <input v-model="keyword" type="search" placeholder="搜索标题、正文、标签" aria-label="搜索笔记" />
+          </label>
           <button
-            :aria-expanded="expanded === note.id"
-            @click="expanded = expanded === note.id ? '' : note.id"
+            class="btn ghost icon sm"
+            :class="{ on: showFilters || filterCount }"
+            :aria-expanded="showFilters"
+            aria-label="筛选与排序"
+            title="筛选与排序"
+            @click="showFilters = !showFilters"
           >
-            {{ note.title }}
+            <StudyIcon name="filter" :size="16" />
+            <span v-if="filterCount" class="badge-dot">{{ filterCount }}</span>
           </button>
-        </h2>
-        <MarkdownPreview v-if="expanded === note.id" :content="note.content" />
-        <p v-else class="excerpt">{{ note.content }}</p>
-        <div class="chips">
-          <span v-for="tag in note.tags" :key="tag" class="pill">{{ tag }}</span>
-          <template v-if="note.anchor">
-            <RouterLink
-              v-if="files.files.some((item) => item.id === note.anchor?.fileId)"
-              :to="{ path: '/reader/' + note.anchor.fileId, query: { page: note.anchor.page } }"
-            >
-              回到课件 · {{ anchorLabel(note.anchor, files.files) }}
+        </div>
+        <div v-if="showFilters" class="filters">
+          <select v-model="course" aria-label="按课程筛选">
+            <option value="">全部课程</option>
+            <option v-for="c in schedule.courses" :key="c.id" :value="c.id">{{ c.name }}</option>
+            <option value="-">未关联课程</option>
+          </select>
+          <select v-model="tag" aria-label="按标签筛选">
+            <option value="">全部标签</option>
+            <option v-for="t in allTags" :key="t" :value="t">#{{ t }}</option>
+          </select>
+          <select v-model="sort" aria-label="排序">
+            <option value="updatedAt">按最近编辑排序</option>
+            <option value="createdAt">按创建时间排序</option>
+            <option value="title">按标题排序</option>
+          </select>
+        </div>
+
+        <ul v-if="rows.total" class="note-list">
+          <li v-for="n in rows.list" :key="n.id">
+            <RouterLink :to="'/notes/' + n.id" class="note-item" :class="{ active: n.id === routeId }">
+              <span class="item-top">
+                <StudyIcon v-if="n.pinned" name="pin" :size="13" class="pin" />
+                <b class="ellipsis">{{ n.title }}</b>
+                <time class="small muted">{{ relativeTime(n.updatedAt, now) }}</time>
+              </span>
+              <span class="excerpt small">{{ excerpt(n) || '（空白笔记）' }}</span>
+              <span class="item-meta small">
+                <span v-if="schedule.courseName(n.courseId)" class="course">
+                  <i class="dot" :style="{ background: schedule.courseColor(n.courseId) }" />{{ schedule.courseName(n.courseId) }}
+                </span>
+                <span v-if="anchorName(n)" class="muted"><StudyIcon name="file" :size="12" />{{ anchorName(n) }}</span>
+                <span v-for="t in n.tags.slice(0, 3)" :key="t" class="muted">#{{ t }}</span>
+              </span>
             </RouterLink>
-            <small v-else>课件已删除</small>
-          </template>
+          </li>
+        </ul>
+        <div v-else class="empty compact">
+          <p>没有符合条件的笔记</p>
+          <button class="btn sm" @click="clearFilters">清除搜索和筛选</button>
         </div>
-        <div class="toolbar">
-          <button class="btn" @click="router.push({ path: '/notes', query: { edit: note.id } })">
-            编辑
-          </button>
-          <button class="btn" @click="ask('summarizeNote', note)">AI 总结</button>
-          <button class="btn" @click="remove(note)">删除</button>
+        <ListPager
+          v-if="rows.pageCount > 1"
+          v-bind="{ page: rows.page, pageCount: rows.pageCount, total: rows.total }"
+          unit="篇"
+          class="pager-slim"
+          @change="page = $event"
+        />
+      </template>
+      <div v-else class="empty compact first">
+        <span class="empty-icon"><StudyIcon name="notes" :size="26" /></span>
+        <p><b>还没有笔记</b></p>
+        <p class="muted small">可以在这里随手记，也可以在课件阅读器里边看边记，笔记会自动关联到那一页。</p>
+      </div>
+    </aside>
+
+    <section class="edit-pane card">
+      <NoteEditor
+        v-if="editorKey"
+        :key="editorKey"
+        :note="current"
+        :new-id="current ? undefined : newId"
+        :initial-course="draftCourse"
+        :initial-anchor="draftAnchor"
+        :initial-content="draftContent"
+        @save="onSave"
+        @remove="onRemove"
+        @back="router.push('/notes')"
+      />
+      <div v-else-if="routeId" class="empty">
+        <span class="empty-icon"><StudyIcon name="alert" :size="26" /></span>
+        <h2>找不到这条笔记</h2>
+        <p class="muted">它可能已经被删除，或者链接不完整。</p>
+        <RouterLink class="btn" to="/notes">回到笔记列表</RouterLink>
+      </div>
+      <div v-else class="empty">
+        <span class="empty-icon"><StudyIcon name="edit" :size="26" /></span>
+        <h2>{{ store.notes.length ? '选一篇笔记，或者新写一篇' : '写下第一篇笔记' }}</h2>
+        <p class="muted">支持 Markdown 和待办清单，还能引用课件里的某一页、代码库里的片段。</p>
+        <div class="row">
+          <button class="btn primary" @click="create"><StudyIcon name="plus" :size="15" />新建笔记</button>
         </div>
-        <div v-if="expanded === note.id" class="toolbar">
-          <button
-            v-for="action in [
-              { id: 'polishNote', name: '润色' },
-              { id: 'outlineNote', name: '列提纲' },
-              { id: 'quizFromNote', name: '出自测题' },
-            ]"
-            :key="action.id"
-            class="btn"
-            @click="ask(action.id, note)"
-          >
-            {{ action.name }}
-          </button>
-        </div>
-      </article>
-    </div>
-    <div v-if="!rows.total" class="panel">
-      <h2>{{ store.notes.length ? '没有匹配的笔记' : '还没有笔记' }}</h2>
-      <button class="btn" @click="recoverEmpty">
-        {{ store.notes.length ? '清除筛选' : '写第一篇笔记' }}
-      </button>
-    </div>
-    <ListPager
-      v-bind="{ page: rows.page, pageCount: rows.pageCount, total: rows.total }"
-      @change="page = $event"
-    />
-    <BaseModal
-      v-if="composing || selected"
-      :title="selected ? '编辑笔记' : '新建笔记'"
-      @close="closeEditor"
-    >
-      <NoteEditor :key="selected?.id" :note="selected" @save="save" @cancel="closeEditor" />
-    </BaseModal>
+        <p class="muted small keys">
+          <kbd>Ctrl</kbd> + <kbd>B</kbd> 加粗，<kbd>Ctrl</kbd> + <kbd>S</kbd> 立即保存，在列表行末回车会自动续上项目符号
+        </p>
+      </div>
+    </section>
   </main>
 </template>
+
 <style scoped>
-.filters,
-.chips {
+.notes-page {
+  max-width: 1480px;
+  height: calc(100dvh - var(--topbar-h));
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  gap: 1rem;
+  padding-bottom: 1rem;
+}
+.card {
+  padding: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.list-pane {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.7rem;
-  align-items: end;
+  flex-direction: column;
+}
+.list-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 1rem 1rem 0.6rem;
+}
+.list-head h1 {
+  font-size: 1.3rem;
+}
+.sub {
+  margin-top: 0.15rem;
+}
+.search-row {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0 1rem 0.6rem;
+}
+.search {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+.search :deep(svg) {
+  position: absolute;
+  left: 0.65rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+.search input {
+  min-height: 36px;
+  padding-left: 2rem;
+  background: var(--surface-2);
+}
+.search-row .btn {
+  position: relative;
+}
+.on {
+  color: var(--pine-ink);
+  background: var(--pine-soft) !important;
+}
+.badge-dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--pine);
+  color: var(--on-pine);
+  font-size: 0.68rem;
+  display: grid;
+  place-items: center;
 }
 .filters {
-  margin-bottom: 1.2rem;
-}
-.filters label {
   display: grid;
-  gap: 0.3rem;
-  flex: 1 1 9rem;
-  min-width: 0;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  padding: 0 1rem 0.7rem;
 }
-.note-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-  gap: 1rem;
-  align-items: start;
+.filters select {
+  min-height: 34px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.85rem;
 }
-.note-card {
-  min-width: 0;
-  display: grid;
-  gap: 0.65rem;
+.filters select:last-child {
+  grid-column: 1 / -1;
 }
-.note-card h2,
-.excerpt {
+.note-list {
+  flex: 1;
+  overflow: auto;
+  list-style: none;
   margin: 0;
+  padding: 0.35rem 0.5rem 0.5rem;
+  border-top: 1px solid var(--line);
 }
-.note-card h2 button {
-  color: inherit;
-  background: none;
-  border: 0;
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-  padding: 0;
+.note-item {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.7rem 0.65rem;
+  border-radius: var(--r-md);
+  color: var(--ink);
+  text-decoration: none;
 }
-.meta {
-  font-size: 0.78rem;
-  color: #596c5f;
+li + li {
+  border-top: 1px solid var(--line);
+}
+.note-item:hover {
+  background: var(--surface-2);
+  text-decoration: none;
+}
+.note-item.active {
+  background: var(--pine-soft);
+  box-shadow: inset 3px 0 0 var(--pine);
+}
+li:has(.active) + li,
+li:has(+ li .active) {
+  border-color: transparent;
+}
+.item-top {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+.item-top b {
+  flex: 1;
+  font-size: 0.95rem;
+}
+.item-top time {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+}
+.pin {
+  color: var(--marker-ink);
+  flex-shrink: 0;
+  align-self: center;
 }
 .excerpt {
+  color: var(--ink-2);
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  color: #536457;
-  line-height: 1.55;
-  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+  align-items: center;
+  font-size: 0.78rem;
+}
+.item-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.course {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.course .dot {
+  width: 7px;
+  height: 7px;
+}
+.pager-slim {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--line);
+}
+.empty.compact {
+  padding: 2rem 1rem;
+  border-top: 1px solid var(--line);
+}
+.empty.first {
+  flex: 1;
+  align-content: center;
+}
+.edit-pane {
+  display: flex;
+  flex-direction: column;
+}
+.edit-pane > .empty {
+  flex: 1;
+  align-content: center;
+}
+.keys {
+  margin-top: 1.25rem;
+  max-width: 30rem;
+}
+
+@media (max-width: 899px) {
+  .notes-page {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: calc(100dvh - var(--topbar-h));
+  }
+  .notes-page.opened .list-pane,
+  .notes-page:not(.opened) .edit-pane {
+    display: none;
+  }
+  .list-pane {
+    min-height: 60dvh;
+  }
+  .note-list {
+    overflow: visible;
+  }
+  .edit-pane {
+    height: calc(100dvh - var(--topbar-h) - 2.5rem);
+  }
+}
+@media (max-width: 639px) {
+  .notes-page {
+    padding: 0.6rem 0.6rem 5.5rem;
+  }
+  .edit-pane {
+    height: calc(100dvh - 52px - 5.5rem);
+  }
 }
 </style>

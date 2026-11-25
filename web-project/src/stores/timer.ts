@@ -9,8 +9,11 @@ export const useTimerStore = defineStore('timer', {
   state: () => ({
     timerState: structuredClone(seed.timerState) as TimerState,
     settings: structuredClone(seed.timerSettings) as TimerSettings,
-    sessions: structuredClone(seed.sessions) as FocusSession[],
+    sessions: [] as FocusSession[],
   }),
+  getters: {
+    running: (state) => state.timerState.endAt > 0 && state.timerState.phase !== 'paused',
+  },
   actions: {
     async dispatch(event: Parameters<typeof timerReducer>[1], now?: number) {
       if (
@@ -34,6 +37,15 @@ export const useTimerStore = defineStore('timer', {
       }
       if (this.$withTimerLock) await this.$withTimerLock(change)
       else change()
+    },
+    removeSession(id: string) {
+      const index = this.sessions.findIndex((row) => row.id === id)
+      if (index < 0) return undefined
+      return { session: this.sessions.splice(index, 1)[0], index }
+    },
+    restoreSession(session: FocusSession, index: number) {
+      if (!this.sessions.some((row) => row.id === session.id))
+        this.sessions.splice(Math.min(index, this.sessions.length), 0, session)
     },
     async saveSettings(settings: TimerSettings) {
       const change = () => {

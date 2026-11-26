@@ -15,7 +15,10 @@ const browser = await chromium.launch({
   headless: true,
   args: ['--no-proxy-server'],
 })
-const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-CN' })
+const context = await browser.newContext({
+  viewport: { width: 1280, height: 900 },
+  locale: 'zh-CN',
+})
 const page = await context.newPage()
 await page.clock.install()
 const errors = []
@@ -23,7 +26,8 @@ page.on('pageerror', (cause) => errors.push(String(cause)))
 page.on('console', (msg) => {
   if (msg.type() === 'error') errors.push(msg.text())
 })
-const stored = (key) => page.evaluate((k) => JSON.parse(localStorage.getItem('studydock:' + k) ?? 'null')?.data, key)
+const stored = (key) =>
+  page.evaluate((k) => JSON.parse(localStorage.getItem('studydock:' + k) ?? 'null')?.data, key)
 
 async function visit(path, heading) {
   await page.goto(base + '#/' + path)
@@ -52,7 +56,12 @@ async function watchExportBounds() {
         const boxes = [...artwork.querySelectorAll('.lesson, .lesson > *, h2')]
         const clipped = boxes.some((node) => {
           const rect = node.getBoundingClientRect()
-          return rect.left < frame.left - 1 || rect.right > frame.right + 1 || rect.top < frame.top - 1 || rect.bottom > frame.bottom + 1
+          return (
+            rect.left < frame.left - 1 ||
+            rect.right > frame.right + 1 ||
+            rect.top < frame.top - 1 ||
+            rect.bottom > frame.bottom + 1
+          )
         })
         window.exportSizes.push({
           clipped,
@@ -69,7 +78,8 @@ async function checkBlankStart() {
   await page.getByRole('heading', { name: '开始使用知台' }).waitFor()
   for (const key of ['schedule', 'notes', 'snippets', 'files']) {
     const data = await stored(key)
-    for (const list of Object.values(data ?? {})) if (Array.isArray(list) && key !== 'schedule') assert.equal(list.length, 0, key + ' 应为空')
+    for (const list of Object.values(data ?? {}))
+      if (Array.isArray(list) && key !== 'schedule') assert.equal(list.length, 0, key + ' 应为空')
   }
   assert.deepEqual((await stored('schedule'))?.courses ?? [], [])
 }
@@ -91,29 +101,36 @@ async function checkSchedule() {
 
   await page.getByRole('button', { name: '文字导入' }).click()
   const importer = page.getByRole('dialog', { name: '从文字导入课程' })
-  await importer.getByLabel('粘贴课表文字，每行一门课').fill(
-    [
-      '算法研讨 周日 1-2节 1-15单 R101 林老师',
-      '高等数学 周一 5-6节 1-16周 A201 王老师',
-      '高等数学 周三 3-4节 1-16周 A201 王老师',
-      '大学英语 周二 3-4节 1-16周 B105',
-      '线性代数 周四 5-6节 1-16周 A305',
-      '体育 周五 3-4节 1-16周 操场',
-      '数字逻辑 周六 1-2节 1-8周 C101',
-    ].join('\n'),
-  )
+  await importer
+    .getByLabel('粘贴课表文字，每行一门课')
+    .fill(
+      [
+        '算法研讨 周日 1-2节 1-15单 R101 林老师',
+        '高等数学 周一 5-6节 1-16周 A201 王老师',
+        '高等数学 周三 3-4节 1-16周 A201 王老师',
+        '大学英语 周二 3-4节 1-16周 B105',
+        '线性代数 周四 5-6节 1-16周 A305',
+        '体育 周五 3-4节 1-16周 操场',
+        '数字逻辑 周六 1-2节 1-8周 C101',
+      ].join('\n'),
+    )
   await importer.getByRole('button', { name: '解析并预览' }).click()
   await importer.getByRole('button', { name: '确认导入 7 行' }).click()
   await importer.waitFor({ state: 'hidden' })
   await page.reload()
-  await page.getByRole('button', { name: /算法研讨/ }).first().waitFor()
+  await page
+    .getByRole('button', { name: /算法研讨/ })
+    .first()
+    .waitFor()
   const courses = (await stored('schedule')).courses
   assert.equal(courses.length, 7, '同名的高等数学应合并为一门课')
 
   await page.getByLabel('选择周次').selectOption('1')
   await page.getByRole('button', { name: '导出', exact: true }).click()
   const exporter = page.getByRole('dialog', { name: '导出课表' })
-  const calendar = await download(exporter.getByRole('button', { name: '导出', exact: true }).nth(0))
+  const calendar = await download(
+    exporter.getByRole('button', { name: '导出', exact: true }).nth(0),
+  )
   assert.match(calendar.toString(), /SUMMARY:算法研讨\r\n/)
   const csv = await download(exporter.getByRole('button', { name: '导出', exact: true }).nth(1))
   assert.equal(csv.subarray(0, 3).toString('hex'), 'efbbbf')
@@ -147,7 +164,9 @@ async function checkCodeAndNotes() {
 
   await visit('notes/new')
   await page.getByLabel('笔记标题').fill('冒烟测试笔记')
-  await page.getByLabel('笔记正文（Markdown）').fill('笔记引用 [[snippet:' + snippetId + ']]\n\n- [ ] 复习')
+  await page
+    .getByLabel('笔记正文（Markdown）')
+    .fill('笔记引用 [[snippet:' + snippetId + ']]\n\n- [ ] 复习')
   await page.waitForURL(/#\/notes\/(?!new)/)
   noteId = decodeURIComponent(page.url().split('/notes/')[1])
   await page.getByText('已保存', { exact: false }).waitFor()
@@ -244,7 +263,9 @@ async function checkSharedTimer() {
     await page.clock.fastForward('25:01')
     await other.getByRole('button', { name: '开始休息', exact: true }).waitFor()
     await page.getByRole('button', { name: '开始休息', exact: true }).waitFor()
-    const records = await other.evaluate(() => JSON.parse(localStorage.getItem('studydock:timer')).data.sessions)
+    const records = await other.evaluate(
+      () => JSON.parse(localStorage.getItem('studydock:timer')).data.sessions,
+    )
     assert.equal(records.length, baseline + 1)
     assert.equal(records[0].status, 'completed')
     await other.getByRole('button', { name: '跳过休息', exact: true }).click()

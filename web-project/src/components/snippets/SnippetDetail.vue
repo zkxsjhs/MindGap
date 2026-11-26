@@ -27,8 +27,12 @@ const wrap = ref(false)
 const copied = ref(false)
 
 const lines = computed(() => props.snippet.code.split('\n').length)
-const usedBy = computed(() => notes.notes.filter((n) => n.content.includes('[[snippet:' + props.snippet.id + ']]')))
-const descHtml = computed(() => (props.snippet.description ? renderMarkdown(props.snippet.description) : ''))
+const usedBy = computed(() =>
+  notes.notes.filter((n) => n.content.includes('[[snippet:' + props.snippet.id + ']]')),
+)
+const descHtml = computed(() =>
+  props.snippet.description ? renderMarkdown(props.snippet.description) : '',
+)
 const aiTasks: { task: Task; name: string; desc: string }[] = [
   { task: 'explainCode', name: '逐段讲解', desc: '说清每一部分在做什么' },
   { task: 'commentCode', name: '加上注释', desc: '生成带注释的版本，确认后替换' },
@@ -56,12 +60,20 @@ function download() {
 function toNote() {
   void router.push({
     path: '/notes/new',
-    query: { snippet: props.snippet.id, ...(props.snippet.courseId ? { course: props.snippet.courseId } : {}) },
+    query: {
+      snippet: props.snippet.id,
+      ...(props.snippet.courseId ? { course: props.snippet.courseId } : {}),
+    },
   })
 }
 function ask(task: Task) {
   const s = props.snippet
-  openAi(task, 'code', { id: s.id, title: s.title, code: s.code, language: s.language, courseId: s.courseId }, true)
+  openAi(
+    task,
+    'code',
+    { id: s.id, title: s.title, code: s.code, language: s.language, courseId: s.courseId },
+    true,
+  )
 }
 </script>
 
@@ -85,27 +97,50 @@ function ask(task: Task) {
       <PopMenu width="16.5rem">
         <template #trigger="{ toggle, open }">
           <button class="btn sm ai-btn" aria-haspopup="menu" :aria-expanded="open" @click="toggle">
-            <StudyIcon name="ai" :size="15" />AI 讲解
+            <StudyIcon name="ai" :size="15" />
+            AI 讲解
           </button>
         </template>
         <button v-for="t in aiTasks" :key="t.task" role="menuitem" @click="ask(t.task)">
           <StudyIcon name="wand" :size="15" />
-          <span class="item-text"><b>{{ t.name }}</b><small>{{ t.desc }}</small></span>
+          <span class="item-text">
+            <b>{{ t.name }}</b>
+            <small>{{ t.desc }}</small>
+          </span>
         </button>
       </PopMenu>
-      <button class="btn sm" @click="emit('edit')"><StudyIcon name="edit" :size="15" />编辑</button>
+      <button class="btn sm" @click="emit('edit')">
+        <StudyIcon name="edit" :size="15" />
+        编辑
+      </button>
       <PopMenu width="13rem">
         <template #trigger="{ toggle, open }">
-          <button class="btn ghost icon" aria-label="更多操作" aria-haspopup="menu" :aria-expanded="open" @click="toggle">
+          <button
+            class="btn ghost icon"
+            aria-label="更多操作"
+            aria-haspopup="menu"
+            :aria-expanded="open"
+            @click="toggle"
+          >
             <StudyIcon name="more" :size="18" />
           </button>
         </template>
-        <button role="menuitem" @click="copy('[[snippet:' + snippet.id + ']]', '已复制引用，粘贴到任意笔记里即可')">
-          <StudyIcon name="link" :size="15" />复制笔记引用
+        <button
+          role="menuitem"
+          @click="copy('[[snippet:' + snippet.id + ']]', '已复制引用，粘贴到任意笔记里即可')"
+        >
+          <StudyIcon name="link" :size="15" />
+          复制笔记引用
         </button>
-        <button role="menuitem" @click="download"><StudyIcon name="download" :size="15" />下载为 .{{ languageExt(snippet.language) }} 文件</button>
+        <button role="menuitem" @click="download">
+          <StudyIcon name="download" :size="15" />
+          下载为 .{{ languageExt(snippet.language) }} 文件
+        </button>
         <hr />
-        <button role="menuitem" class="danger-item" @click="emit('remove')"><StudyIcon name="trash" :size="15" />删除片段</button>
+        <button role="menuitem" class="danger-item" @click="emit('remove')">
+          <StudyIcon name="trash" :size="15" />
+          删除片段
+        </button>
       </PopMenu>
     </header>
 
@@ -113,8 +148,13 @@ function ask(task: Task) {
       <h2>{{ snippet.title }}</h2>
       <div class="meta">
         <span class="lang">{{ snippet.language }}</span>
-        <RouterLink v-if="schedule.courseName(snippet.courseId)" class="chip course" :to="{ path: '/schedule', query: { course: snippet.courseId } }">
-          <i class="dot" :style="{ background: schedule.courseColor(snippet.courseId) }" />{{ schedule.courseName(snippet.courseId) }}
+        <RouterLink
+          v-if="schedule.courseName(snippet.courseId)"
+          class="chip course"
+          :to="{ path: '/schedule', query: { course: snippet.courseId } }"
+        >
+          <i class="dot" :style="{ background: schedule.courseColor(snippet.courseId) }" />
+          {{ schedule.courseName(snippet.courseId) }}
         </RouterLink>
         <span v-for="t in snippet.tags" :key="t" class="tag">#{{ t }}</span>
       </div>
@@ -123,30 +163,55 @@ function ask(task: Task) {
       <div class="code-head">
         <span class="muted small">{{ lines }} 行</span>
         <span class="spacer" />
-        <label class="check small"><input v-model="wrap" type="checkbox" />自动换行</label>
-        <button class="btn sm" :class="{ primary: !copied }" @click="copy(snippet.code, '已复制代码', true)">
-          <StudyIcon :name="copied ? 'check' : 'copy'" :size="15" />{{ copied ? '已复制' : '复制代码' }}
+        <label class="check small">
+          <input v-model="wrap" type="checkbox" />
+          自动换行
+        </label>
+        <button
+          class="btn sm"
+          :class="{ primary: !copied }"
+          @click="copy(snippet.code, '已复制代码', true)"
+        >
+          <StudyIcon :name="copied ? 'check' : 'copy'" :size="15" />
+          {{ copied ? '已复制' : '复制代码' }}
         </button>
       </div>
       <CodeBlock :code="snippet.code" :language="snippet.language" :wrap="wrap" />
 
       <dl class="facts small">
-        <div><dt>复制</dt><dd class="num">{{ snippet.useCount }} 次</dd></div>
-        <div><dt>更新</dt><dd>{{ relativeTime(snippet.updatedAt) }}</dd></div>
-        <div><dt>创建</dt><dd>{{ new Date(snippet.createdAt).toLocaleDateString('zh-CN') }}</dd></div>
+        <div>
+          <dt>复制</dt>
+          <dd class="num">{{ snippet.useCount }} 次</dd>
+        </div>
+        <div>
+          <dt>更新</dt>
+          <dd>{{ relativeTime(snippet.updatedAt) }}</dd>
+        </div>
+        <div>
+          <dt>创建</dt>
+          <dd>{{ new Date(snippet.createdAt).toLocaleDateString('zh-CN') }}</dd>
+        </div>
       </dl>
 
       <section class="used">
         <div class="used-head">
           <h3>引用了它的笔记</h3>
-          <button class="btn ghost sm" @click="toNote"><StudyIcon name="plus" :size="14" />写一篇笔记引用它</button>
+          <button class="btn ghost sm" @click="toNote">
+            <StudyIcon name="plus" :size="14" />
+            写一篇笔记引用它
+          </button>
         </div>
         <ul v-if="usedBy.length">
           <li v-for="n in usedBy" :key="n.id">
-            <RouterLink :to="'/notes/' + n.id"><StudyIcon name="notes" :size="14" />{{ n.title }}</RouterLink>
+            <RouterLink :to="'/notes/' + n.id">
+              <StudyIcon name="notes" :size="14" />
+              {{ n.title }}
+            </RouterLink>
           </li>
         </ul>
-        <p v-else class="muted small">还没有笔记引用这段代码。在笔记里点「插入引用」就能链接过来。</p>
+        <p v-else class="muted small">
+          还没有笔记引用这段代码。在笔记里点「插入引用」就能链接过来。
+        </p>
       </section>
     </div>
   </article>

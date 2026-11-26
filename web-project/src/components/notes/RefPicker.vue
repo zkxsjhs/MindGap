@@ -9,7 +9,9 @@ const props = defineProps<{ anchorFile?: string; anchorPage?: number }>()
 const emit = defineEmits<{ pick: [text: string] }>()
 const snippets = useSnippetsStore()
 const files = useFilesStore()
-const tab = ref<'code' | 'slide'>(snippets.snippets.length || !files.files.length ? 'code' : 'slide')
+const tab = ref<'code' | 'slide'>(
+  snippets.snippets.length || !files.files.length ? 'code' : 'slide',
+)
 const keyword = ref('')
 const pickedFile = ref('')
 const page = ref(1)
@@ -17,7 +19,9 @@ const page = ref(1)
 const codeRows = computed(() => {
   const k = keyword.value.trim().toLowerCase()
   return snippets.snippets
-    .filter((s) => !k || (s.title + ' ' + s.language + ' ' + s.tags.join(' ')).toLowerCase().includes(k))
+    .filter(
+      (s) => !k || (s.title + ' ' + s.language + ' ' + s.tags.join(' ')).toLowerCase().includes(k),
+    )
     .slice(0, 30)
 })
 const fileRows = computed(() => {
@@ -43,10 +47,20 @@ function insertSlide() {
       <button type="button" :aria-pressed="tab === 'code'" @click="tab = 'code'">代码片段</button>
       <button type="button" :aria-pressed="tab === 'slide'" @click="tab = 'slide'">课件页</button>
     </div>
-    <input v-model="keyword" type="search" :placeholder="tab === 'code' ? '搜索代码片段' : '搜索课件'" aria-label="搜索引用" />
+    <input
+      v-model="keyword"
+      type="search"
+      :placeholder="tab === 'code' ? '搜索代码片段' : '搜索课件'"
+      aria-label="搜索引用"
+    />
 
     <div v-if="tab === 'code'" class="rows">
-      <button v-for="s in codeRows" :key="s.id" class="row-item" @click="emit('pick', '[[snippet:' + s.id + ']]')">
+      <button
+        v-for="s in codeRows"
+        :key="s.id"
+        class="row-item"
+        @click="emit('pick', '[[snippet:' + s.id + ']]')"
+      >
         <StudyIcon name="snippets" :size="15" />
         <span class="ellipsis">{{ s.title }}</span>
         <small>{{ s.language }}</small>
@@ -68,10 +82,19 @@ function insertSlide() {
         </p>
       </div>
       <form v-else class="page-pick" @submit.prevent="insertSlide">
-        <p class="ellipsis"><b>{{ chosen.name }}</b></p>
+        <p class="ellipsis">
+          <b>{{ chosen.name }}</b>
+        </p>
         <label class="row">
           第
-          <input v-model.number="page" class="num" type="number" min="1" :max="chosen.pageCount || undefined" aria-label="页码" />
+          <input
+            v-model.number="page"
+            class="num"
+            type="number"
+            min="1"
+            :max="chosen.pageCount || undefined"
+            aria-label="页码"
+          />
           页
           <span v-if="chosen.pageCount" class="muted small">共 {{ chosen.pageCount }} 页</span>
         </label>

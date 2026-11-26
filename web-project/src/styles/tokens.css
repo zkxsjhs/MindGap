@@ -27,22 +27,45 @@
   --grid-line: rgba(31, 91, 74, 0.07);
   --scrim: rgba(12, 26, 20, 0.42);
 
+  /* 写在彩色底上的文字：荧光笔黄、课程色、危险按钮、PPTX 角标 */
+  --on-marker: #3d2e00;
+  --on-color: #ffffff;
+  --on-danger: #ffffff;
+  --file-pptx: #b5532f;
+  --on-file-pptx: #ffffff;
+  /* 课件页面本身始终是白纸，不随主题变暗 */
+  --paper-page: #ffffff;
+  /* 提示条是反色（浅色主题下为深底），图标和操作按钮单独取色以保证对比度 */
+  --toast-success: #6fcf98;
+  --toast-accent: #f4cd45;
+
+  /* 代码高亮 */
+  --code-keyword: #9b3a75;
+  --code-string: #2a7a3b;
+  --code-number: #a5550b;
+  --code-comment: #7c8a83;
+  --code-title: #2459a8;
+  --code-attr: #7a5a00;
+
   --shadow-1: 0 1px 2px rgba(22, 34, 29, 0.06);
   --shadow-2: 0 10px 28px -12px rgba(22, 34, 29, 0.22);
   --shadow-3: 0 28px 70px -16px rgba(12, 26, 20, 0.35);
+  --shadow-drop: 0 4px 10px rgba(0, 0, 0, 0.14);
 
   --r-sm: 6px;
   --r-md: 10px;
   --r-lg: 14px;
   --r-xl: 20px;
 
-  --font-ui: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei',
-    'Noto Sans SC', system-ui, sans-serif;
+  --font-ui:
+    'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC',
+    system-ui, sans-serif;
   /* 时间和数字使用 DIN 风格的窄体（Windows 自带 Bahnschrift），像考场计时器一样易读 */
-  --font-num: 'Bahnschrift', 'DIN Alternate', 'DIN Condensed', 'Roboto Condensed', 'Arial Narrow',
+  --font-num:
+    'Bahnschrift', 'DIN Alternate', 'DIN Condensed', 'Roboto Condensed', 'Arial Narrow',
     var(--font-ui);
-  --font-code: 'JetBrains Mono', 'Cascadia Code', 'Cascadia Mono', Consolas, 'SFMono-Regular',
-    monospace;
+  --font-code:
+    'JetBrains Mono', 'Cascadia Code', 'Cascadia Mono', Consolas, 'SFMono-Regular', monospace;
 
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --sidebar-w: 236px;
@@ -76,8 +99,20 @@
   --success-soft: #16352a;
   --grid-line: rgba(127, 208, 177, 0.06);
   --scrim: rgba(0, 0, 0, 0.6);
+  --on-danger: #2a0d08;
+  --file-pptx: #e8906f;
+  --on-file-pptx: #2a120a;
+  --toast-success: #1d7a4a;
+  --toast-accent: #7a5c00;
+  --code-keyword: #e49ad0;
+  --code-string: #9fdca5;
+  --code-number: #f2b46b;
+  --code-comment: #7f938a;
+  --code-title: #8fb9ff;
+  --code-attr: #e7cf7d;
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-2: 0 12px 30px -12px rgba(0, 0, 0, 0.7);
   --shadow-3: 0 28px 70px -16px rgba(0, 0, 0, 0.8);
+  --shadow-drop: 0 4px 12px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
 }

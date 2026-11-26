@@ -24,9 +24,7 @@ npm run dev
 ```
 
 ```sh
-npm run lint
-npm run typecheck
-npm run test
+npm run check     # 格式、ESLint、类型、单元测试、项目规范、AI 规则副本，提交前必跑
 npm run build
 npm run preview
 ```

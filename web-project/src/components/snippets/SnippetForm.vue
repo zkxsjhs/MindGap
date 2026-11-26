@@ -98,8 +98,17 @@ onMounted(() => titleInput.value?.focus())
     <header class="form-head">
       <h2>{{ snippet ? '编辑代码片段' : '存一段代码' }}</h2>
       <span class="spacer" />
-      <input ref="picker" type="file" hidden accept=".c,.h,.cpp,.cc,.hpp,.py,.java,.js,.mjs,.ts,.go,.rs,.cs,.kt,.sql,.html,.vue,.css,.sh,.json,.txt" @change="importFile" />
-      <button type="button" class="btn ghost sm" @click="picker?.click()"><StudyIcon name="upload" :size="15" />从文件导入</button>
+      <input
+        ref="picker"
+        type="file"
+        hidden
+        accept=".c,.h,.cpp,.cc,.hpp,.py,.java,.js,.mjs,.ts,.go,.rs,.cs,.kt,.sql,.html,.vue,.css,.sh,.json,.txt"
+        @change="importFile"
+      />
+      <button type="button" class="btn ghost sm" @click="picker?.click()">
+        <StudyIcon name="upload" :size="15" />
+        从文件导入
+      </button>
     </header>
 
     <div class="grid">
@@ -121,7 +130,8 @@ onMounted(() => titleInput.value?.focus())
           <option v-for="name in languageOptions" :key="name" :value="name">{{ name }}</option>
         </select>
         <small v-if="guessed && language !== guessed" class="hint">
-          看起来像 {{ guessed }}，<button type="button" class="link-btn" @click="language = guessed">改成它</button>
+          看起来像 {{ guessed }}，
+          <button type="button" class="link-btn" @click="language = guessed">改成它</button>
         </small>
       </label>
       <label class="field">
@@ -133,27 +143,49 @@ onMounted(() => titleInput.value?.focus())
       </label>
       <div class="field">
         <span class="field-label">标签</span>
-        <TagInput v-model="tags" class="tag-box" :suggestions="tagPool" placeholder="例如：排序、模板、实验三" />
+        <TagInput
+          v-model="tags"
+          class="tag-box"
+          :suggestions="tagPool"
+          placeholder="例如：排序、模板、实验三"
+        />
       </div>
     </div>
 
     <div class="field code-field">
       <span class="field-label">
         代码
-        <small class="muted">{{ lineCount ? lineCount + ' 行' : '' }} · Tab 缩进，Ctrl+Enter 保存</small>
+        <small class="muted">
+          {{ lineCount ? lineCount + ' 行' : '' }} · Tab 缩进，Ctrl+Enter 保存
+        </small>
       </span>
-      <CodeEditor v-model="code" :language="language" :invalid="tried && !!errors.code" @submit="save" />
+      <CodeEditor
+        v-model="code"
+        :language="language"
+        :invalid="tried && !!errors.code"
+        @submit="save"
+      />
       <small v-if="tried && errors.code" class="error-text">{{ errors.code }}</small>
     </div>
 
     <label class="field">
-      <span>说明 <small class="muted">（可选，支持 Markdown）</small></span>
-      <textarea v-model="description" rows="3" placeholder="这段代码解决什么问题、要注意哪些边界情况"></textarea>
+      <span>
+        说明
+        <small class="muted">（可选，支持 Markdown）</small>
+      </span>
+      <textarea
+        v-model="description"
+        rows="3"
+        placeholder="这段代码解决什么问题、要注意哪些边界情况"
+      ></textarea>
     </label>
 
     <footer class="form-foot">
       <button type="button" class="btn ghost" @click="emit('cancel')">取消</button>
-      <button class="btn primary"><StudyIcon name="check" :size="15" />{{ snippet ? '保存修改' : '存入代码库' }}</button>
+      <button class="btn primary">
+        <StudyIcon name="check" :size="15" />
+        {{ snippet ? '保存修改' : '存入代码库' }}
+      </button>
     </footer>
   </form>
 </template>

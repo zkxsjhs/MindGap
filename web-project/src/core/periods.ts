@@ -24,7 +24,8 @@ export function toTime(minutes: number): string {
 }
 
 export function generatePeriods(rule: PeriodRule): PeriodTime[] {
-  if (!(rule.minutes >= 10 && rule.minutes <= 240)) throw new Error('每节课时长应在 10 到 240 分钟之间')
+  if (!(rule.minutes >= 10 && rule.minutes <= 240))
+    throw new Error('每节课时长应在 10 到 240 分钟之间')
   if (!(rule.gap >= 0 && rule.gap <= 120)) throw new Error('课间休息应在 0 到 120 分钟之间')
   const periods: PeriodTime[] = []
   let last = -1
@@ -99,7 +100,8 @@ export function validatePeriods(periods: PeriodTime[]): string {
   for (const [index, period] of periods.entries()) {
     const start = toMinutes(period.start)
     const end = toMinutes(period.end)
-    if (!Number.isFinite(start) || !Number.isFinite(end)) return '第 ' + (index + 1) + ' 节时间不完整'
+    if (!Number.isFinite(start) || !Number.isFinite(end))
+      return '第 ' + (index + 1) + ' 节时间不完整'
     if (start >= end) return '第 ' + (index + 1) + ' 节的下课时间要晚于上课时间'
     if (index > 0 && start < toMinutes(periods[index - 1].end))
       return '第 ' + (index + 1) + ' 节与上一节时间重叠'

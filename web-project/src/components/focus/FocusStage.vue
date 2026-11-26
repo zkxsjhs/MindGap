@@ -25,15 +25,33 @@ const presets = [
 ]
 const idle = computed(() => state.value.phase === 'idle')
 const tone = computed(() =>
-  idle.value ? 'idle' : state.value.phase === 'paused' ? 'paused' : isBreak.value ? 'break' : 'focus',
+  idle.value
+    ? 'idle'
+    : state.value.phase === 'paused'
+      ? 'paused'
+      : isBreak.value
+        ? 'break'
+        : 'focus',
 )
 const focusing = computed(
-  () => state.value.phase === 'focusing' || (state.value.phase === 'paused' && state.value.pausedPhase === 'focusing'),
+  () =>
+    state.value.phase === 'focusing' ||
+    (state.value.phase === 'paused' && state.value.pausedPhase === 'focusing'),
 )
-const cycle = computed(() => Array.from({ length: timer.settings.longBreakEvery }, (_, i) => i < state.value.completedInCycle))
-const linkedFile = computed(() => files.files.find((f) => f.id === (state.value.fileId || props.fileId)))
+const cycle = computed(() =>
+  Array.from({ length: timer.settings.longBreakEvery }, (_, i) => i < state.value.completedInCycle),
+)
+const linkedFile = computed(() =>
+  files.files.find((f) => f.id === (state.value.fileId || props.fileId)),
+)
 const mainLabel = computed(() =>
-  running.value ? '暂停' : state.value.phase === 'paused' ? '继续' : idle.value ? '开始专注' : '开始休息',
+  running.value
+    ? '暂停'
+    : state.value.phase === 'paused'
+      ? '继续'
+      : idle.value
+        ? '开始专注'
+        : '开始休息',
 )
 watch(
   () => props.courseId,
@@ -53,7 +71,12 @@ async function main() {
   else {
     const starting = idle.value
     const name = task.value.trim() || schedule.courseName(course.value) || '自主学习'
-    await timer.dispatch({ type: 'start', title: name, courseId: course.value || undefined, fileId: props.fileId })
+    await timer.dispatch({
+      type: 'start',
+      title: name,
+      courseId: course.value || undefined,
+      fileId: props.fileId,
+    })
     if (starting) toast('专注开始：' + name)
   }
 }
@@ -82,7 +105,11 @@ function onFullscreen() {
 function onKey(event: KeyboardEvent) {
   if (event.code !== 'Space' || event.repeat) return
   const target = event.target as HTMLElement
-  if (target.matches('input,textarea,select,button,[contenteditable]') || document.querySelector('dialog[open]')) return
+  if (
+    target.matches('input,textarea,select,button,[contenteditable]') ||
+    document.querySelector('dialog[open]')
+  )
+    return
   event.preventDefault()
   void main()
 }
@@ -97,12 +124,24 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <section ref="stage" class="stage" :class="[tone, { fullscreen }]">
-    <button class="btn ghost icon full" :aria-label="fullscreen ? '退出全屏' : '全屏专注'" :title="fullscreen ? '退出全屏' : '全屏专注'" @click="toggleFullscreen">
+    <button
+      class="btn ghost icon full"
+      :aria-label="fullscreen ? '退出全屏' : '全屏专注'"
+      :title="fullscreen ? '退出全屏' : '全屏专注'"
+      @click="toggleFullscreen"
+    >
       <StudyIcon :name="fullscreen ? 'shrink' : 'expand'" :size="18" />
     </button>
-    <TimerRing :progress="progress" :size="fullscreen ? 420 : 280" :width="fullscreen ? 14 : 12" :tone="tone">
+    <TimerRing
+      :progress="progress"
+      :size="fullscreen ? 420 : 280"
+      :width="fullscreen ? 14 : 12"
+      :tone="tone"
+    >
       <span class="phase">{{ label }}</span>
-      <strong class="num clock" role="timer" :aria-label="label + ' 剩余 ' + clock">{{ clock }}</strong>
+      <strong class="num clock" role="timer" :aria-label="label + ' 剩余 ' + clock">
+        {{ clock }}
+      </strong>
       <span class="cycle" :aria-label="'本轮已完成 ' + state.completedInCycle + ' 个番茄'">
         <i v-for="(done, i) in cycle" :key="i" :class="{ done }" />
       </span>
@@ -112,7 +151,12 @@ onBeforeUnmount(() => {
       <template v-if="idle">
         <label class="field task-field">
           <span class="sr-only">这次要做什么</span>
-          <input v-model="task" maxlength="60" placeholder="这次要做什么？例如：复习第三章链表" @keydown.enter="main" />
+          <input
+            v-model="task"
+            maxlength="60"
+            placeholder="这次要做什么？例如：复习第三章链表"
+            @keydown.enter="main"
+          />
         </label>
         <div v-if="schedule.courses.length" class="courses" role="radiogroup" aria-label="关联课程">
           <button
@@ -125,7 +169,8 @@ onBeforeUnmount(() => {
             :class="{ active: course === c.id }"
             @click="course = course === c.id ? '' : c.id"
           >
-            <span class="dot" :style="{ background: c.color }" />{{ c.name }}
+            <span class="dot" :style="{ background: c.color }" />
+            {{ c.name }}
           </button>
         </div>
         <div class="presets" role="group" aria-label="常用时长">
@@ -134,7 +179,9 @@ onBeforeUnmount(() => {
             :key="p.label"
             type="button"
             class="chip"
-            :aria-pressed="timer.settings.focusMinutes === p.focus && timer.settings.shortBreakMinutes === p.rest"
+            :aria-pressed="
+              timer.settings.focusMinutes === p.focus && timer.settings.shortBreakMinutes === p.rest
+            "
             @click="usePreset(p.focus, p.rest)"
           >
             <span class="num">{{ p.label }}</span>
@@ -145,21 +192,33 @@ onBeforeUnmount(() => {
         <b>{{ isBreak ? '休息一下，站起来活动活动' : state.title }}</b>
         <small v-if="!isBreak && (schedule.courseName(state.courseId) || linkedFile)">
           {{ schedule.courseName(state.courseId) }}
-          <RouterLink v-if="linkedFile" :to="'/reader/' + linkedFile.id + '?page=' + linkedFile.lastPage">回到课件</RouterLink>
+          <RouterLink
+            v-if="linkedFile"
+            :to="'/reader/' + linkedFile.id + '?page=' + linkedFile.lastPage"
+          >
+            回到课件
+          </RouterLink>
         </small>
       </div>
       <div class="buttons">
         <button class="btn main" :class="running ? '' : 'primary'" @click="main">
-          <StudyIcon :name="running ? 'pause' : 'play'" :size="18" />{{ mainLabel }}
+          <StudyIcon :name="running ? 'pause' : 'play'" :size="18" />
+          {{ mainLabel }}
         </button>
         <button v-if="focusing" class="btn" @click="finish">
-          <StudyIcon name="stop" :size="16" />结束本轮
+          <StudyIcon name="stop" :size="16" />
+          结束本轮
         </button>
         <button v-else-if="!idle" class="btn" @click="timer.dispatch({ type: 'skip' })">
-          <StudyIcon name="skip" :size="16" />跳过休息
+          <StudyIcon name="skip" :size="16" />
+          跳过休息
         </button>
       </div>
-      <p class="hint key-hint">按 <kbd>空格</kbd> 开始或暂停</p>
+      <p class="hint key-hint">
+        按
+        <kbd>空格</kbd>
+        开始或暂停
+      </p>
     </div>
   </section>
 </template>
@@ -176,7 +235,11 @@ onBeforeUnmount(() => {
   background: var(--surface);
 }
 .stage.focus {
-  background: linear-gradient(160deg, color-mix(in srgb, var(--marker-soft) 55%, var(--surface)), var(--surface) 60%);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--marker-soft) 55%, var(--surface)),
+    var(--surface) 60%
+  );
 }
 .stage.break {
   background: linear-gradient(160deg, var(--pine-soft), var(--surface) 60%);

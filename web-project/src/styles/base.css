@@ -253,7 +253,7 @@ p[role='alert'] {
 .btn.solid-danger {
   background: var(--danger);
   border-color: var(--danger);
-  color: #fff;
+  color: var(--on-danger);
 }
 .btn.sm {
   min-height: 32px;
@@ -589,23 +589,7 @@ kbd {
   }
 }
 
-/* ---------- 代码高亮配色（浅色 / 深色共用变量） ---------- */
-:root {
-  --code-keyword: #9b3a75;
-  --code-string: #2a7a3b;
-  --code-number: #a5550b;
-  --code-comment: #7c8a83;
-  --code-title: #2459a8;
-  --code-attr: #7a5a00;
-}
-:root[data-theme='dark'] {
-  --code-keyword: #e49ad0;
-  --code-string: #9fdca5;
-  --code-number: #f2b46b;
-  --code-comment: #7f938a;
-  --code-title: #8fb9ff;
-  --code-attr: #e7cf7d;
-}
+/* ---------- 代码高亮（配色变量在 tokens.css） ---------- */
 .hljs-keyword,
 .hljs-selector-tag,
 .hljs-literal,

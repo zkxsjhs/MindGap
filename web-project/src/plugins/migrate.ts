@@ -16,7 +16,8 @@ function withoutDemo(list: unknown): unknown {
     .map((item) => {
       if (!isRecord(item)) return item
       const next = { ...item }
-      if (typeof next.courseId === 'string' && legacyDemoIds.has(next.courseId)) delete next.courseId
+      if (typeof next.courseId === 'string' && legacyDemoIds.has(next.courseId))
+        delete next.courseId
       if (isRecord(next.anchor) && legacyDemoIds.has(String(next.anchor.fileId))) delete next.anchor
       return next
     })

@@ -22,7 +22,15 @@ const notes = useNotesStore()
 const settings = useSettingsStore()
 const now = useNow(30_000)
 
-const hour = computed(() => Number(new Date(now.value).toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'Asia/Shanghai' })))
+const hour = computed(() =>
+  Number(
+    new Date(now.value).toLocaleString('en-US', {
+      hour: 'numeric',
+      hour12: false,
+      timeZone: 'Asia/Shanghai',
+    }),
+  ),
+)
 const greeting = computed(() => {
   const h = hour.value
   if (h < 5) return '夜深了'
@@ -32,12 +40,21 @@ const greeting = computed(() => {
   return '晚上好'
 })
 const date = computed(() =>
-  new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long', timeZone: 'Asia/Shanghai' }).format(now.value),
+  new Intl.DateTimeFormat('zh-CN', {
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long',
+    timeZone: 'Asia/Shanghai',
+  }).format(now.value),
 )
 const week = computed(() => getWeekIndex(now.value, schedule.semester.startDate))
 const phase = computed(() => semesterPhase(now.value, schedule.semester))
 const status = computed(() => todayStatus(now.value, schedule.semester, schedule.courses))
-const next = computed(() => (status.value.upcoming ? null : nextCourse(addDays(dateKey(now.value), 1), schedule.semester, schedule.courses)))
+const next = computed(() =>
+  status.value.upcoming
+    ? null
+    : nextCourse(addDays(dateKey(now.value), 1), schedule.semester, schedule.courses),
+)
 const minute = computed(() => {
   const d = new Date(now.value + 8 * 3_600_000)
   return d.getUTCHours() * 60 + d.getUTCMinutes()
@@ -49,7 +66,9 @@ function rowState(start: string, end: string) {
   return 'later'
 }
 function wait(minutes: number) {
-  return minutes < 60 ? minutes + ' 分钟' : Math.floor(minutes / 60) + ' 小时' + (minutes % 60 ? ' ' + (minutes % 60) + ' 分' : '')
+  return minutes < 60
+    ? minutes + ' 分钟'
+    : Math.floor(minutes / 60) + ' 小时' + (minutes % 60 ? ' ' + (minutes % 60) + ' 分' : '')
 }
 function nextDayLabel(d: string) {
   const diff = Math.round((Date.parse(d) - Date.parse(dateKey(now.value))) / 86_400_000)
@@ -59,14 +78,38 @@ function nextDayLabel(d: string) {
 }
 
 const recent = computed(() =>
-  [...files.files].sort((a, b) => (b.lastOpenedAt || b.createdAt) - (a.lastOpenedAt || a.createdAt)).slice(0, 4),
+  [...files.files]
+    .sort((a, b) => (b.lastOpenedAt || b.createdAt) - (a.lastOpenedAt || a.createdAt))
+    .slice(0, 4),
 )
-const lastNotes = computed(() => [...notes.notes].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 4))
+const lastNotes = computed(() =>
+  [...notes.notes].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 4),
+)
 const steps = computed(() => [
-  { done: schedule.configured, label: '设置开学日期和作息时间', action: '去设置', to: '/schedule?setup=1' },
-  { done: schedule.courses.length > 0, label: '添加第一门课程', action: '添加课程', to: '/schedule?add=1' },
-  { done: files.files.length > 0, label: '导入一份课件', action: '导入课件', to: '/library?import=1' },
-  { done: aiStatus(settings.ai) !== 'off', label: '连接你自己的 AI', action: '去连接', to: '/settings?section=ai' },
+  {
+    done: schedule.configured,
+    label: '设置开学日期和作息时间',
+    action: '去设置',
+    to: '/schedule?setup=1',
+  },
+  {
+    done: schedule.courses.length > 0,
+    label: '添加第一门课程',
+    action: '添加课程',
+    to: '/schedule?add=1',
+  },
+  {
+    done: files.files.length > 0,
+    label: '导入一份课件',
+    action: '导入课件',
+    to: '/library?import=1',
+  },
+  {
+    done: aiStatus(settings.ai) !== 'off',
+    label: '连接你自己的 AI',
+    action: '去连接',
+    to: '/settings?section=ai',
+  },
 ])
 const doneCount = computed(() => steps.value.filter((s) => s.done).length)
 const showGuide = computed(() => !settings.guideDismissed && doneCount.value < steps.value.length)
@@ -104,7 +147,9 @@ function ago(ms: number) {
       <div class="guide-head">
         <div>
           <h2>开始使用知台</h2>
-          <p class="small muted">完成这几步，课表、课件和 AI 就能连在一起用。已完成 {{ doneCount }} / {{ steps.length }}</p>
+          <p class="small muted">
+            完成这几步，课表、课件和 AI 就能连在一起用。已完成 {{ doneCount }} / {{ steps.length }}
+          </p>
         </div>
         <button class="btn ghost sm" @click="settings.guideDismissed = true">不再显示</button>
       </div>
@@ -134,15 +179,27 @@ function ago(ms: number) {
               :class="rowState(r.startTime, r.endTime)"
               :style="{ '--c': r.course.color }"
             >
-              <span class="t num">{{ r.startTime }}<small>{{ r.endTime }}</small></span>
+              <span class="t num">
+                {{ r.startTime }}
+                <small>{{ r.endTime }}</small>
+              </span>
               <RouterLink class="lesson" :to="'/schedule?course=' + r.course.id">
                 <b>{{ r.course.name }}</b>
-                <small>{{ [r.course.location, r.course.teacher].filter(Boolean).join('　') || '第 ' + r.session.startPeriod + '–' + r.session.endPeriod + ' 节' }}</small>
+                <small>
+                  {{
+                    [r.course.location, r.course.teacher].filter(Boolean).join('　') ||
+                    '第 ' + r.session.startPeriod + '–' + r.session.endPeriod + ' 节'
+                  }}
+                </small>
                 <span v-if="rowState(r.startTime, r.endTime) === 'now'" class="now-info">
                   <span class="badge marker">上课中，还有 {{ status.minutesLeft }} 分钟</span>
-                  <span class="progress"><i :style="{ width: status.progress * 100 + '%' }" /></span>
+                  <span class="progress">
+                    <i :style="{ width: status.progress * 100 + '%' }" />
+                  </span>
                 </span>
-                <span v-else-if="status.upcoming === r && !status.current" class="badge pine">{{ wait(status.minutesLeft) }}后上课</span>
+                <span v-else-if="status.upcoming === r && !status.current" class="badge pine">
+                  {{ wait(status.minutesLeft) }}后上课
+                </span>
               </RouterLink>
             </li>
           </ol>
@@ -155,12 +212,17 @@ function ago(ms: number) {
           <template v-else>
             <p class="big">今天没有课</p>
             <p v-if="next" class="muted">
-              下一节：{{ nextDayLabel(next.date) }} {{ next.startTime }}　<b :style="{ color: next.course.color }">{{ next.course.name }}</b>
+              下一节：{{ nextDayLabel(next.date) }} {{ next.startTime }}　
+              <b :style="{ color: next.course.color }">{{ next.course.name }}</b>
             </p>
           </template>
         </div>
-        <p v-if="status.rows.length && !status.current && !status.upcoming && next" class="after muted small">
-          今天的课都上完了。下一节：{{ nextDayLabel(next.date) }} {{ next.startTime }} {{ next.course.name }}
+        <p
+          v-if="status.rows.length && !status.current && !status.upcoming && next"
+          class="after muted small"
+        >
+          今天的课都上完了。下一节：{{ nextDayLabel(next.date) }} {{ next.startTime }}
+          {{ next.course.name }}
         </p>
       </section>
       <FocusCard />
@@ -173,7 +235,12 @@ function ago(ms: number) {
           <RouterLink to="/library">课件库</RouterLink>
         </div>
         <div v-if="recent.length" class="files">
-          <RouterLink v-for="f in recent" :key="f.id" class="file" :to="'/reader/' + f.id + '?page=' + f.lastPage">
+          <RouterLink
+            v-for="f in recent"
+            :key="f.id"
+            class="file"
+            :to="'/reader/' + f.id + '?page=' + f.lastPage"
+          >
             <span class="type" :class="f.type">{{ f.type === 'pdf' ? 'PDF' : 'PPT' }}</span>
             <span class="meta">
               <b class="ellipsis">{{ f.name }}</b>
@@ -182,7 +249,9 @@ function ago(ms: number) {
                 <template v-if="f.pageCount">第 {{ f.lastPage }} / {{ f.pageCount }} 页</template>
                 <template v-else>还没打开过</template>
               </small>
-              <span v-if="f.pageCount" class="progress"><i :style="{ width: (f.lastPage / f.pageCount) * 100 + '%' }" /></span>
+              <span v-if="f.pageCount" class="progress">
+                <i :style="{ width: (f.lastPage / f.pageCount) * 100 + '%' }" />
+              </span>
             </span>
           </RouterLink>
         </div>
@@ -201,7 +270,11 @@ function ago(ms: number) {
             <b class="ellipsis">{{ n.title }}</b>
             <small class="ellipsis">{{ preview(n.content) || '空白笔记' }}</small>
             <small class="when">
-              <span v-if="course(n.courseId)" class="dot" :style="{ background: course(n.courseId)?.color }" />
+              <span
+                v-if="course(n.courseId)"
+                class="dot"
+                :style="{ background: course(n.courseId)?.color }"
+              />
               {{ course(n.courseId)?.name || '' }} {{ ago(n.updatedAt) }}
             </small>
           </RouterLink>
@@ -410,8 +483,8 @@ function ago(ms: number) {
   flex-shrink: 0;
 }
 .type.pptx {
-  background: color-mix(in srgb, #c0563b 16%, var(--surface));
-  color: #a5462e;
+  background: color-mix(in srgb, var(--file-pptx) 16%, var(--surface));
+  color: var(--file-pptx);
 }
 .meta {
   display: grid;

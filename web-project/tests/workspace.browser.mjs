@@ -10,7 +10,11 @@ import { chromium } from 'playwright-core'
 const [url] = process.argv.slice(2).filter((arg) => !arg.startsWith('--'))
 const server = url
   ? undefined
-  : await preview({ base: '/classroom/studydock/', preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
+  : await preview({
+      base: '/classroom/studydock/',
+      preview: { host: '127.0.0.1', port: 0 },
+      logLevel: 'error',
+    })
 const base = (url ?? server.resolvedUrls.local[0]).replace(/\/?$/, '/')
 const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL || 'chrome',
@@ -25,7 +29,8 @@ page.on('pageerror', (e) => errors.push(e.message))
 page.on('console', (m) => {
   if (m.type() === 'error') errors.push(m.text() + ' ' + m.location().url)
 })
-const stored = (key) => page.evaluate((k) => JSON.parse(localStorage.getItem('studydock:' + k) ?? 'null')?.data, key)
+const stored = (key) =>
+  page.evaluate((k) => JSON.parse(localStorage.getItem('studydock:' + k) ?? 'null')?.data, key)
 let pdfId = ''
 let pptxId = ''
 
@@ -36,7 +41,9 @@ async function visit(path) {
 // 阅读页就绪：页面已绘制，AI 按钮可用（说明本页文字已提取）
 async function ready() {
   await page.waitForFunction(() => {
-    const ai = [...document.querySelectorAll('button[aria-haspopup="menu"]')].find((b) => b.textContent?.trim() === 'AI')
+    const ai = [...document.querySelectorAll('button[aria-haspopup="menu"]')].find(
+      (b) => b.textContent?.trim() === 'AI',
+    )
     return !!ai && !ai.disabled && !!document.querySelector('.paper')?.children.length
   })
 }
@@ -62,7 +69,10 @@ async function screenChecks() {
     for (const path of ['/', '/library', '/settings', '/reader/' + pdfId + '?page=2']) {
       await visit(path)
       if (path.startsWith('/reader')) await ready()
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), width + ' ' + path)
+      assert.ok(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        width + ' ' + path,
+      )
       if (path === '/') await capture('home-' + width)
     }
   }
@@ -95,7 +105,9 @@ async function offline() {
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready
     if (!navigator.serviceWorker.controller)
-      await new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }))
+      await new Promise((r) =>
+        navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }),
+      )
   })
   await ctx.setOffline(true)
   await page.reload()
@@ -127,13 +139,19 @@ async function importedFile() {
 
   await visit('/library')
   await page.getByRole('button', { name: '编辑 structures.pdf' }).click()
-  await page.getByRole('dialog', { name: '课件信息' }).getByRole('button', { name: '删除课件' }).click()
+  await page
+    .getByRole('dialog', { name: '课件信息' })
+    .getByRole('button', { name: '删除课件' })
+    .click()
   const confirm = page.getByRole('dialog', { name: /删除「structures\.pdf」/ })
   await confirm.getByRole('button', { name: '删除课件' }).click()
   await confirm.waitFor({ state: 'hidden' })
   await visit('/notes')
   await page.getByRole('link', { name: /验证课件移除后保留笔记/ }).click()
-  await page.getByText(/课件已删除/).first().waitFor()
+  await page
+    .getByText(/课件已删除/)
+    .first()
+    .waitFor()
 }
 
 try {
@@ -144,11 +162,17 @@ try {
   await importedFile()
   assert.deepEqual(errors, [])
   process.stdout.write(
-    '示例课件、12 次布局、页旁 AI 草稿与回跳、' + (url && !process.argv.includes('--offline') ? '' : '双格式离线阅读、') + '导入持久化、删除课件保留笔记、浏览器零 error 均通过。\n',
+    '示例课件、12 次布局、页旁 AI 草稿与回跳、' +
+      (url && !process.argv.includes('--offline') ? '' : '双格式离线阅读、') +
+      '导入持久化、删除课件保留笔记、浏览器零 error 均通过。\n',
   )
 } catch (cause) {
   process.stderr.write(
-    JSON.stringify({ url: page.url(), body: (await page.locator('body').innerText()).slice(-1500), errors }, null, 2) + '\n',
+    JSON.stringify(
+      { url: page.url(), body: (await page.locator('body').innerText()).slice(-1500), errors },
+      null,
+      2,
+    ) + '\n',
   )
   throw cause
 } finally {

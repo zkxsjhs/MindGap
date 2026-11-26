@@ -3,7 +3,12 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import StudyIcon from './StudyIcon.vue'
 const props = withDefaults(
-  defineProps<{ title: string; description?: string; size?: 'sm' | 'md' | 'lg'; dismissible?: boolean }>(),
+  defineProps<{
+    title: string
+    description?: string
+    size?: 'sm' | 'md' | 'lg'
+    dismissible?: boolean
+  }>(),
   { size: 'md', description: '', dismissible: true },
 )
 const emit = defineEmits<{ close: [] }>()

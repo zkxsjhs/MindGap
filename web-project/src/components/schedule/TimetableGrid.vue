@@ -54,7 +54,8 @@ const rowOf = (index: number) => periods.value.findIndex((p) => p.index === inde
 const occupied = computed(() => {
   const set = new Set<string>()
   for (const e of entries.value)
-    for (let p = e.session.startPeriod; p <= e.session.endPeriod; p++) set.add(e.session.dayOfWeek + '-' + p)
+    for (let p = e.session.startPeriod; p <= e.session.endPeriod; p++)
+      set.add(e.session.dayOfWeek + '-' + p)
   return set
 })
 const minute = computed(() => minutesOfDay(props.now))
@@ -65,7 +66,8 @@ const nowMark = computed(() => {
     const start = toMinutes(p.start)
     const end = toMinutes(p.end)
     if (minute.value < start) return i === 0 ? null : { row: i + 2, pct: 0 }
-    if (minute.value < end) return { row: i + 2, pct: ((minute.value - start) / (end - start)) * 100 }
+    if (minute.value < end)
+      return { row: i + 2, pct: ((minute.value - start) / (end - start)) * 100 }
   }
   return null
 })
@@ -146,7 +148,10 @@ function time(index: number, end = false) {
         :class="{ now: isNow(e) }"
         :style="{
           gridColumn: e.session.dayOfWeek + 1,
-          gridRow: rowOf(e.session.startPeriod) + ' / span ' + (e.session.endPeriod - e.session.startPeriod + 1),
+          gridRow:
+            rowOf(e.session.startPeriod) +
+            ' / span ' +
+            (e.session.endPeriod - e.session.startPeriod + 1),
           '--c': e.course.color,
         }"
         @click="emit('select', e.course)"
@@ -179,7 +184,10 @@ function time(index: number, end = false) {
         </button>
       </div>
       <ol class="day-list">
-        <li v-for="row in dayTimeline" :key="row.type === 'lesson' ? row.entry.key : 'f' + row.period">
+        <li
+          v-for="row in dayTimeline"
+          :key="row.type === 'lesson' ? row.entry.key : 'f' + row.period"
+        >
           <button
             v-if="row.type === 'lesson'"
             class="day-lesson"
@@ -195,8 +203,12 @@ function time(index: number, end = false) {
               <b>{{ row.entry.course.name }}</b>
               <small>
                 第 {{ row.entry.session.startPeriod }}–{{ row.entry.session.endPeriod }} 节
-                <template v-if="row.entry.course.location">　{{ row.entry.course.location }}</template>
-                <template v-if="row.entry.course.teacher">　{{ row.entry.course.teacher }}</template>
+                <template v-if="row.entry.course.location">
+                  　{{ row.entry.course.location }}
+                </template>
+                <template v-if="row.entry.course.teacher">
+                  　{{ row.entry.course.teacher }}
+                </template>
               </small>
             </span>
             <span v-if="isNow(row.entry)" class="badge marker">上课中</span>
@@ -279,7 +291,7 @@ function time(index: number, end = false) {
 }
 .period.current b {
   background: var(--marker);
-  color: #3d2e00;
+  color: var(--on-marker);
   border-radius: 5px;
   padding: 0 0.35rem;
 }

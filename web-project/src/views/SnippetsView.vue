@@ -23,7 +23,9 @@ const now = useNow(30_000)
 
 const keyword = ref('')
 const language = ref('')
-const course = ref(typeof route.query.course === 'string' && !route.params.id ? route.query.course : '')
+const course = ref(
+  typeof route.query.course === 'string' && !route.params.id ? route.query.course : '',
+)
 const starred = ref(false)
 const sort = ref<'updatedAt' | 'useCount' | 'title'>('updatedAt')
 const page = ref(1)
@@ -47,7 +49,9 @@ const filtered = computed(() => {
   )
   const key = sort.value
   return list.sort((a, b) =>
-    key === 'title' ? a.title.localeCompare(b.title, 'zh-CN', { numeric: true }) : b[key] - a[key] || b.updatedAt - a.updatedAt,
+    key === 'title'
+      ? a.title.localeCompare(b.title, 'zh-CN', { numeric: true })
+      : b[key] - a[key] || b.updatedAt - a.updatedAt,
   )
 })
 const rows = computed(() =>
@@ -68,10 +72,18 @@ watch(
 
 function preview(s: Snippet) {
   if (s.description) return s.description.replace(/[#>*`_[\]]/g, '').split('\n')[0]
-  return s.code.split('\n').find((line) => line.trim())?.trim() ?? ''
+  return (
+    s.code
+      .split('\n')
+      .find((line) => line.trim())
+      ?.trim() ?? ''
+  )
 }
 function create() {
-  void router.push({ path: '/snippets/new', query: course.value && course.value !== '-' ? { course: course.value } : undefined })
+  void router.push({
+    path: '/snippets/new',
+    query: course.value && course.value !== '-' ? { course: course.value } : undefined,
+  })
 }
 function onSave(snippet: Snippet) {
   const existed = store.snippets.some((s) => s.id === snippet.id)
@@ -106,22 +118,43 @@ function clearFilters() {
       <div class="list-head">
         <div>
           <h1>代码库</h1>
-          <p class="sub muted small">{{ store.snippets.length ? '共 ' + store.snippets.length + ' 段代码' : '常用的模板、实验代码和易错写法' }}</p>
+          <p class="sub muted small">
+            {{
+              store.snippets.length
+                ? '共 ' + store.snippets.length + ' 段代码'
+                : '常用的模板、实验代码和易错写法'
+            }}
+          </p>
         </div>
-        <button class="btn primary sm" @click="create"><StudyIcon name="plus" :size="15" />新建</button>
+        <button class="btn primary sm" @click="create">
+          <StudyIcon name="plus" :size="15" />
+          新建
+        </button>
       </div>
 
       <template v-if="store.snippets.length">
         <div class="search-row">
           <label class="search">
             <StudyIcon name="search" :size="15" />
-            <input v-model="keyword" type="search" placeholder="搜索标题、代码、标签" aria-label="搜索代码片段" />
+            <input
+              v-model="keyword"
+              type="search"
+              placeholder="搜索标题、代码、标签"
+              aria-label="搜索代码片段"
+            />
           </label>
         </div>
         <div class="chips" role="group" aria-label="按语言筛选">
-          <button class="chip" :aria-pressed="!language && !starred" @click="(language = ''), (starred = false)">全部</button>
+          <button
+            class="chip"
+            :aria-pressed="!language && !starred"
+            @click="((language = ''), (starred = false))"
+          >
+            全部
+          </button>
           <button class="chip" :aria-pressed="starred" @click="starred = !starred">
-            <StudyIcon name="star" :size="13" />收藏
+            <StudyIcon name="star" :size="13" />
+            收藏
           </button>
           <button
             v-for="[name, count] in languageStats"
@@ -130,7 +163,8 @@ function clearFilters() {
             :aria-pressed="language === name"
             @click="language = language === name ? '' : name"
           >
-            {{ name }} <span class="count">{{ count }}</span>
+            {{ name }}
+            <span class="count">{{ count }}</span>
           </button>
         </div>
         <div class="filters">
@@ -148,7 +182,11 @@ function clearFilters() {
 
         <ul v-if="rows.total" class="snippet-list">
           <li v-for="s in rows.list" :key="s.id">
-            <RouterLink :to="'/snippets/' + s.id" class="snippet-item" :class="{ active: s.id === routeId }">
+            <RouterLink
+              :to="'/snippets/' + s.id"
+              class="snippet-item"
+              :class="{ active: s.id === routeId }"
+            >
               <span class="item-top">
                 <b class="ellipsis">{{ s.title }}</b>
                 <StudyIcon v-if="s.starred" name="star" :size="13" class="star" />
@@ -157,10 +195,14 @@ function clearFilters() {
               <span class="item-meta">
                 <span class="lang">{{ s.language }}</span>
                 <span v-if="schedule.courseName(s.courseId)" class="course">
-                  <i class="dot" :style="{ background: schedule.courseColor(s.courseId) }" />{{ schedule.courseName(s.courseId) }}
+                  <i class="dot" :style="{ background: schedule.courseColor(s.courseId) }" />
+                  {{ schedule.courseName(s.courseId) }}
                 </span>
                 <span class="spacer" />
-                <span class="muted">{{ s.useCount ? '复制 ' + s.useCount + ' 次 · ' : '' }}{{ relativeTime(s.updatedAt, now) }}</span>
+                <span class="muted">
+                  {{ s.useCount ? '复制 ' + s.useCount + ' 次 · ' : ''
+                  }}{{ relativeTime(s.updatedAt, now) }}
+                </span>
               </span>
             </RouterLink>
           </li>
@@ -180,7 +222,9 @@ function clearFilters() {
       <div v-else class="empty compact first">
         <span class="empty-icon"><StudyIcon name="snippets" :size="26" /></span>
         <p><b>代码库还是空的</b></p>
-        <p class="muted small">把实验课写过的代码、算法模板、容易写错的语法存进来，以后一搜就有，还能在笔记里引用。</p>
+        <p class="muted small">
+          把实验课写过的代码、算法模板、容易写错的语法存进来，以后一搜就有，还能在笔记里引用。
+        </p>
       </div>
     </aside>
 
@@ -211,7 +255,10 @@ function clearFilters() {
         <span class="empty-icon"><StudyIcon name="snippets" :size="26" /></span>
         <h2>{{ store.snippets.length ? '选一段代码查看' : '存下第一段代码' }}</h2>
         <p class="muted">粘贴代码会自动识别语言，也可以直接导入 .cpp、.py、.java 等文件。</p>
-        <button class="btn primary" @click="create"><StudyIcon name="plus" :size="15" />新建代码片段</button>
+        <button class="btn primary" @click="create">
+          <StudyIcon name="plus" :size="15" />
+          新建代码片段
+        </button>
       </div>
     </section>
   </main>

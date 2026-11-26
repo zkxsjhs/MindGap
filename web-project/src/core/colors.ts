@@ -14,5 +14,7 @@ export const coursePalette = [
 
 export function nextCourseColor(used: string[]): string {
   const taken = new Set(used.map((c) => c.toLowerCase()))
-  return coursePalette.find((c) => !taken.has(c)) ?? coursePalette[used.length % coursePalette.length]
+  return (
+    coursePalette.find((c) => !taken.has(c)) ?? coursePalette[used.length % coursePalette.length]
+  )
 }

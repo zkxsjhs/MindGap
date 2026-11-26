@@ -23,5 +23,8 @@ export function endpoint(value: string) {
 
 // 常见误填：把完整的 /chat/completions 地址填进 Base URL。
 export function normalizeBaseUrl(value: string) {
-  return value.trim().replace(/\/chat\/completions\/?$/, '').replace(/\/+$/, '')
+  return value
+    .trim()
+    .replace(/\/chat\/completions\/?$/, '')
+    .replace(/\/+$/, '')
 }

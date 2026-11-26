@@ -19,7 +19,9 @@ async function pump() {
     while (queue.length && alive) {
       const page = queue.shift()!
       if (drawn.has(page)) continue
-      const canvas = rail.value?.querySelector<HTMLCanvasElement>('canvas[data-page="' + page + '"]')
+      const canvas = rail.value?.querySelector<HTMLCanvasElement>(
+        'canvas[data-page="' + page + '"]',
+      )
       if (!canvas) continue
       drawn.add(page)
       try {
@@ -49,7 +51,9 @@ watch(
   () => props.page,
   (page) =>
     void nextTick(() =>
-      rail.value?.querySelector('[data-thumb="' + page + '"]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+      rail.value
+        ?.querySelector('[data-thumb="' + page + '"]')
+        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
     ),
 )
 watch(
@@ -58,7 +62,9 @@ watch(
 )
 onMounted(() => {
   observe()
-  rail.value?.querySelector('[data-thumb="' + props.page + '"]')?.scrollIntoView({ block: 'center' })
+  rail.value
+    ?.querySelector('[data-thumb="' + props.page + '"]')
+    ?.scrollIntoView({ block: 'center' })
 })
 onBeforeUnmount(() => {
   alive = false

@@ -67,42 +67,13 @@
           "dayOfWeek": 1,
           "startPeriod": 1,
           "endPeriod": 2,
-          "weeks": [
-            1,
-            2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15,
-            16,
-            17,
-            18
-          ]
+          "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
         },
         {
           "dayOfWeek": 3,
           "startPeriod": 5,
           "endPeriod": 6,
-          "weeks": [
-            1,
-            3,
-            5,
-            7,
-            9,
-            11,
-            13,
-            15,
-            17
-          ]
+          "weeks": [1, 3, 5, 7, 9, 11, 13, 15, 17]
         }
       ],
       "createdAt": 1788739200000,
@@ -119,42 +90,13 @@
           "dayOfWeek": 2,
           "startPeriod": 3,
           "endPeriod": 4,
-          "weeks": [
-            1,
-            2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15,
-            16,
-            17,
-            18
-          ]
+          "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
         },
         {
           "dayOfWeek": 4,
           "startPeriod": 1,
           "endPeriod": 2,
-          "weeks": [
-            2,
-            4,
-            6,
-            8,
-            10,
-            12,
-            14,
-            16,
-            18
-          ]
+          "weeks": [2, 4, 6, 8, 10, 12, 14, 16, 18]
         }
       ],
       "createdAt": 1788739200000,
@@ -171,51 +113,13 @@
           "dayOfWeek": 1,
           "startPeriod": 5,
           "endPeriod": 6,
-          "weeks": [
-            1,
-            2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15,
-            16,
-            17,
-            18
-          ]
+          "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
         },
         {
           "dayOfWeek": 4,
           "startPeriod": 3,
           "endPeriod": 4,
-          "weeks": [
-            1,
-            2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15,
-            16,
-            17,
-            18
-          ]
+          "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
         }
       ],
       "createdAt": 1788739200000,
@@ -232,42 +136,13 @@
           "dayOfWeek": 3,
           "startPeriod": 3,
           "endPeriod": 4,
-          "weeks": [
-            1,
-            2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15,
-            16,
-            17,
-            18
-          ]
+          "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
         },
         {
           "dayOfWeek": 5,
           "startPeriod": 5,
           "endPeriod": 6,
-          "weeks": [
-            2,
-            4,
-            6,
-            8,
-            10,
-            12,
-            14,
-            16,
-            18
-          ]
+          "weeks": [2, 4, 6, 8, 10, 12, 14, 16, 18]
         }
       ],
       "createdAt": 1788739200000,
@@ -284,42 +159,13 @@
           "dayOfWeek": 2,
           "startPeriod": 5,
           "endPeriod": 6,
-          "weeks": [
-            1,
-            2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15,
-            16,
-            17,
-            18
-          ]
+          "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
         },
         {
           "dayOfWeek": 5,
           "startPeriod": 1,
           "endPeriod": 2,
-          "weeks": [
-            1,
-            3,
-            5,
-            7,
-            9,
-            11,
-            13,
-            15,
-            17
-          ]
+          "weeks": [1, 3, 5, 7, 9, 11, 13, 15, 17]
         }
       ],
       "createdAt": 1788739200000,
@@ -336,51 +182,13 @@
           "dayOfWeek": 1,
           "startPeriod": 3,
           "endPeriod": 4,
-          "weeks": [
-            1,
-            2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15,
-            16,
-            17,
-            18
-          ]
+          "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
         },
         {
           "dayOfWeek": 4,
           "startPeriod": 5,
           "endPeriod": 6,
-          "weeks": [
-            1,
-            2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15,
-            16,
-            17,
-            18
-          ]
+          "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
         }
       ],
       "createdAt": 1788739200000,
@@ -776,9 +584,7 @@
       "title": "线性表的逻辑顺序",
       "courseId": "cs-ds",
       "content": "在同一张纸上画出顺序表和链表。前者依赖连续地址表达次序，后者把后继结点的位置保存在指针中。",
-      "tags": [
-        "课堂"
-      ],
+      "tags": ["课堂"],
       "anchor": {
         "fileId": "demo-pdf",
         "page": 1
@@ -791,9 +597,7 @@
       "title": "按下标读取第三个元素",
       "courseId": "cs-ds",
       "content": "数组通过起始地址和偏移量定位元素。链表则要从表头沿 next 走两步才能找到第三个结点。",
-      "tags": [
-        "阅读"
-      ],
+      "tags": ["阅读"],
       "anchor": {
         "fileId": "demo-pdf",
         "page": 2
@@ -806,9 +610,7 @@
       "title": "用前缀长度分出网络位",
       "courseId": "cs-net",
       "content": "把 IPv4 地址写成 32 位。斜杠后的数指定网络前缀长度，其余比特用于区分网段中的主机。",
-      "tags": [
-        "课堂"
-      ],
+      "tags": ["课堂"],
       "anchor": {
         "fileId": "demo-pptx",
         "page": 1
@@ -821,9 +623,7 @@
       "title": "两台主机是否同网段",
       "courseId": "cs-net",
       "content": "使用同一个子网掩码分别对两个地址按位与。得到的网络地址相同，说明它们属于同一网段。",
-      "tags": [
-        "阅读"
-      ],
+      "tags": ["阅读"],
       "anchor": {
         "fileId": "demo-pptx",
         "page": 2
@@ -836,9 +636,7 @@
       "title": "二分的循环不变量",
       "courseId": "cs-ds",
       "content": "在每次循环之前，答案都位于当前搜索范围内。用空数组和全相等数组检查边界。\n\n[[snippet:binary-search]]",
-      "tags": [
-        "算法"
-      ],
+      "tags": ["算法"],
       "createdAt": 1794299400000,
       "updatedAt": 1794299400000
     },
@@ -847,9 +645,7 @@
       "title": "搜索框为何会抖动",
       "courseId": "cs-web",
       "content": "连续键入字符会重复执行过滤。输入停止一个短间隔后再更新，可以减少列表重排。\n\n[[snippet:debounce]]",
-      "tags": [
-        "实验"
-      ],
+      "tags": ["实验"],
       "createdAt": 1794385800000,
       "updatedAt": 1794385800000
     },
@@ -858,9 +654,7 @@
       "title": "量词的否定",
       "courseId": "math-discrete",
       "content": "把“所有”否定为“存在”，然后否定性质本身。先在自然数集合上写一个反例。",
-      "tags": [
-        "证明"
-      ],
+      "tags": ["证明"],
       "createdAt": 1794472200000,
       "updatedAt": 1794472200000
     },
@@ -869,9 +663,7 @@
       "title": "长句的主干",
       "courseId": "en",
       "content": "先标主语和谓语，再找修饰成分。读第二遍时把每个从句改写为独立短句。",
-      "tags": [
-        "阅读"
-      ],
+      "tags": ["阅读"],
       "createdAt": 1794558600000,
       "updatedAt": 1794558600000
     },
@@ -880,9 +672,7 @@
       "title": "导数的几何意义",
       "courseId": "math",
       "content": "用割线逼近切线。对抛物线取两个横坐标间距越来越小的点，比较割线斜率。",
-      "tags": [
-        "复习"
-      ],
+      "tags": ["复习"],
       "createdAt": 1794645000000,
       "updatedAt": 1794645000000
     },
@@ -891,9 +681,7 @@
       "title": "响应式数据的来源",
       "courseId": "cs-web",
       "content": "组件用 props 接收课程对象，修改意图通过事件发回父级。共享数据由 store 更新。",
-      "tags": [
-        "课堂"
-      ],
+      "tags": ["课堂"],
       "createdAt": 1794731400000,
       "updatedAt": 1794731400000
     },
@@ -902,9 +690,7 @@
       "title": "传输延迟和排队延迟",
       "courseId": "cs-net",
       "content": "链路速率决定把分组送上链路所需的时间。排队延迟还取决于队列里已有多少分组。",
-      "tags": [
-        "复习"
-      ],
+      "tags": ["复习"],
       "createdAt": 1794817800000,
       "updatedAt": 1794817800000
     },
@@ -913,9 +699,7 @@
       "title": "全称命题的证明",
       "courseId": "math-discrete",
       "content": "任选一个满足前提的元素，论证它一定满足结论。举几个例子只能帮助寻找思路。",
-      "tags": [
-        "证明"
-      ],
+      "tags": ["证明"],
       "createdAt": 1794904200000,
       "updatedAt": 1794904200000
     }
@@ -926,9 +710,7 @@
       "title": "有序数组的左边界",
       "language": "C++",
       "courseId": "cs-ds",
-      "tags": [
-        "二分搜索"
-      ],
+      "tags": ["二分搜索"],
       "description": "使用半开区间，定位第一个不小于目标的元素。",
       "code": "#include <vector>\nint lowerBound(const std::vector<int>& a, int target) {\n    int left = 0, right = static_cast<int>(a.size());\n    while (left < right) {\n        int mid = left + (right - left) / 2;\n        if (a[mid] < target) left = mid + 1;\n        else right = mid;\n    }\n    return left;\n}",
       "starred": true,
@@ -941,9 +723,7 @@
       "title": "图的广度优先遍历",
       "language": "Python",
       "courseId": "cs-ds",
-      "tags": [
-        "图"
-      ],
+      "tags": ["图"],
       "description": "入队时标记，避免同一个顶点反复入队。",
       "code": "from collections import deque\n\ndef bfs(graph, start):\n    seen = {start}\n    queue = deque([start])\n    while queue:\n        current = queue.popleft()\n        yield current\n        for node in graph.get(current, []):\n            if node not in seen:\n                seen.add(node)\n                queue.append(node)",
       "starred": false,
@@ -956,9 +736,7 @@
       "title": "输入防抖",
       "language": "JavaScript",
       "courseId": "cs-web",
-      "tags": [
-        "事件"
-      ],
+      "tags": ["事件"],
       "description": "等用户停下输入后，再执行列表过滤。",
       "code": "function debounce(action, delay) {\n  let timer\n  return (...args) => {\n    clearTimeout(timer)\n    timer = setTimeout(() => action(...args), delay)\n  }\n}",
       "starred": false,
@@ -971,9 +749,7 @@
       "title": "单词词频统计",
       "language": "Java",
       "courseId": "en",
-      "tags": [
-        "集合"
-      ],
+      "tags": ["集合"],
       "description": "合并同一单词的出现次数。",
       "code": "import java.util.HashMap;\nimport java.util.Map;\nclass WordCount {\n    static Map<String, Integer> count(String[] words) {\n        Map<String, Integer> totals = new HashMap<>();\n        for (String word : words) totals.merge(word, 1, Integer::sum);\n        return totals;\n    }\n}",
       "starred": false,
@@ -986,9 +762,7 @@
       "title": "保持顺序去重",
       "language": "Python",
       "courseId": "math-discrete",
-      "tags": [
-        "集合"
-      ],
+      "tags": ["集合"],
       "description": "键按照插入顺序排列，因此可以保留首次出现的位置。",
       "code": "def unique(items):\n    return list(dict.fromkeys(items))",
       "starred": true,
@@ -1001,9 +775,7 @@
       "title": "合并有序序列",
       "language": "C++",
       "courseId": "cs-ds",
-      "tags": [
-        "排序"
-      ],
+      "tags": ["排序"],
       "description": "借助标准库合并两个已排序数组。",
       "code": "#include <algorithm>\n#include <iterator>\n#include <vector>\nstd::vector<int> mergeSorted(std::vector<int> a, std::vector<int> b) {\n    std::vector<int> out;\n    std::merge(a.begin(), a.end(), b.begin(), b.end(), std::back_inserter(out));\n    return out;\n}",
       "starred": false,
@@ -1016,9 +788,7 @@
       "title": "解析查询参数",
       "language": "JavaScript",
       "courseId": "cs-web",
-      "tags": [
-        "路由"
-      ],
+      "tags": ["路由"],
       "description": "从地址栏读取页码并处理缺省值。",
       "code": "function pageOf(search) {\n  const value = Number(new URLSearchParams(search).get('page'))\n  return Number.isInteger(value) && value > 0 ? value : 1\n}",
       "starred": false,
@@ -1031,9 +801,7 @@
       "title": "IPv4 网段归属",
       "language": "Python",
       "courseId": "cs-net",
-      "tags": [
-        "寻址"
-      ],
+      "tags": ["寻址"],
       "description": "用标准库判断 IP 地址是否属于指定网络。",
       "code": "from ipaddress import ip_address, ip_network\n\ndef belongs(address, network):\n    return ip_address(address) in ip_network(network, strict=False)",
       "starred": false,
@@ -1046,9 +814,7 @@
       "title": "欧几里得算法",
       "language": "Java",
       "courseId": "math-discrete",
-      "tags": [
-        "数论"
-      ],
+      "tags": ["数论"],
       "description": "用余数逐步缩小最大公因数问题。",
       "code": "class Arithmetic {\n    static long gcd(long a, long b) {\n        while (b != 0) {\n            long rest = a % b;\n            a = b;\n            b = rest;\n        }\n        return Math.abs(a);\n    }\n}",
       "starred": true,
@@ -1061,9 +827,7 @@
       "title": "梯形法近似积分",
       "language": "Python",
       "courseId": "math",
-      "tags": [
-        "积分"
-      ],
+      "tags": ["积分"],
       "description": "用相邻端点的函数值估计一小段面积。",
       "code": "def trapezoid(f, a, b, n):\n    if n <= 0:\n        raise ValueError('n must be positive')\n    h = (b - a) / n\n    middle = sum(f(a + k * h) for k in range(1, n))\n    return h * ((f(a) + f(b)) / 2 + middle)",
       "starred": false,
@@ -1076,9 +840,7 @@
       "title": "按课程分组",
       "language": "JavaScript",
       "courseId": "cs-web",
-      "tags": [
-        "列表"
-      ],
+      "tags": ["列表"],
       "description": "使用 Map 保存每个课程的笔记列表。",
       "code": "function groupByCourse(notes) {\n  const groups = new Map()\n  for (const note of notes) {\n    const key = note.courseId ?? '未分类'\n    if (!groups.has(key)) groups.set(key, [])\n    groups.get(key).push(note)\n  }\n  return groups\n}",
       "starred": false,
@@ -1091,9 +853,7 @@
       "title": "括号配对检查",
       "language": "C++",
       "courseId": "cs-ds",
-      "tags": [
-        "栈"
-      ],
+      "tags": ["栈"],
       "description": "扫描仅含圆括号的表达式，右括号不能先于左括号。",
       "code": "#include <string>\nbool balanced(const std::string& text) {\n    int open = 0;\n    for (char c : text) {\n        if (c == '(') ++open;\n        if (c == ')' && --open < 0) return false;\n    }\n    return open == 0;\n}",
       "starred": false,
@@ -1106,9 +866,7 @@
       "title": "往返时延的均值",
       "language": "Python",
       "courseId": "cs-net",
-      "tags": [
-        "测量"
-      ],
+      "tags": ["测量"],
       "description": "先剔除超时样本，再统计成功请求的均值。",
       "code": "def mean_latency(samples):\n    valid = [value for value in samples if value is not None]\n    return sum(valid) / len(valid) if valid else None",
       "starred": true,
@@ -1121,9 +879,7 @@
       "title": "求集合交集",
       "language": "Java",
       "courseId": "math-discrete",
-      "tags": [
-        "集合"
-      ],
+      "tags": ["集合"],
       "description": "复制一个集合后再计算交集，保留原始集合。",
       "code": "import java.util.HashSet;\nimport java.util.Set;\nclass Sets {\n    static Set<String> common(Set<String> a, Set<String> b) {\n        Set<String> result = new HashSet<>(a);\n        result.retainAll(b);\n        return result;\n    }\n}",
       "starred": false,
@@ -1136,9 +892,7 @@
       "title": "格式化倒计时",
       "language": "JavaScript",
       "courseId": "cs-web",
-      "tags": [
-        "计时"
-      ],
+      "tags": ["计时"],
       "description": "向上取整，确保最后一秒仍然可见。",
       "code": "function displayTime(ms) {\n  const seconds = Math.max(0, Math.ceil(ms / 1000))\n  const minutes = Math.floor(seconds / 60)\n  return minutes + ':' + String(seconds % 60).padStart(2, '0')\n}",
       "starred": false,

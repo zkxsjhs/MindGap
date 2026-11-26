@@ -52,7 +52,9 @@ function save() {
           }),
         )
       } catch (cause) {
-        throw new Error('第 ' + (index + 1) + ' 行：' + (cause instanceof Error ? cause.message : '请检查输入'))
+        throw new Error(
+          '第 ' + (index + 1) + ' 行：' + (cause instanceof Error ? cause.message : '请检查输入'),
+        )
       }
     })
     const courses = [...merged.values()]
@@ -60,7 +62,10 @@ function save() {
     const pair = detectConflicts([...store.courses, ...courses]).find(
       (item) => ids.has(item.left.id) || ids.has(item.right.id),
     )
-    if (pair) throw new Error('时间冲突：「' + pair.left.name + '」和「' + pair.right.name + '」，请调整后再导入')
+    if (pair)
+      throw new Error(
+        '时间冲突：「' + pair.left.name + '」和「' + pair.right.name + '」，请调整后再导入',
+      )
     if (courses.length) emit('save', courses)
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : '导入失败，请重试'
@@ -74,20 +79,24 @@ function ask() {
   <div class="import">
     <label class="field">
       <span>粘贴课表文字，每行一门课</span>
-      <textarea
-        v-model="text"
-        rows="5"
-        :placeholder="example"
-        @input="resetPreview"
-      ></textarea>
-      <span class="hint">格式：课程名 星期 节次 周次 地点 教师。从教务系统复制的杂乱文字可以交给 AI 整理。</span>
+      <textarea v-model="text" rows="5" :placeholder="example" @input="resetPreview"></textarea>
+      <span class="hint">
+        格式：课程名 星期 节次 周次 地点 教师。从教务系统复制的杂乱文字可以交给 AI 整理。
+      </span>
     </label>
     <div class="toolbar">
       <button class="btn" :disabled="empty" @click="preview">解析并预览</button>
       <button v-if="initialText === undefined" class="btn ghost" :disabled="empty" @click="ask">
-        <StudyIcon name="ai" :size="16" />让 AI 整理
+        <StudyIcon name="ai" :size="16" />
+        让 AI 整理
       </button>
-      <button v-if="empty && initialText === undefined" class="link-btn small" @click="text = example">填入示例</button>
+      <button
+        v-if="empty && initialText === undefined"
+        class="link-btn small"
+        @click="text = example"
+      >
+        填入示例
+      </button>
     </div>
     <div v-for="(row, i) in rows" :key="i" class="row-card" :class="{ warn: row.error }">
       <div class="raw">
@@ -131,7 +140,9 @@ function ask() {
       <button class="btn ghost sm" @click="rows.splice(i, 1)">忽略这一行</button>
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
-    <button v-if="rows.length" class="btn primary" @click="save">确认导入 {{ rows.length }} 行</button>
+    <button v-if="rows.length" class="btn primary" @click="save">
+      确认导入 {{ rows.length }} 行
+    </button>
   </div>
 </template>
 <style scoped>

@@ -2,11 +2,14 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
 
-const props = withDefaults(defineProps<{ align?: 'left' | 'right'; width?: string; up?: boolean }>(), {
-  align: 'right',
-  width: '15rem',
-  up: false,
-})
+const props = withDefaults(
+  defineProps<{ align?: 'left' | 'right'; width?: string; up?: boolean }>(),
+  {
+    align: 'right',
+    width: '15rem',
+    up: false,
+  },
+)
 const open = ref(false)
 const root = ref<HTMLElement>()
 

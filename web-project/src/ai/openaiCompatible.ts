@@ -53,7 +53,11 @@ function statusMessage(code: number, detail: string) {
     413: '发送的内容太长，请减少附带材料',
     429: '请求太频繁或额度已用完，请稍后再试',
   }
-  const base = known[code] || (code >= 500 ? '模型服务暂时不可用（' + code + '），请稍后重试' : 'AI 服务请求失败（' + code + '）')
+  const base =
+    known[code] ||
+    (code >= 500
+      ? '模型服务暂时不可用（' + code + '），请稍后重试'
+      : 'AI 服务请求失败（' + code + '）')
   return detail ? base + '。服务返回：' + detail.slice(0, 160) : base
 }
 
@@ -118,7 +122,8 @@ export async function chooseRoute(cfg: AiSettings): Promise<Route> {
 }
 
 export function validateConfig(cfg: AiSettings): string {
-  if (!endpoint(cfg.baseUrl)) return '服务地址需要是 https:// 开头的完整地址（本机模型可用 http://localhost）。'
+  if (!endpoint(cfg.baseUrl))
+    return '服务地址需要是 https:// 开头的完整地址（本机模型可用 http://localhost）。'
   if (!cfg.model.trim()) return '请填写模型名称。'
   if (!cfg.apiKey.trim() && !isLocalUrl(cfg.baseUrl)) return '请填写 API Key。'
   return ''
@@ -193,9 +198,13 @@ export class OpenAICompatibleProvider implements AiProvider {
           continue
         }
         if (!response.ok)
-          throw new AiRequestError(statusMessage(response.status, await errorDetail(response)), response.status)
+          throw new AiRequestError(
+            statusMessage(response.status, await errorDetail(response)),
+            response.status,
+          )
         const type = response.headers.get('content-type') ?? ''
-        if (onToken && !type.includes('application/json')) return await streamText(response, onToken)
+        if (onToken && !type.includes('application/json'))
+          return await streamText(response, onToken)
         const value = (await response.json()) as Reply
         const text = textField(value.choices?.[0]?.message, 'content')
         onToken?.(text)
@@ -204,7 +213,8 @@ export class OpenAICompatibleProvider implements AiProvider {
       throw new AiRequestError('AI 服务繁忙，重试后仍未成功，请稍后再试。')
     } catch (error) {
       if (timeout.signal.aborted) throw timeout.signal.reason
-      if (error instanceof SyntaxError) throw new AiRequestError('AI 返回的内容格式不对，请检查服务地址是否为 OpenAI 兼容接口。')
+      if (error instanceof SyntaxError)
+        throw new AiRequestError('AI 返回的内容格式不对，请检查服务地址是否为 OpenAI 兼容接口。')
       throw error
     } finally {
       clearTimeout(handle)
@@ -229,7 +239,10 @@ export interface ConnectionResult {
 }
 
 // 发一条很短的消息，确认地址、密钥和模型都可用。
-export async function testConnection(cfg: AiSettings, signal: AbortSignal): Promise<ConnectionResult> {
+export async function testConnection(
+  cfg: AiSettings,
+  signal: AbortSignal,
+): Promise<ConnectionResult> {
   const started = performance.now()
   const provider = new OpenAICompatibleProvider(cfg)
   const route = await chooseRoute(cfg)
@@ -247,8 +260,18 @@ export async function listModels(cfg: AiSettings, signal: AbortSignal): Promise<
   if (!endpoint(cfg.baseUrl)) throw new AiRequestError('请先填写有效的服务地址。')
   const { response } = await send(cfg, 'models', signal)
   if (!response.ok)
-    throw new AiRequestError(statusMessage(response.status, await errorDetail(response)), response.status)
-  const body = (await response.json()) as { data?: { id?: unknown }[]; models?: { name?: unknown }[] }
-  const ids = (body.data ?? []).map((item) => item.id).concat((body.models ?? []).map((m) => m.name))
-  return [...new Set(ids.filter((id): id is string => typeof id === 'string' && id.length > 0))].sort()
+    throw new AiRequestError(
+      statusMessage(response.status, await errorDetail(response)),
+      response.status,
+    )
+  const body = (await response.json()) as {
+    data?: { id?: unknown }[]
+    models?: { name?: unknown }[]
+  }
+  const ids = (body.data ?? [])
+    .map((item) => item.id)
+    .concat((body.models ?? []).map((m) => m.name))
+  return [
+    ...new Set(ids.filter((id): id is string => typeof id === 'string' && id.length > 0)),
+  ].sort()
 }

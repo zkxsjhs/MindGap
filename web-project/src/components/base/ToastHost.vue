@@ -2,7 +2,12 @@
 <script setup lang="ts">
 import { toasts, dismiss, type ToastItem } from '../../services/toast'
 import StudyIcon from './StudyIcon.vue'
-const icons: Record<string, string> = { success: 'check', warning: 'alert', error: 'alert', info: 'info' }
+const icons: Record<string, string> = {
+  success: 'check',
+  warning: 'alert',
+  error: 'alert',
+  info: 'info',
+}
 function act(item: ToastItem) {
   item.action?.run()
   dismiss(item.id)
@@ -48,14 +53,11 @@ function act(item: ToastItem) {
   font-size: 0.9rem;
 }
 .toast.success svg {
-  color: var(--success);
+  color: var(--toast-success);
 }
 .toast.warning svg,
 .toast.error svg {
-  color: var(--marker);
-}
-:root[data-theme='dark'] .toast.success svg {
-  color: #1d7a4a;
+  color: var(--toast-accent);
 }
 .msg {
   flex: 1;
@@ -64,12 +66,9 @@ function act(item: ToastItem) {
 .act {
   border: 0;
   background: transparent;
-  color: var(--marker);
+  color: var(--toast-accent);
   font-weight: 700;
   padding: 0.2rem 0.4rem;
-}
-:root[data-theme='dark'] .act {
-  color: #7a5c00;
 }
 .x {
   border: 0;

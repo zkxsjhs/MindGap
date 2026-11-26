@@ -121,7 +121,9 @@ onBeforeUnmount(() => {
           <span class="ai-dot" />
           <span class="nav-label ai-text">
             <b>{{ status === 'off' ? '连接 AI' : 'AI 助手' }}</b>
-            <small class="ellipsis">{{ status === 'off' ? '填入你的 API Key 即可使用' : statusText }}</small>
+            <small class="ellipsis">
+              {{ status === 'off' ? '填入你的 API Key 即可使用' : statusText }}
+            </small>
           </span>
         </button>
         <RouterLink

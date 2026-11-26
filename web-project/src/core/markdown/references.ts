@@ -61,7 +61,11 @@ function taskListPlugin(md: MarkdownIt) {
       const done = match[1] !== ' '
       const box = new state.Token('html_inline', '', 0)
       box.content =
-        '<span class="task-box' + (done ? ' done' : '') + '" role="img" aria-label="' + (done ? '已完成' : '未完成') + '"></span>'
+        '<span class="task-box' +
+        (done ? ' done' : '') +
+        '" role="img" aria-label="' +
+        (done ? '已完成' : '未完成') +
+        '"></span>'
       inline.children!.unshift(box)
       tokens[i - 2].attrJoin('class', 'task')
     }

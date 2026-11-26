@@ -20,5 +20,11 @@ export function relativeTime(ms: number, now = Date.now()): string {
   if (days === 1) return '昨天 ' + clock
   if (days < 7) return days + ' 天前'
   const sameYear = date.getFullYear() === new Date(now).getFullYear()
-  return (sameYear ? '' : date.getFullYear() + '年') + (date.getMonth() + 1) + '月' + date.getDate() + '日'
+  return (
+    (sameYear ? '' : date.getFullYear() + '年') +
+    (date.getMonth() + 1) +
+    '月' +
+    date.getDate() +
+    '日'
+  )
 }

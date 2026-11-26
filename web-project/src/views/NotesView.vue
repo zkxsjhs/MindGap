@@ -24,7 +24,9 @@ const schedule = useScheduleStore()
 const now = useNow(30_000)
 
 const keyword = ref('')
-const course = ref(typeof route.query.course === 'string' && !route.params.id ? route.query.course : '')
+const course = ref(
+  typeof route.query.course === 'string' && !route.params.id ? route.query.course : '',
+)
 const tag = ref('')
 const sort = ref<'updatedAt' | 'createdAt' | 'title'>('updatedAt')
 const page = ref(1)
@@ -39,15 +41,21 @@ watch(isNew, (value) => {
   if (value) newId.value = crypto.randomUUID()
 })
 const editorKey = computed(() => current.value?.id ?? (isNew.value ? newId.value : ''))
-const draftCourse = computed(() => (typeof route.query.course === 'string' ? route.query.course : ''))
+const draftCourse = computed(() =>
+  typeof route.query.course === 'string' ? route.query.course : '',
+)
 const draftAnchor = computed<NoteAnchor | undefined>(() => {
   const fileId = route.query.fileId
   const p = Number(route.query.page)
-  return typeof fileId === 'string' && fileId && p >= 1 ? { fileId, page: Math.floor(p) } : undefined
+  return typeof fileId === 'string' && fileId && p >= 1
+    ? { fileId, page: Math.floor(p) }
+    : undefined
 })
 
 const draftContent = computed(() =>
-  typeof route.query.snippet === 'string' && route.query.snippet ? '[[snippet:' + route.query.snippet + ']]\n\n' : '',
+  typeof route.query.snippet === 'string' && route.query.snippet
+    ? '[[snippet:' + route.query.snippet + ']]\n\n'
+    : '',
 )
 
 const allTags = computed(() => {
@@ -94,7 +102,9 @@ function excerpt(note: Note) {
 }
 function anchorName(note: Note) {
   if (!note.anchor) return ''
-  return files.files.some((f) => f.id === note.anchor!.fileId) ? '第 ' + note.anchor.page + ' 页' : ''
+  return files.files.some((f) => f.id === note.anchor!.fileId)
+    ? '第 ' + note.anchor.page + ' 页'
+    : ''
 }
 
 function create() {
@@ -128,16 +138,26 @@ function clearFilters() {
       <div class="list-head">
         <div>
           <h1>笔记</h1>
-          <p class="sub muted small">{{ store.notes.length ? '共 ' + store.notes.length + ' 篇' : '记下课堂上的重点' }}</p>
+          <p class="sub muted small">
+            {{ store.notes.length ? '共 ' + store.notes.length + ' 篇' : '记下课堂上的重点' }}
+          </p>
         </div>
-        <button class="btn primary sm" @click="create"><StudyIcon name="plus" :size="15" />新建</button>
+        <button class="btn primary sm" @click="create">
+          <StudyIcon name="plus" :size="15" />
+          新建
+        </button>
       </div>
 
       <template v-if="store.notes.length">
         <div class="search-row">
           <label class="search">
             <StudyIcon name="search" :size="15" />
-            <input v-model="keyword" type="search" placeholder="搜索标题、正文、标签" aria-label="搜索笔记" />
+            <input
+              v-model="keyword"
+              type="search"
+              placeholder="搜索标题、正文、标签"
+              aria-label="搜索笔记"
+            />
           </label>
           <button
             class="btn ghost icon sm"
@@ -170,7 +190,11 @@ function clearFilters() {
 
         <ul v-if="rows.total" class="note-list">
           <li v-for="n in rows.list" :key="n.id">
-            <RouterLink :to="'/notes/' + n.id" class="note-item" :class="{ active: n.id === routeId }">
+            <RouterLink
+              :to="'/notes/' + n.id"
+              class="note-item"
+              :class="{ active: n.id === routeId }"
+            >
               <span class="item-top">
                 <StudyIcon v-if="n.pinned" name="pin" :size="13" class="pin" />
                 <b class="ellipsis">{{ n.title }}</b>
@@ -179,9 +203,13 @@ function clearFilters() {
               <span class="excerpt small">{{ excerpt(n) || '（空白笔记）' }}</span>
               <span class="item-meta small">
                 <span v-if="schedule.courseName(n.courseId)" class="course">
-                  <i class="dot" :style="{ background: schedule.courseColor(n.courseId) }" />{{ schedule.courseName(n.courseId) }}
+                  <i class="dot" :style="{ background: schedule.courseColor(n.courseId) }" />
+                  {{ schedule.courseName(n.courseId) }}
                 </span>
-                <span v-if="anchorName(n)" class="muted"><StudyIcon name="file" :size="12" />{{ anchorName(n) }}</span>
+                <span v-if="anchorName(n)" class="muted">
+                  <StudyIcon name="file" :size="12" />
+                  {{ anchorName(n) }}
+                </span>
                 <span v-for="t in n.tags.slice(0, 3)" :key="t" class="muted">#{{ t }}</span>
               </span>
             </RouterLink>
@@ -202,7 +230,9 @@ function clearFilters() {
       <div v-else class="empty compact first">
         <span class="empty-icon"><StudyIcon name="notes" :size="26" /></span>
         <p><b>还没有笔记</b></p>
-        <p class="muted small">可以在这里随手记，也可以在课件阅读器里边看边记，笔记会自动关联到那一页。</p>
+        <p class="muted small">
+          可以在这里随手记，也可以在课件阅读器里边看边记，笔记会自动关联到那一页。
+        </p>
       </div>
     </aside>
 
@@ -230,10 +260,20 @@ function clearFilters() {
         <h2>{{ store.notes.length ? '选一篇笔记，或者新写一篇' : '写下第一篇笔记' }}</h2>
         <p class="muted">支持 Markdown 和待办清单，还能引用课件里的某一页、代码库里的片段。</p>
         <div class="row">
-          <button class="btn primary" @click="create"><StudyIcon name="plus" :size="15" />新建笔记</button>
+          <button class="btn primary" @click="create">
+            <StudyIcon name="plus" :size="15" />
+            新建笔记
+          </button>
         </div>
         <p class="muted small keys">
-          <kbd>Ctrl</kbd> + <kbd>B</kbd> 加粗，<kbd>Ctrl</kbd> + <kbd>S</kbd> 立即保存，在列表行末回车会自动续上项目符号
+          <kbd>Ctrl</kbd>
+          +
+          <kbd>B</kbd>
+          加粗，
+          <kbd>Ctrl</kbd>
+          +
+          <kbd>S</kbd>
+          立即保存，在列表行末回车会自动续上项目符号
         </p>
       </div>
     </section>

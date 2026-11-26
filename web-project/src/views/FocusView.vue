@@ -21,7 +21,8 @@ const keyword = ref('')
 const status = ref('')
 const course = ref('')
 const page = ref(1)
-const query = (key: string) => (typeof route.query[key] === 'string' ? String(route.query[key]) : undefined)
+const query = (key: string) =>
+  typeof route.query[key] === 'string' ? String(route.query[key]) : undefined
 
 const stats = computed(() => summarize(store.sessions))
 const distribution = computed(() => {
@@ -37,16 +38,30 @@ const distribution = computed(() => {
 const rows = computed(() =>
   queryList(
     store.sessions.filter(
-      (row) => (!status.value || row.status === status.value) && (!course.value || row.courseId === course.value),
+      (row) =>
+        (!status.value || row.status === status.value) &&
+        (!course.value || row.courseId === course.value),
     ),
-    { keyword: keyword.value, fields: ['title'], sortBy: 'endedAt', order: 'desc', page: page.value, pageSize: 8 },
+    {
+      keyword: keyword.value,
+      fields: ['title'],
+      sortBy: 'endedAt',
+      order: 'desc',
+      page: page.value,
+      pageSize: 8,
+    },
   ),
 )
 watch([keyword, status, course], () => {
   page.value = 1
 })
 function when(ms: number) {
-  return new Date(ms).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return new Date(ms).toLocaleString('zh-CN', {
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 }
 function duration(seconds: number) {
   const m = Math.floor(seconds / 60)
@@ -54,7 +69,8 @@ function duration(seconds: number) {
 }
 function remove(id: string) {
   const removed = store.removeSession(id)
-  if (removed) toastUndo('已删除这条记录', () => store.restoreSession(removed.session, removed.index))
+  if (removed)
+    toastUndo('已删除这条记录', () => store.restoreSession(removed.session, removed.index))
 }
 </script>
 <template>
@@ -69,10 +85,22 @@ function remove(id: string) {
     <FocusStage :course-id="query('courseId')" :file-id="query('fileId')" :title="query('title')" />
 
     <div class="stats-strip">
-      <div><span>今天</span><b class="num">{{ formatMinutes(stats.todayMinutes) }}</b></div>
-      <div><span>今天完成</span><b class="num">{{ stats.todayCount }} 个番茄</b></div>
-      <div><span>最近 7 天</span><b class="num">{{ formatMinutes(stats.weekMinutes) }}</b></div>
-      <div><span>连续专注</span><b class="num">{{ stats.streakDays }} 天</b></div>
+      <div>
+        <span>今天</span>
+        <b class="num">{{ formatMinutes(stats.todayMinutes) }}</b>
+      </div>
+      <div>
+        <span>今天完成</span>
+        <b class="num">{{ stats.todayCount }} 个番茄</b>
+      </div>
+      <div>
+        <span>最近 7 天</span>
+        <b class="num">{{ formatMinutes(stats.weekMinutes) }}</b>
+      </div>
+      <div>
+        <span>连续专注</span>
+        <b class="num">{{ stats.streakDays }} 天</b>
+      </div>
     </div>
 
     <div class="grid">
@@ -91,39 +119,65 @@ function remove(id: string) {
               <span class="sr-only">课程</span>
               <select v-model="course">
                 <option value="">全部课程</option>
-                <option v-for="c in schedule.courses" :key="c.id" :value="c.id">{{ c.name }}</option>
+                <option v-for="c in schedule.courses" :key="c.id" :value="c.id">
+                  {{ c.name }}
+                </option>
               </select>
             </label>
             <div class="seg" role="group" aria-label="结果">
               <button :aria-pressed="status === ''" @click="status = ''">全部</button>
-              <button :aria-pressed="status === 'completed'" @click="status = 'completed'">完成</button>
-              <button :aria-pressed="status === 'abandoned'" @click="status = 'abandoned'">提前结束</button>
+              <button :aria-pressed="status === 'completed'" @click="status = 'completed'">
+                完成
+              </button>
+              <button :aria-pressed="status === 'abandoned'" @click="status = 'abandoned'">
+                提前结束
+              </button>
             </div>
           </div>
           <ul v-if="rows.total" class="sessions">
             <li v-for="item in rows.list" :key="item.id">
-              <span class="bar" :style="{ background: schedule.courseColor(item.courseId) || 'var(--line-strong)' }" />
+              <span
+                class="bar"
+                :style="{ background: schedule.courseColor(item.courseId) || 'var(--line-strong)' }"
+              />
               <div class="info">
                 <b class="ellipsis">{{ item.title }}</b>
                 <small>
                   {{ when(item.startedAt) }}
-                  <template v-if="schedule.courseName(item.courseId)">　{{ schedule.courseName(item.courseId) }}</template>
+                  <template v-if="schedule.courseName(item.courseId)">
+                    　{{ schedule.courseName(item.courseId) }}
+                  </template>
                 </small>
               </div>
               <span class="dur num">{{ duration(item.actualSeconds) }}</span>
               <span class="badge" :class="item.status === 'completed' ? 'pine' : ''">
                 {{ item.status === 'completed' ? '完成' : '提前结束' }}
               </span>
-              <button class="btn ghost icon sm del" :aria-label="'删除记录 ' + item.title" @click="remove(item.id)">
+              <button
+                class="btn ghost icon sm del"
+                :aria-label="'删除记录 ' + item.title"
+                @click="remove(item.id)"
+              >
                 <StudyIcon name="trash" :size="15" />
               </button>
             </li>
           </ul>
           <div v-else class="empty">
             <span class="empty-icon"><StudyIcon name="focus" :size="24" /></span>
-            <p>{{ store.sessions.length ? '没有符合筛选条件的记录。' : '完成第一个番茄后，记录会出现在这里。' }}</p>
+            <p>
+              {{
+                store.sessions.length
+                  ? '没有符合筛选条件的记录。'
+                  : '完成第一个番茄后，记录会出现在这里。'
+              }}
+            </p>
           </div>
-          <ListPager :page="rows.page" :page-count="rows.pageCount" :total="rows.total" @change="page = $event" />
+          <ListPager
+            :page="rows.page"
+            :page-count="rows.pageCount"
+            :total="rows.total"
+            @change="page = $event"
+          />
         </section>
       </div>
       <div class="col">
@@ -132,7 +186,10 @@ function remove(id: string) {
           <div class="card-head"><h2>按课程</h2></div>
           <ul class="dist">
             <li v-for="d in distribution" :key="d.courseId">
-              <span class="name ellipsis"><span class="dot" :style="{ background: d.color }" />{{ d.name }}</span>
+              <span class="name ellipsis">
+                <span class="dot" :style="{ background: d.color }" />
+                {{ d.name }}
+              </span>
               <span class="track"><i :style="{ width: d.pct + '%', background: d.color }" /></span>
               <span class="num">{{ formatMinutes(d.minutes) }}</span>
             </li>

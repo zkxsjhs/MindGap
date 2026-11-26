@@ -16,7 +16,9 @@ const tabLeaves = ref(false)
 
 const lines = computed(() => Math.max(1, code.value.split('\n').length))
 // 末尾补一个空格，让最后的空行也有高度，和文本框对齐
-const html = computed(() => (highlight(code.value, props.language) ?? escapeHtml(code.value)) + '\n ')
+const html = computed(
+  () => (highlight(code.value, props.language) ?? escapeHtml(code.value)) + '\n ',
+)
 const unit = computed(() => (/^(python|go)$/i.test(props.language) ? '    ' : '  '))
 
 function sync() {

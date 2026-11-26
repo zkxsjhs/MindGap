@@ -14,9 +14,7 @@ const store = useScheduleStore()
 const name = ref(props.course?.name ?? '')
 const teacher = ref(props.course?.teacher ?? '')
 const location = ref(props.course?.location ?? '')
-const color = ref(
-  props.course?.color ?? nextCourseColor(store.courses.map((c) => c.color)),
-)
+const color = ref(props.course?.color ?? nextCourseColor(store.courses.map((c) => c.color)))
 const submitted = ref(false)
 const nameInput = ref<HTMLInputElement>()
 const draftId = props.course?.id ?? crypto.randomUUID()
@@ -26,7 +24,12 @@ const periods = computed(() => store.semester.periods)
 function blank(day = 1, period = periods.value[0]?.index ?? 1): SessionDraft {
   // 默认连上两节，常见的「一大节」
   const next = periods.value.find((p) => p.index === period + 1)
-  return { dayOfWeek: day, startPeriod: period, endPeriod: next ? next.index : period, weeksText: '1-' + total.value }
+  return {
+    dayOfWeek: day,
+    startPeriod: period,
+    endPeriod: next ? next.index : period,
+    weeksText: '1-' + total.value,
+  }
 }
 const sessions = ref<SessionDraft[]>(
   props.course?.sessions.map((row) => ({ ...row, weeksText: describeWeeksText(row.weeks) })) ?? [
@@ -35,7 +38,11 @@ const sessions = ref<SessionDraft[]>(
 )
 // 周次数组转回可编辑的文字（1-16、1-15单 等）
 function describeWeeksText(weeks: number[]) {
-  return describeWeeks(weeks).replace(/ 单周$/, '单').replace(/ 双周$/, '双').replace(/ 周$/, '').replace(/, /g, ',')
+  return describeWeeks(weeks)
+    .replace(/ 单周$/, '单')
+    .replace(/ 双周$/, '双')
+    .replace(/ 周$/, '')
+    .replace(/, /g, ',')
 }
 const half = computed(() => Math.ceil(total.value / 2))
 const presets = computed(() => [
@@ -48,7 +55,8 @@ const presets = computed(() => [
 function weeksInfo(text: string) {
   try {
     const weeks = parseWeeks(text)
-    if (weeks.some((w) => w > total.value)) return { error: '超出学期总周数（' + total.value + ' 周）' }
+    if (weeks.some((w) => w > total.value))
+      return { error: '超出学期总周数（' + total.value + ' 周）' }
     return { text: '共 ' + weeks.length + ' 周：' + describeWeeks(weeks) }
   } catch (error) {
     return { error: error instanceof Error ? error.message : '周次格式不对' }
@@ -73,19 +81,27 @@ function candidate() {
       try {
         return toSession(row, store.semester)
       } catch (error) {
-        throw new Error((sessions.value.length > 1 ? '时段 ' + (i + 1) + '：' : '') + (error instanceof Error ? error.message : '请检查'))
+        throw new Error(
+          (sessions.value.length > 1 ? '时段 ' + (i + 1) + '：' : '') +
+            (error instanceof Error ? error.message : '请检查'),
+        )
       }
     }),
     { id: draftId, createdAt: props.course?.createdAt ?? Date.now(), updatedAt: Date.now() },
   )
-  const conflict = detectConflicts([...store.courses.filter((item) => item.id !== course.id), course]).find(
-    (pair) => pair.left.id === course.id || pair.right.id === course.id,
-  )
+  const conflict = detectConflicts([
+    ...store.courses.filter((item) => item.id !== course.id),
+    course,
+  ]).find((pair) => pair.left.id === course.id || pair.right.id === course.id)
   if (conflict) {
     const other = conflict.left.id === course.id ? conflict.right : conflict.left
     const weeks = conflict.weeks
     throw new Error(
-      '和「' + other.name + '」时间重叠（第 ' + (weeks.length > 6 ? weeks.slice(0, 6).join('、') + ' 等' : weeks.join('、')) + ' 周）',
+      '和「' +
+        other.name +
+        '」时间重叠（第 ' +
+        (weeks.length > 6 ? weeks.slice(0, 6).join('、') + ' 等' : weeks.join('、')) +
+        ' 周）',
     )
   }
   return course
@@ -151,8 +167,13 @@ onMounted(() => void nextTick(() => nameInput.value?.focus()))
     <div class="sessions">
       <div class="sessions-head">
         <span class="field-label">上课时间</span>
-        <button type="button" class="btn sm ghost" @click="sessions.push(blank(sessions.at(-1)?.dayOfWeek ?? 1))">
-          <StudyIcon name="plus" :size="15" />再加一个时段
+        <button
+          type="button"
+          class="btn sm ghost"
+          @click="sessions.push(blank(sessions.at(-1)?.dayOfWeek ?? 1))"
+        >
+          <StudyIcon name="plus" :size="15" />
+          再加一个时段
         </button>
       </div>
       <fieldset v-for="(row, index) in sessions" :key="index" class="session">
@@ -172,15 +193,25 @@ onMounted(() => void nextTick(() => nameInput.value?.focus()))
         <div class="range">
           <label class="field">
             <span class="sr-only">开始节次</span>
-            <select :value="row.startPeriod" @change="setStart(row, Number(($event.target as HTMLSelectElement).value))">
-              <option v-for="p in periods" :key="p.index" :value="p.index">{{ periodLabel(p.index) }}</option>
+            <select
+              :value="row.startPeriod"
+              @change="setStart(row, Number(($event.target as HTMLSelectElement).value))"
+            >
+              <option v-for="p in periods" :key="p.index" :value="p.index">
+                {{ periodLabel(p.index) }}
+              </option>
             </select>
           </label>
           <span class="to">至</span>
           <label class="field">
             <span class="sr-only">结束节次</span>
             <select v-model.number="row.endPeriod">
-              <option v-for="p in periods" :key="p.index" :value="p.index" :disabled="p.index < row.startPeriod">
+              <option
+                v-for="p in periods"
+                :key="p.index"
+                :value="p.index"
+                :disabled="p.index < row.startPeriod"
+              >
                 第 {{ p.index }} 节（{{ p.end }} 下课）
               </option>
             </select>
@@ -189,7 +220,11 @@ onMounted(() => void nextTick(() => nameInput.value?.focus()))
         <div class="field">
           <span class="sr-only">周次</span>
           <div class="weeks">
-            <input v-model="row.weeksText" placeholder="例如 1-16、1-15单、3,5,7" :aria-invalid="!!weeksInfo(row.weeksText).error" />
+            <input
+              v-model="row.weeksText"
+              placeholder="例如 1-16、1-15单、3,5,7"
+              :aria-invalid="!!weeksInfo(row.weeksText).error"
+            />
             <div class="toolbar">
               <button
                 v-for="p in presets"
@@ -244,14 +279,14 @@ onMounted(() => void nextTick(() => nameInput.value?.focus()))
   border: 0;
   display: grid;
   place-items: center;
-  color: #fff;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  color: var(--on-color);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
 }
 .swatches button[aria-checked='true'] {
   box-shadow:
     0 0 0 2px var(--surface),
     0 0 0 4px currentColor;
-  color: #fff;
+  color: var(--on-color);
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }

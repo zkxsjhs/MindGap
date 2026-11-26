@@ -35,7 +35,8 @@ watch(
   },
 )
 onMounted(() => {
-  if (typeof route.query.section === 'string') void nextTick(() => jump(String(route.query.section)))
+  if (typeof route.query.section === 'string')
+    void nextTick(() => jump(String(route.query.section)))
 })
 </script>
 <template>
@@ -54,7 +55,8 @@ onMounted(() => {
           :aria-current="current === s.id ? 'true' : undefined"
           @click="jump(s.id)"
         >
-          <StudyIcon :name="s.icon" :size="18" />{{ s.label }}
+          <StudyIcon :name="s.icon" :size="18" />
+          {{ s.label }}
         </button>
       </nav>
       <div class="sections">
@@ -90,7 +92,11 @@ onMounted(() => {
               </div>
               <label class="field">
                 <span>专业</span>
-                <input v-model.trim="settings.ai.prefs.major" maxlength="40" placeholder="例如：软件工程" />
+                <input
+                  v-model.trim="settings.ai.prefs.major"
+                  maxlength="40"
+                  placeholder="例如：软件工程"
+                />
               </label>
             </div>
             <div class="field">
@@ -140,12 +146,39 @@ onMounted(() => {
         <section id="section-keys" class="card">
           <div class="card-head"><h2>快捷键</h2></div>
           <dl class="keys">
-            <div><dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>搜索课程、课件、笔记、代码，或执行操作</dd></div>
-            <div><dt><kbd>空格</kbd></dt><dd>专注页：开始 / 暂停计时</dd></div>
-            <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>阅读课件时翻页</dd></div>
-            <div><dt><kbd>Ctrl</kbd> <kbd>Enter</kbd></dt><dd>保存页旁笔记</dd></div>
-            <div><dt><kbd>Enter</kbd></dt><dd>AI 助手发送问题（Shift + Enter 换行）</dd></div>
-            <div><dt><kbd>Esc</kbd></dt><dd>关闭弹窗或 AI 助手</dd></div>
+            <div>
+              <dt>
+                <kbd>Ctrl</kbd>
+                <kbd>K</kbd>
+              </dt>
+              <dd>搜索课程、课件、笔记、代码，或执行操作</dd>
+            </div>
+            <div>
+              <dt><kbd>空格</kbd></dt>
+              <dd>专注页：开始 / 暂停计时</dd>
+            </div>
+            <div>
+              <dt>
+                <kbd>←</kbd>
+                <kbd>→</kbd>
+              </dt>
+              <dd>阅读课件时翻页</dd>
+            </div>
+            <div>
+              <dt>
+                <kbd>Ctrl</kbd>
+                <kbd>Enter</kbd>
+              </dt>
+              <dd>保存页旁笔记</dd>
+            </div>
+            <div>
+              <dt><kbd>Enter</kbd></dt>
+              <dd>AI 助手发送问题（Shift + Enter 换行）</dd>
+            </div>
+            <div>
+              <dt><kbd>Esc</kbd></dt>
+              <dd>关闭弹窗或 AI 助手</dd>
+            </div>
           </dl>
         </section>
       </div>

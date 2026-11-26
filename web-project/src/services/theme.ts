@@ -2,7 +2,11 @@
 import { watch } from 'vue'
 import { useSettingsStore } from '../stores/settings'
 
-export const themeNames: Record<string, string> = { system: '跟随系统', light: '浅色', dark: '深色' }
+export const themeNames: Record<string, string> = {
+  system: '跟随系统',
+  light: '浅色',
+  dark: '深色',
+}
 
 export function applyTheme(preference: string) {
   const dark =

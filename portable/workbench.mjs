@@ -7,6 +7,17 @@ import { web, root, autoOpen, portFor } from './options.mjs'
 const modules = path.join(web, 'node_modules')
 const vite = 'vite/bin/vite.js'
 const tsc = 'vue-tsc/bin/vue-tsc.js'
+// 提交前检查与 npm run check 相同：格式、ESLint、类型、单元测试、项目规范、AI 规则副本
+const checks = [
+  ['格式', 'prettier/bin/prettier.cjs', ['--check', 'src', 'tests', 'server', 'scripts']],
+  ['ESLint', 'eslint/bin/eslint.js', ['src', 'tests', 'server', 'scripts']],
+  ['类型', tsc, ['--noEmit']],
+  ['单元测试', 'vitest/vitest.mjs', ['run']],
+]
+const scripts = [
+  ['项目规范', 'scripts/check-conventions.mjs', []],
+  ['AI 规则副本', 'scripts/sync-ai-rules.mjs', ['--check']],
+]
 const portableDir = path.join(root, 'portable')
 
 function execute(program, args, cwd = web) {
@@ -58,8 +69,24 @@ async function dependencies() {
 
 async function main() {
   const task = process.argv[2]
-  if (task !== 'dev' && task !== 'build') throw new Error('请使用根目录的开发或构建入口。')
+  if (task !== 'dev' && task !== 'build' && task !== 'check') throw new Error('请使用根目录的开发、构建或检查入口。')
   await dependencies()
+  if (task === 'check') {
+    const failed = []
+    for (const [name, file, args] of checks) {
+      process.stdout.write('\n== ' + name + ' ==\n')
+      try { await execute(process.execPath, [path.join(modules, file), ...args]) }
+      catch { failed.push(name) }
+    }
+    for (const [name, file, args] of scripts) {
+      process.stdout.write('\n== ' + name + ' ==\n')
+      try { await execute(process.execPath, [path.join(web, file), ...args]) }
+      catch { failed.push(name) }
+    }
+    if (failed.length) throw new Error('未通过：' + failed.join('、') + '。格式问题可在 web-project 运行 ..\\portable\\node.exe node_modules/prettier/bin/prettier.cjs --write src tests server scripts 自动修正。')
+    process.stdout.write('\n全部检查通过，可以提交。\n')
+    return
+  }
   if (task === 'build') {
     await execute(process.execPath, [path.join(modules, tsc), '--noEmit'])
     await execute(process.execPath, [path.join(modules, vite), 'build'])

@@ -24,10 +24,19 @@ it('只接受 HTTPS 或本机 HTTP 的模型地址，带查询参数或账号的
   expect(isLocalUrl('https://api.deepseek.com')).toBe(false)
 })
 it('把误填的完整接口地址还原为 Base URL', () => {
-  expect(normalizeBaseUrl(' https://api.example.com/v1/chat/completions/ ')).toBe('https://api.example.com/v1')
+  expect(normalizeBaseUrl(' https://api.example.com/v1/chat/completions/ ')).toBe(
+    'https://api.example.com/v1',
+  )
   expect(normalizeBaseUrl('https://api.example.com/v1///')).toBe('https://api.example.com/v1')
 })
 it('本机转发与浏览器使用同一套目标地址规则', () => {
-  for (const url of ['https://a.example/v1/', 'http://localhost:11434/v1', 'http://a.example/v1', 'https://a.example/v1#x', 'ftp://a.example', ''])
+  for (const url of [
+    'https://a.example/v1/',
+    'http://localhost:11434/v1',
+    'http://a.example/v1',
+    'https://a.example/v1#x',
+    'ftp://a.example',
+    '',
+  ])
     expect(proxyTarget(url)).toBe(endpoint(url))
 })

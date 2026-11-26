@@ -25,7 +25,9 @@ const schedule = useScheduleStore()
 const timerView = useTimerView(1000)
 
 const file = computed(() => files.files.find((f) => f.id === route.params.fileId))
-const page = computed(() => Math.max(1, Math.trunc(Number(route.query.page) || file.value?.lastPage || 1)))
+const page = computed(() =>
+  Math.max(1, Math.trunc(Number(route.query.page) || file.value?.lastPage || 1)),
+)
 const course = computed(() => schedule.courses.find((c) => c.id === file.value?.courseId))
 const source = shallowRef<Blob>()
 const viewer = ref<InstanceType<typeof EngineViewer>>()
@@ -46,17 +48,43 @@ const draft = ref('')
 const root = ref<HTMLElement>()
 const fullscreen = ref(false)
 const aiItems: { task: Task; name: string; desc: string; icon: string; auto: boolean }[] = [
-  { task: 'explainSlide', name: '讲解这一页', desc: '用简单的话讲清这一页的内容', icon: 'wand', auto: true },
-  { task: 'slideToNote', name: '生成本页笔记', desc: '整理成笔记草稿，确认后保存', icon: 'notes', auto: true },
-  { task: 'askDeck', name: '就课件提问', desc: '围绕这份课件问任何问题', icon: 'send', auto: false },
-  { task: 'summarizeDeck', name: '总结整份课件', desc: '分段阅读全部页面，生成复习提纲', icon: 'list', auto: true },
+  {
+    task: 'explainSlide',
+    name: '讲解这一页',
+    desc: '用简单的话讲清这一页的内容',
+    icon: 'wand',
+    auto: true,
+  },
+  {
+    task: 'slideToNote',
+    name: '生成本页笔记',
+    desc: '整理成笔记草稿，确认后保存',
+    icon: 'notes',
+    auto: true,
+  },
+  {
+    task: 'askDeck',
+    name: '就课件提问',
+    desc: '围绕这份课件问任何问题',
+    icon: 'send',
+    auto: false,
+  },
+  {
+    task: 'summarizeDeck',
+    name: '总结整份课件',
+    desc: '分段阅读全部页面，生成复习提纲',
+    icon: 'list',
+    auto: true,
+  },
 ]
 const zooms = [0.5, 0.75, 1, 1.25, 1.5, 2]
 
 const pageNotes = computed(() =>
   notes.notes.filter((n) => n.anchor?.fileId === file.value?.id && n.anchor?.page === page.value),
 )
-const fileNotes = computed(() => notes.notes.filter((n) => n.anchor?.fileId === file.value?.id).length)
+const fileNotes = computed(
+  () => notes.notes.filter((n) => n.anchor?.fileId === file.value?.id).length,
+)
 let loadId = 0,
   actionId = 0
 
@@ -89,7 +117,8 @@ function go(p: number) {
 function moved(p: number) {
   if (!file.value) return
   files.mark(file.value.id, p, count.value)
-  if (String(route.query.page) !== String(p)) void router.replace({ path: route.path, query: { page: p } })
+  if (String(route.query.page) !== String(p))
+    void router.replace({ path: route.path, query: { page: p } })
 }
 function zoom(step: number) {
   const index = zooms.indexOf(scale.value)
@@ -130,7 +159,12 @@ function focus() {
     void router.push('/focus')
     return
   }
-  void timer.dispatch({ type: 'start', title: '阅读：' + file.value.name.replace(/\.\w+$/, ''), courseId: file.value.courseId, fileId: file.value.id })
+  void timer.dispatch({
+    type: 'start',
+    title: '阅读：' + file.value.name.replace(/\.\w+$/, ''),
+    courseId: file.value.courseId,
+    fileId: file.value.id,
+  })
   toast('开始专注阅读，' + timer.settings.focusMinutes + ' 分钟后提醒你休息', { tone: 'success' })
 }
 function saveNote() {
@@ -189,7 +223,15 @@ async function ai(task: Task, autoSend = true) {
     openAi(
       task,
       'slide',
-      { title: f.name, courseId: f.courseId, fileId: f.id, page: p, text: pageText.value, neighbors, readPages },
+      {
+        title: f.name,
+        courseId: f.courseId,
+        fileId: f.id,
+        page: p,
+        text: pageText.value,
+        neighbors,
+        readPages,
+      },
       autoSend && task !== 'askDeck',
     )
   } catch {
@@ -225,62 +267,139 @@ onBeforeUnmount(() => {
         </RouterLink>
         <div class="title">
           <h1 class="ellipsis">{{ file?.name || '课件不存在' }}</h1>
-          <span v-if="course" class="course"><span class="dot" :style="{ background: course.color }" />{{ course.name }}</span>
+          <span v-if="course" class="course">
+            <span class="dot" :style="{ background: course.color }" />
+            {{ course.name }}
+          </span>
         </div>
       </div>
       <div v-if="file && count" class="pager">
-        <button class="btn ghost icon sm" :disabled="page <= 1" aria-label="上一页" @click="go(page - 1)">
+        <button
+          class="btn ghost icon sm"
+          :disabled="page <= 1"
+          aria-label="上一页"
+          @click="go(page - 1)"
+        >
           <StudyIcon name="chevron-left" :size="18" />
         </button>
         <label class="page-box">
           <span class="sr-only">页码</span>
-          <input v-model.number="pageInput" type="number" min="1" :max="count" class="num" @change="go(pageInput)" @keydown.enter="go(pageInput)" />
+          <input
+            v-model.number="pageInput"
+            type="number"
+            min="1"
+            :max="count"
+            class="num"
+            @change="go(pageInput)"
+            @keydown.enter="go(pageInput)"
+          />
           <span class="num">/ {{ count }}</span>
         </label>
-        <button class="btn ghost icon sm" :disabled="page >= count" aria-label="下一页" @click="go(page + 1)">
+        <button
+          class="btn ghost icon sm"
+          :disabled="page >= count"
+          aria-label="下一页"
+          @click="go(page + 1)"
+        >
           <StudyIcon name="chevron-right" :size="18" />
         </button>
       </div>
       <div v-if="file" class="right">
         <div class="zoom">
-          <button class="btn ghost icon sm" :disabled="scale <= zooms[0]" aria-label="缩小" @click="zoom(-1)">
+          <button
+            class="btn ghost icon sm"
+            :disabled="scale <= zooms[0]"
+            aria-label="缩小"
+            @click="zoom(-1)"
+          >
             <StudyIcon name="zoom-out" :size="17" />
           </button>
           <label>
             <span class="sr-only">缩放</span>
             <select v-model.number="scale" class="num">
-              <option v-for="z in zooms" :key="z" :value="z">{{ z === 1 ? '适应宽度' : Math.round(z * 100) + '%' }}</option>
+              <option v-for="z in zooms" :key="z" :value="z">
+                {{ z === 1 ? '适应宽度' : Math.round(z * 100) + '%' }}
+              </option>
             </select>
           </label>
-          <button class="btn ghost icon sm" :disabled="scale >= zooms[zooms.length - 1]" aria-label="放大" @click="zoom(1)">
+          <button
+            class="btn ghost icon sm"
+            :disabled="scale >= zooms[zooms.length - 1]"
+            aria-label="放大"
+            @click="zoom(1)"
+          >
             <StudyIcon name="zoom-in" :size="17" />
           </button>
         </div>
-        <button class="btn ghost icon sm wide-only" :class="{ on: rail }" :aria-pressed="rail" title="缩略图" aria-label="缩略图" @click="rail = !rail">
+        <button
+          class="btn ghost icon sm wide-only"
+          :class="{ on: rail }"
+          :aria-pressed="rail"
+          title="缩略图"
+          aria-label="缩略图"
+          @click="rail = !rail"
+        >
           <StudyIcon name="panel" :size="17" />
         </button>
-        <button class="btn ghost icon sm" :class="{ on: searchOpen }" :aria-pressed="searchOpen" title="在课件中搜索（Ctrl + F）" aria-label="搜索课件" @click="searchOpen = !searchOpen">
+        <button
+          class="btn ghost icon sm"
+          :class="{ on: searchOpen }"
+          :aria-pressed="searchOpen"
+          title="在课件中搜索（Ctrl + F）"
+          aria-label="搜索课件"
+          @click="searchOpen = !searchOpen"
+        >
           <StudyIcon name="search" :size="17" />
         </button>
-        <button class="btn ghost icon sm wide-only" :title="fullscreen ? '退出全屏' : '全屏阅读'" :aria-label="fullscreen ? '退出全屏' : '全屏阅读'" @click="toggleFullscreen">
+        <button
+          class="btn ghost icon sm wide-only"
+          :title="fullscreen ? '退出全屏' : '全屏阅读'"
+          :aria-label="fullscreen ? '退出全屏' : '全屏阅读'"
+          @click="toggleFullscreen"
+        >
           <StudyIcon :name="fullscreen ? 'shrink' : 'expand'" :size="17" />
         </button>
         <button v-if="timerView.active.value" class="btn sm timer" @click="router.push('/focus')">
           <span class="num">{{ timerView.clock.value }}</span>
         </button>
-        <button v-else class="btn sm" @click="focus"><StudyIcon name="focus" :size="16" /><span class="wide-only">专注阅读</span></button>
-        <button class="btn sm" :class="{ on: side === 'notes' }" :aria-pressed="side === 'notes'" @click="side = side === 'notes' ? '' : 'notes'">
-          <StudyIcon name="notes" :size="16" /><span>笔记</span><span v-if="pageNotes.length" class="count num">{{ pageNotes.length }}</span>
+        <button v-else class="btn sm" @click="focus">
+          <StudyIcon name="focus" :size="16" />
+          <span class="wide-only">专注阅读</span>
+        </button>
+        <button
+          class="btn sm"
+          :class="{ on: side === 'notes' }"
+          :aria-pressed="side === 'notes'"
+          @click="side = side === 'notes' ? '' : 'notes'"
+        >
+          <StudyIcon name="notes" :size="16" />
+          <span>笔记</span>
+          <span v-if="pageNotes.length" class="count num">{{ pageNotes.length }}</span>
         </button>
         <PopMenu width="17rem">
           <template #trigger="{ toggle, open }">
-            <button class="btn primary sm" :disabled="!pageReady || preparing" aria-haspopup="menu" :aria-expanded="open" @click="toggle">
-              <StudyIcon name="ai" :size="16" />{{ preparing ? '读取中…' : 'AI' }}
+            <button
+              class="btn primary sm"
+              :disabled="!pageReady || preparing"
+              aria-haspopup="menu"
+              :aria-expanded="open"
+              @click="toggle"
+            >
+              <StudyIcon name="ai" :size="16" />
+              {{ preparing ? '读取中…' : 'AI' }}
             </button>
           </template>
-          <button v-for="item in aiItems" :key="item.task" role="menuitem" @click="ai(item.task, item.auto)">
+          <button
+            v-for="item in aiItems"
+            :key="item.task"
+            role="menuitem"
+            @click="ai(item.task, item.auto)"
+          >
             <StudyIcon :name="item.icon" :size="15" />
-            <span class="item-text"><b>{{ item.name }}</b><small>{{ item.desc }}</small></span>
+            <span class="item-text">
+              <b>{{ item.name }}</b>
+              <small>{{ item.desc }}</small>
+            </span>
           </button>
         </PopMenu>
       </div>
@@ -288,19 +407,34 @@ onBeforeUnmount(() => {
     <div v-if="searchOpen && count" class="search-bar">
       <form class="row" @submit.prevent="find">
         <label class="sr-only" for="reader-search">搜索课件文字</label>
-        <input id="reader-search" v-model="keyword" type="search" placeholder="搜索整份课件中的文字" />
+        <input
+          id="reader-search"
+          v-model="keyword"
+          type="search"
+          placeholder="搜索整份课件中的文字"
+        />
         <button class="btn sm" :disabled="!keyword.trim()">查找</button>
       </form>
       <template v-if="hits.length">
         <span class="small">在 {{ hits.length }} 页找到：</span>
         <div class="hits">
-          <button v-for="n in hits.slice(0, 30)" :key="n" class="chip num" :aria-pressed="n === page" @click="go(n)">{{ n }}</button>
+          <button
+            v-for="n in hits.slice(0, 30)"
+            :key="n"
+            class="chip num"
+            :aria-pressed="n === page"
+            @click="go(n)"
+          >
+            {{ n }}
+          </button>
         </div>
         <button class="btn ghost sm" @click="jumpHit(-1)">上一处</button>
         <button class="btn ghost sm" @click="jumpHit(1)">下一处</button>
       </template>
       <span v-else-if="searched" class="small muted">没有找到「{{ keyword }}」</span>
-      <button class="btn ghost icon sm close" aria-label="关闭搜索" @click="searchOpen = false"><StudyIcon name="close" :size="16" /></button>
+      <button class="btn ghost icon sm close" aria-label="关闭搜索" @click="searchOpen = false">
+        <StudyIcon name="close" :size="16" />
+      </button>
     </div>
 
     <div v-if="!file" class="state">
@@ -308,7 +442,9 @@ onBeforeUnmount(() => {
         <span class="empty-icon"><StudyIcon name="library" :size="24" /></span>
         <h2>这份课件已经删除</h2>
         <p>钉在它上面的笔记仍然保存在笔记区。</p>
-        <div class="toolbar"><RouterLink class="btn primary" to="/library">返回课件库</RouterLink></div>
+        <div class="toolbar">
+          <RouterLink class="btn primary" to="/library">返回课件库</RouterLink>
+        </div>
       </div>
     </div>
     <div v-else-if="error" class="state">
@@ -329,7 +465,12 @@ onBeforeUnmount(() => {
         :rail="rail"
         @ready="(n) => (count = n)"
         @page-change="moved"
-        @page-text="(t) => { pageText = t; pageReady = true }"
+        @page-text="
+          (t) => {
+            pageText = t
+            pageReady = true
+          }
+        "
         @error="pageReady = false"
       />
       <div v-else class="state"><div class="skeleton loading-sheet" /></div>
@@ -340,7 +481,9 @@ onBeforeUnmount(() => {
             <h2>第 {{ page }} 页的笔记</h2>
             <p class="small muted">这份课件共 {{ fileNotes }} 条笔记</p>
           </div>
-          <button class="btn ghost icon sm" aria-label="收起笔记" @click="side = ''"><StudyIcon name="close" :size="16" /></button>
+          <button class="btn ghost icon sm" aria-label="收起笔记" @click="side = ''">
+            <StudyIcon name="close" :size="16" />
+          </button>
         </div>
         <div class="side-scroll">
           <article v-for="n in pageNotes" :key="n.id" class="pnote">
@@ -349,28 +492,49 @@ onBeforeUnmount(() => {
             <div class="row">
               <RouterLink :to="'/notes/' + n.id" class="small">在笔记中打开</RouterLink>
               <span class="spacer" />
-              <button class="btn ghost icon sm" :aria-label="'删除笔记 ' + n.title" @click="removeNote(n.id)">
+              <button
+                class="btn ghost icon sm"
+                :aria-label="'删除笔记 ' + n.title"
+                @click="removeNote(n.id)"
+              >
                 <StudyIcon name="trash" :size="14" />
               </button>
             </div>
           </article>
-          <p v-if="!pageNotes.length" class="small muted hint-empty">这一页还没有笔记。在下面写下要点，会自动钉在这一页。</p>
+          <p v-if="!pageNotes.length" class="small muted hint-empty">
+            这一页还没有笔记。在下面写下要点，会自动钉在这一页。
+          </p>
         </div>
         <div class="composer">
           <label class="sr-only" for="page-note">在这一页记笔记</label>
-          <textarea id="page-note" v-model="draft" rows="4" placeholder="在这一页记点什么……第一行会作为标题" @keydown="noteKey" />
+          <textarea
+            id="page-note"
+            v-model="draft"
+            rows="4"
+            placeholder="在这一页记点什么……第一行会作为标题"
+            @keydown="noteKey"
+          />
           <div class="row">
             <span class="small muted">Ctrl + Enter 保存</span>
             <span class="spacer" />
-            <button class="btn ghost sm" :disabled="!pageReady || preparing" @click="ai('slideToNote')">
-              <StudyIcon name="ai" :size="14" />AI 起草
+            <button
+              class="btn ghost sm"
+              :disabled="!pageReady || preparing"
+              @click="ai('slideToNote')"
+            >
+              <StudyIcon name="ai" :size="14" />
+              AI 起草
             </button>
             <button class="btn primary sm" :disabled="!draft.trim()" @click="saveNote">保存</button>
           </div>
         </div>
       </aside>
     </div>
-    <div v-if="count" class="progress read-progress" :aria-label="'阅读进度 ' + page + ' / ' + count">
+    <div
+      v-if="count"
+      class="progress read-progress"
+      :aria-label="'阅读进度 ' + page + ' / ' + count"
+    >
       <i :style="{ width: (page / count) * 100 + '%' }" />
     </div>
   </main>
@@ -473,7 +637,7 @@ onBeforeUnmount(() => {
   padding: 0 0.3rem;
   border-radius: 6px;
   background: var(--marker);
-  color: #3d2e00;
+  color: var(--on-marker);
   font-size: 0.75rem;
 }
 .search-bar {

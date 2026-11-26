@@ -6,7 +6,13 @@ import { ReaderController } from '../../reader-core/controller'
 import type { ReaderEngine, ReaderSource, ReaderType } from '../../reader-core/engine'
 import ReaderThumbnails from './ReaderThumbnails.vue'
 
-const props = defineProps<{ source: ReaderSource; type: ReaderType; page: number; scale: number; rail: boolean }>()
+const props = defineProps<{
+  source: ReaderSource
+  type: ReaderType
+  page: number
+  scale: number
+  rail: boolean
+}>()
 const emit = defineEmits<{
   ready: [count: number]
   pageChange: [page: number]
@@ -48,7 +54,11 @@ async function goTo(page: number) {
   if (!host.value || !count.value) return
   loading.value = true
   error.value = ''
-  await controller.show(Math.min(count.value, Math.max(1, Math.trunc(page) || 1)), host.value, props.scale)
+  await controller.show(
+    Math.min(count.value, Math.max(1, Math.trunc(page) || 1)),
+    host.value,
+    props.scale,
+  )
 }
 async function open() {
   loading.value = true
@@ -84,7 +94,11 @@ watch(
 function keydown(event: KeyboardEvent) {
   if ((event.target as HTMLElement).matches('input,select,textarea,[contenteditable]')) return
   if (document.querySelector('dialog[open]')) return
-  const next = ['ArrowRight', 'PageDown'].includes(event.key) ? 1 : ['ArrowLeft', 'PageUp'].includes(event.key) ? -1 : 0
+  const next = ['ArrowRight', 'PageDown'].includes(event.key)
+    ? 1
+    : ['ArrowLeft', 'PageUp'].includes(event.key)
+      ? -1
+      : 0
   if (next) {
     event.preventDefault()
     void goTo(current.value + next)
@@ -165,7 +179,7 @@ defineExpose({
   margin: 0 auto;
   box-shadow: var(--shadow-2);
   border-radius: 2px;
-  background: #fff;
+  background: var(--paper-page);
 }
 .loading {
   position: absolute;

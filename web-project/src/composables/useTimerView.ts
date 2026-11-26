@@ -38,10 +38,25 @@ export function useTimerView(interval = 500) {
     return state.value.remainingMs || totalMs.value
   })
   const progress = computed(() =>
-    state.value.phase === 'idle' ? 0 : Math.min(1, Math.max(0, 1 - remainingMs.value / totalMs.value)),
+    state.value.phase === 'idle'
+      ? 0
+      : Math.min(1, Math.max(0, 1 - remainingMs.value / totalMs.value)),
   )
   const clock = computed(() => formatClock(remainingMs.value))
   const label = computed(() => phaseNames[state.value.phase] ?? '')
   const active = computed(() => state.value.phase !== 'idle')
-  return { timer, state, running, phase, isBreak, remainingMs, totalMs, progress, clock, label, active, now }
+  return {
+    timer,
+    state,
+    running,
+    phase,
+    isBreak,
+    remainingMs,
+    totalMs,
+    progress,
+    clock,
+    label,
+    active,
+    now,
+  }
 }

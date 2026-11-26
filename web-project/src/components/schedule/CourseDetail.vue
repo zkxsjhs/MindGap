@@ -28,7 +28,9 @@ const related = computed(() => ({
   notes: notes.notes.filter((n) => n.courseId === props.course.id),
   snippets: snippets.snippets.filter((s) => s.courseId === props.course.id),
   minutes: Math.round(
-    timer.sessions.filter((s) => s.courseId === props.course.id).reduce((sum, s) => sum + s.actualSeconds, 0) / 60,
+    timer.sessions
+      .filter((s) => s.courseId === props.course.id)
+      .reduce((sum, s) => sum + s.actualSeconds, 0) / 60,
   ),
 }))
 function time(index: number, end = false) {
@@ -56,29 +58,39 @@ function focus() {
       <div>
         <h3>{{ course.name }}</h3>
         <p class="muted small">
-          {{ [course.teacher, course.location].filter(Boolean).join('　') || '还没有填写教师和地点' }}
+          {{
+            [course.teacher, course.location].filter(Boolean).join('　') || '还没有填写教师和地点'
+          }}
         </p>
       </div>
     </div>
     <ul class="times">
       <li v-for="(s, i) in course.sessions" :key="i">
         <b>{{ weekdays[s.dayOfWeek - 1] }}</b>
-        <span class="num">第 {{ s.startPeriod }}–{{ s.endPeriod }} 节　{{ time(s.startPeriod) }}–{{ time(s.endPeriod, true) }}</span>
+        <span class="num">
+          第 {{ s.startPeriod }}–{{ s.endPeriod }} 节　{{ time(s.startPeriod) }}–{{
+            time(s.endPeriod, true)
+          }}
+        </span>
         <span class="muted">{{ describeWeeks(s.weeks) }}</span>
       </li>
     </ul>
     <div class="stats">
       <button @click="go('/library?course=' + course.id)">
-        <b class="num">{{ related.files.length }}</b><span>份课件</span>
+        <b class="num">{{ related.files.length }}</b>
+        <span>份课件</span>
       </button>
       <button @click="go('/notes?course=' + course.id)">
-        <b class="num">{{ related.notes.length }}</b><span>条笔记</span>
+        <b class="num">{{ related.notes.length }}</b>
+        <span>条笔记</span>
       </button>
       <button @click="go('/snippets?course=' + course.id)">
-        <b class="num">{{ related.snippets.length }}</b><span>个代码片段</span>
+        <b class="num">{{ related.snippets.length }}</b>
+        <span>个代码片段</span>
       </button>
       <div>
-        <b class="num">{{ formatMinutes(related.minutes) }}</b><span>累计专注</span>
+        <b class="num">{{ formatMinutes(related.minutes) }}</b>
+        <span>累计专注</span>
       </div>
     </div>
     <div v-if="related.files.length" class="files">
@@ -89,14 +101,27 @@ function focus() {
         class="file"
         @click="emit('close')"
       >
-        <StudyIcon name="library" :size="16" /><span class="ellipsis">{{ f.name }}</span>
+        <StudyIcon name="library" :size="16" />
+        <span class="ellipsis">{{ f.name }}</span>
       </RouterLink>
     </div>
     <div class="toolbar actions">
-      <button class="btn primary" @click="focus"><StudyIcon name="play" :size="15" />为这门课专注</button>
-      <button class="btn" @click="go('/notes/new?course=' + course.id)"><StudyIcon name="notes" :size="16" />写笔记</button>
-      <button class="btn" @click="emit('edit')"><StudyIcon name="edit" :size="16" />编辑</button>
-      <button class="btn ghost danger" @click="emit('remove')"><StudyIcon name="trash" :size="16" />删除</button>
+      <button class="btn primary" @click="focus">
+        <StudyIcon name="play" :size="15" />
+        为这门课专注
+      </button>
+      <button class="btn" @click="go('/notes/new?course=' + course.id)">
+        <StudyIcon name="notes" :size="16" />
+        写笔记
+      </button>
+      <button class="btn" @click="emit('edit')">
+        <StudyIcon name="edit" :size="16" />
+        编辑
+      </button>
+      <button class="btn ghost danger" @click="emit('remove')">
+        <StudyIcon name="trash" :size="16" />
+        删除
+      </button>
     </div>
   </div>
 </template>

@@ -1,0 +1,23 @@
+# PR 规范：标题即合并后的提交信息、关联任务 issue、填写 AI 工具；按改动的文件夹自动打模块标签。
+# 组长在分支保护里把“PR 规范 / 检查标题和描述”设为必须通过。
+name: PR 规范
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+jobs:
+  check:
+    name: 检查标题和描述
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const check = require('./.github/scripts/pr-check.cjs')
+            await check({ github, context, core })

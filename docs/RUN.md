@@ -57,9 +57,9 @@ AI 默认未连接。在「设置 → AI 连接」中：
 1. 组员先用 DevEco 打开 `harmony-project/`，记录 Studio、SDK API、芯片和模拟器镜像信息。在改造前执行 **Build → Build Hap(s)**，保存原始构建结果。
 2. 从 `web-project/` 运行 `npm run build:reader` 和 `npm run sync:harmony`。同步目标是 entry 的 `resources/rawfile/reader/`，包含查看器 HTML、JavaScript 内核、PDF worker。资源目录还收录离线 PDF 字符映射、标准字体和来源说明。仓库已带一份构建产物，阅读器源码发生变更时可再次同步。最后在原工程内验证 ArkWeb 加载与回调。
 3. 接入完成后，组员在 **File → Project Structure → Signing Configs** 选择个人自动签名，执行 **Build → Build Hap(s)**，在目标模拟器运行。签名配置留在本机。
-4. 用两份样本检查翻页、当前页文字和四项桥接回调，再检查专注、页面返回和桌面卡片。记录第一条错误原文、文件及行号、SDK API 和重现操作，发回后才判定该版本能否运行。完整检查见[课程验收清单](课程验收清单.md)。
+4. 用两份样本检查翻页、当前页文字和四项桥接回调，再检查专注、页面返回和桌面卡片。记录第一条错误原文、文件及行号、SDK API 和重现操作，发回后才判定该版本能否运行。
 
-每台新电脑的安装构建、x86 模拟器、真机以及小组现场演示均需实机证据。当前记录见[开发日志](devlog.md)。
+每台新电脑的安装构建、x86 模拟器、真机以及小组现场演示均需实机证据。
 
 ## 鸿蒙共享函数的本地对照
 

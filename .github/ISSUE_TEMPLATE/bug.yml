@@ -1,0 +1,46 @@
+name: 错误报告
+description: 记录一个可以复现的问题
+title: '[bug] '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: 截图和日志里请遮住 API Key、签名信息和个人数据。
+  - type: dropdown
+    id: module
+    attributes:
+      label: 出问题的页面或模块
+      options:
+        - 外壳、设置、全局搜索、备份（shell）
+        - 今日、课程表、专注（timeline）
+        - 课件库、阅读页（courseware）
+        - 笔记、代码库、AI 助手（notes-code-ai）
+        - 鸿蒙端、服务卡片（harmony）
+        - 不确定
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 重现步骤
+      placeholder: |
+        1. 打开课程表
+        2. 点击……
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期与实际表现
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: 错误原文或截图
+      description: 浏览器控制台、终端或 DevEco 的完整报错，比截图更有用
+  - type: input
+    id: env
+    attributes:
+      label: 环境
+      placeholder: 例如 Windows 11 + Edge 131，便携包 1-启动知台；或 DevEco 5.0 + API 12 模拟器

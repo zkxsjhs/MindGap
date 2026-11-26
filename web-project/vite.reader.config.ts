@@ -35,7 +35,7 @@ export default defineConfig({
     outDir: 'dist-reader',
     emptyOutDir: false,
     lib: {
-      entry: local('./src/reader-core/standalone.ts'),
+      entry: local('./src/courseware/reader-core/standalone.ts'),
       formats: ['iife'],
       name: 'StudyReader',
       fileName: () => 'study-reader.js',

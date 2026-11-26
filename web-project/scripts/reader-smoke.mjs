@@ -10,7 +10,7 @@ const files = new Map([
   ['/pdf.worker.min.mjs', ['text/javascript', '../dist-reader/pdf.worker.min.mjs']],
   ['/file/structures', ['application/octet-stream', '../../shared/mock/files/structures.pdf']],
   ['/file/networks', ['application/octet-stream', '../../shared/mock/files/networks.pptx']],
-  ['/file/cjk', ['application/octet-stream', '../tests/fixtures/cjk-cmap.pdf']],
+  ['/file/cjk', ['application/octet-stream', '../src/courseware/tests/fixtures/cjk-cmap.pdf']],
 ])
 const resourceRequests = []
 

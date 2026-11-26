@@ -1,10 +1,10 @@
 // 注册全局状态、持久化和路由，然后挂载应用。
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import App from './App.vue'
-import { router } from './router'
-import { persist } from './plugins/persist'
-import './styles/base.css'
+import App from './shell/App.vue'
+import { router } from './shell/router'
+import { persist } from './shell/plugins/persist'
+import './shell/styles/base.css'
 const app = createApp(App)
 app.use(createPinia().use(persist))
 app.use(router)

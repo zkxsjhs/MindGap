@@ -15,7 +15,7 @@
 | snippets | Snippet[] | 源码、语言、标签、收藏及使用次数 |
 | conversations、aiSettings | Conversation[]、AiSettings | 本地会话、服务配置与学习偏好。aiSettings.profiles 为每个服务商分别记住的地址、模型和 Key，verifiedAt 是最近一次测试连接成功的时间（0 表示未验证） |
 
-Web 的详细字段声明见 [models.ts](../web-project/src/types/models.ts)。日期只写 `YYYY-MM-DD`，课表时间只写 `HH:mm`。学期以七个连续校历日为一周，启用新学期时推荐选择周一。所有 `createdAt`、`updatedAt`、`endAt` 等时间点都用 Unix 毫秒时间戳。课程在上海时间上课，即使浏览器使用其他时区也按同一校历计算。
+Web 的详细字段声明见 [models.ts](../web-project/src/shell/types/models.ts)。日期只写 `YYYY-MM-DD`，课表时间只写 `HH:mm`。学期以七个连续校历日为一周，启用新学期时推荐选择周一。所有 `createdAt`、`updatedAt`、`endAt` 等时间点都用 Unix 毫秒时间戳。课程在上海时间上课，即使浏览器使用其他时区也按同一校历计算。
 
 id 是稳定字符串。重命名课件、笔记或代码片段时保留 id。`courseId` 可省略，表示未分类。`sessions[].dayOfWeek` 以 1 表示周一，以 7 表示周日。节次和页码也从 1 开始。`weeks` 为升序、去重、落在学期范围内的整数数组。规则解析接受 1 至 53 周，课程表单还应按当前学期的 totalWeeks 校验。双端只通过 id 建立关联。
 
@@ -31,7 +31,7 @@ id 是稳定字符串。重命名课件、笔记或代码片段时保留 id。`c
 
 ## 版本与升级
 
-localStorage 中每个仓库保存为 `{ "version": 2, "data": {...} }`。读取旧版本（0、1）时先经过 [migrate.ts](../web-project/src/plugins/migrate.ts)：旧版首次打开会自动写入一套演示课程和资料，升级时只按 id 移除这些演示记录（id 清单见 legacyDemo.ts），指向它们的 courseId、锚点改为未关联；用户自己添加的内容原样保留。仍使用旧演示开学日期的学期标记为“未设置”，提示用户重新确认。旧版默认开启的 Mock 在没有 Key 时关闭。迁移后立即以版本 2 写回。
+localStorage 中每个仓库保存为 `{ "version": 2, "data": {...} }`。读取旧版本（0、1）时先经过 [migrate.ts](../web-project/src/shell/plugins/migrate.ts)：旧版首次打开会自动写入一套演示课程和资料，升级时只按 id 移除这些演示记录（id 清单见 legacyDemo.ts），指向它们的 courseId、锚点改为未关联；用户自己添加的内容原样保留。仍使用旧演示开学日期的学期标记为“未设置”，提示用户重新确认。旧版默认开启的 Mock 在没有 Key 时关闭。迁移后立即以版本 2 写回。
 
 设置页导出的备份文件格式为 `{ "app": "studydock", "version": 2, "exportedAt", "stores": {...}, "files"?: [...] }`，恢复时同样经过迁移和字段校验，全部通过后才一起写入。
 

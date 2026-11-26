@@ -16,7 +16,12 @@ export const aiRequest = shallowRef<AiRequest>()
 export const aiOpen = shallowRef(false)
 let nonce = 0
 
-export function openAi(task: Task = 'chat', kind = 'chat', payload: AiPayload = {}, autoSend = false) {
+export function openAi(
+  task: Task = 'chat',
+  kind = 'chat',
+  payload: AiPayload = {},
+  autoSend = false,
+) {
   aiRequest.value = { task, kind, payload, autoSend, nonce: ++nonce }
   aiOpen.value = true
 }

@@ -3,10 +3,13 @@
 import { computed } from 'vue'
 import { highlight, escapeHtml } from '../../services/highlight'
 
-const props = withDefaults(defineProps<{ code: string; language: string; wrap?: boolean; numbers?: boolean }>(), {
-  wrap: false,
-  numbers: true,
-})
+const props = withDefaults(
+  defineProps<{ code: string; language: string; wrap?: boolean; numbers?: boolean }>(),
+  {
+    wrap: false,
+    numbers: true,
+  },
+)
 const html = computed(() => highlight(props.code, props.language) ?? escapeHtml(props.code))
 const lines = computed(() => props.code.replace(/\n$/, '').split('\n').length)
 const showNumbers = computed(() => props.numbers && !props.wrap)

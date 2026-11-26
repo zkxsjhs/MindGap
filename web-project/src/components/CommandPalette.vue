@@ -39,7 +39,13 @@ const actions: Item[] = [
   { id: 'a-note', group: '操作', icon: 'plus', label: '新建笔记', run: go('/notes/new') },
   { id: 'a-course', group: '操作', icon: 'plus', label: '添加课程', run: go('/schedule?add=1') },
   { id: 'a-snippet', group: '操作', icon: 'plus', label: '新建代码片段', run: go('/snippets/new') },
-  { id: 'a-import', group: '操作', icon: 'upload', label: '导入课件', run: go('/library?import=1') },
+  {
+    id: 'a-import',
+    group: '操作',
+    icon: 'upload',
+    label: '导入课件',
+    run: go('/library?import=1'),
+  },
   {
     id: 'a-focus',
     group: '操作',
@@ -54,7 +60,13 @@ const actions: Item[] = [
     },
   },
   { id: 'a-ai', group: '操作', icon: 'ai', label: '打开 AI 助手', run: () => openAi() },
-  { id: 'a-connect', group: '操作', icon: 'key', label: '连接 AI 服务', run: go('/settings?section=ai') },
+  {
+    id: 'a-connect',
+    group: '操作',
+    icon: 'key',
+    label: '连接 AI 服务',
+    run: go('/settings?section=ai'),
+  },
   {
     id: 'a-theme',
     group: '操作',
@@ -193,7 +205,13 @@ onMounted(() => input.value?.focus())
         </section>
         <p v-if="!items.length" class="none">没有找到「{{ query }}」相关的内容</p>
       </div>
-      <footer><kbd>↑</kbd><kbd>↓</kbd> 选择 <kbd>Enter</kbd> 打开</footer>
+      <footer>
+        <kbd>↑</kbd>
+        <kbd>↓</kbd>
+        选择
+        <kbd>Enter</kbd>
+        打开
+      </footer>
     </div>
   </div>
 </template>

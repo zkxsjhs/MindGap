@@ -8,7 +8,14 @@ import type { FocusSession } from '../src/types/models'
 
 describe('作息时间', () => {
   it('按规则生成节次，三个模板都能通过校验', () => {
-    const periods = generatePeriods({ minutes: 45, gap: 10, blocks: [{ start: '08:00', count: 2 }, { start: '14:00', count: 1 }] })
+    const periods = generatePeriods({
+      minutes: 45,
+      gap: 10,
+      blocks: [
+        { start: '08:00', count: 2 },
+        { start: '14:00', count: 1 },
+      ],
+    })
     expect(periods).toEqual([
       { index: 1, start: '08:00', end: '08:45' },
       { index: 2, start: '08:55', end: '09:40' },
@@ -17,9 +24,18 @@ describe('作息时间', () => {
     for (const t of periodTemplates) expect(validatePeriods(generatePeriods(t.rule))).toBe('')
   })
   it('拒绝跨过午夜、下午早于上午和下课早于上课', () => {
-    expect(() => generatePeriods({ minutes: 45, gap: 10, blocks: [{ start: '23:30', count: 1 }] })).toThrow('24:00')
     expect(() =>
-      generatePeriods({ minutes: 45, gap: 10, blocks: [{ start: '10:00', count: 2 }, { start: '10:30', count: 1 }] }),
+      generatePeriods({ minutes: 45, gap: 10, blocks: [{ start: '23:30', count: 1 }] }),
+    ).toThrow('24:00')
+    expect(() =>
+      generatePeriods({
+        minutes: 45,
+        gap: 10,
+        blocks: [
+          { start: '10:00', count: 2 },
+          { start: '10:30', count: 1 },
+        ],
+      }),
     ).toThrow('依次推后')
     expect(validatePeriods([{ index: 1, start: '09:00', end: '08:00' }])).toContain('晚于上课时间')
   })
@@ -28,7 +44,12 @@ describe('作息时间', () => {
 describe('专注统计', () => {
   const day = Date.parse('2026-11-25T12:00:00+08:00')
   const H = 3600e3
-  const row = (endedAt: number, minutes: number, courseId?: string, status = 'completed'): FocusSession => ({
+  const row = (
+    endedAt: number,
+    minutes: number,
+    courseId?: string,
+    status = 'completed',
+  ): FocusSession => ({
     id: String(endedAt),
     title: '',
     courseId,
@@ -39,10 +60,22 @@ describe('专注统计', () => {
     status,
   })
   it('今天、近 7 天和连续天数；今天还没专注时从昨天开始数', () => {
-    const sessions = [row(day - 24 * H, 25, 'ds'), row(day - 48 * H, 50, 'ds'), row(day - 9 * 24 * H, 30, 'net')]
+    const sessions = [
+      row(day - 24 * H, 25, 'ds'),
+      row(day - 48 * H, 50, 'ds'),
+      row(day - 9 * 24 * H, 30, 'net'),
+    ]
     const s = summarize(sessions, day)
-    expect(s).toMatchObject({ todayMinutes: 0, todayCount: 0, weekMinutes: 75, streakDays: 2, totalMinutes: 105 })
-    expect(summarize([...sessions, row(day - H, 25, undefined, 'abandoned')], day).streakDays).toBe(2)
+    expect(s).toMatchObject({
+      todayMinutes: 0,
+      todayCount: 0,
+      weekMinutes: 75,
+      streakDays: 2,
+      totalMinutes: 105,
+    })
+    expect(summarize([...sessions, row(day - H, 25, undefined, 'abandoned')], day).streakDays).toBe(
+      2,
+    )
     expect(byCourse(sessions)[0]).toEqual({ courseId: 'ds', minutes: 75 })
   })
   it('时长显示', () => {

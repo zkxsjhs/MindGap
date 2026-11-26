@@ -136,16 +136,31 @@ it('升级旧版快照时只移除演示记录，用户自己的数据和关联�
     createdAt: 1,
     updatedAt: 1,
   }
-  const schedule = migrate('schedule', 1, { semester: demo.semester, courses: [...demo.courses, mine] })
+  const schedule = migrate('schedule', 1, {
+    semester: demo.semester,
+    courses: [...demo.courses, mine],
+  })
   expect(schedule.courses).toEqual([mine])
   expect(schedule.configured).toBe(false)
 
   const demoNote = demo.notes[0] as { courseId: string }
-  const myNote = { id: 'my-note', title: '自己的笔记', content: '', tags: [], courseId: demoNote.courseId, createdAt: 1, updatedAt: 1 }
+  const myNote = {
+    id: 'my-note',
+    title: '自己的笔记',
+    content: '',
+    tags: [],
+    courseId: demoNote.courseId,
+    createdAt: 1,
+    updatedAt: 1,
+  }
   const notes = migrate('notes', 1, { notes: [...demo.notes, myNote] })
-  expect(notes.notes).toEqual([{ ...myNote, courseId: undefined }].map((n) => JSON.parse(JSON.stringify(n))))
+  expect(notes.notes).toEqual(
+    [{ ...myNote, courseId: undefined }].map((n) => JSON.parse(JSON.stringify(n))),
+  )
 
-  const settings = migrate('settings', 1, { ai: { ...seed.aiSettings, useMock: true, connectMode: 'devProxy' } })
+  const settings = migrate('settings', 1, {
+    ai: { ...seed.aiSettings, useMock: true, connectMode: 'devProxy' },
+  })
   expect(settings.ai).toMatchObject({ useMock: false, connectMode: 'auto' })
   // 已经是新版本的数据不再处理
   expect(migrate('schedule', 2, { courses: demo.courses }).courses).toBe(demo.courses)
@@ -153,7 +168,10 @@ it('升级旧版快照时只移除演示记录，用户自己的数据和关联�
 
 it('通过持久化插件打开旧快照：演示课程被移除，并以新版本写回', () => {
   const demo = legacy as unknown as { semester: unknown; courses: unknown[] }
-  localStorage.setItem('studydock:schedule', JSON.stringify({ version: 1, data: { semester: demo.semester, courses: demo.courses } }))
+  localStorage.setItem(
+    'studydock:schedule',
+    JSON.stringify({ version: 1, data: { semester: demo.semester, courses: demo.courses } }),
+  )
   const pinia = freshPinia()
   try {
     const schedule = useScheduleStore(pinia)

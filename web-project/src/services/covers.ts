@@ -40,7 +40,10 @@ async function render(file: StudyFile, onPages: (count: number) => void): Promis
   }
 }
 
-export function coverUrl(file: StudyFile, onPages: (count: number) => void = () => {}): Promise<string | undefined> {
+export function coverUrl(
+  file: StudyFile,
+  onPages: (count: number) => void = () => {},
+): Promise<string | undefined> {
   const cached = urls.get(file.id)
   if (cached) return Promise.resolve(cached)
   const running = pending.get(file.id)

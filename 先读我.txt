@@ -15,7 +15,12 @@
   首次启动会把压缩依赖展开到 web-project/node_modules，请等窗口显示 http://127.0.0.1:5188/ 。
   试着把 web-project/src/views/SettingsView.vue 中 h1 的“设置”改成别的文字并保存，打开设置页就能看到。
   修改后想让第一个启动入口显示新版本，再双击 3-重新构建.cmd。构建成功后重新打开或刷新成品预览页。
+  准备提交代码前，双击 4-提交前检查.cmd：依次检查格式、ESLint、类型、单元测试、项目规范和 AI 规则副本，全部通过再提交。
   两个端口对应两个浏览器存储空间。在开发页记的笔记只会在开发页出现。
+
+小组协作和 AI 规则
+  五人分工见 docs/分工计划.md。无论用哪个 AI 工具，都遵守根目录 AGENTS.md；各工具从哪里读取规则见 CONTRIBUTING.md。
+  界面和代码细则在 docs/规范/ 下。
 
 想了解项目结构
   web-project/src              Vue 组件、路由、Pinia 状态、阅读器内核和 AI
@@ -25,6 +30,9 @@
   web-project/dist-reader      已构建的独立课件阅读器、PDF worker 和字体资源
   shared                       双端数据模型说明、测试样本、AI 提示词、两份原创课件
   harmony-project              已完成的 ArkTS 源码、Hypium 用例、rawfile 离线资源及接入说明
+  AGENTS.md                    所有 AI 工具共用的项目规则（CLAUDE.md、GEMINI.md 等是它的入口或副本）
+  docs/分工计划.md             五人子项目划分、负责目录、可优化点和时间安排
+  docs/规范                    设计规范、代码规范
   docs/CODE_GUIDE.md           代码导读与答辩练习
   docs/RUN.md                  使用标准 Node/npm 开发、测试及部署的步骤
   docs/devlog.md               各阶段实测结果和待验证事项
@@ -43,7 +51,7 @@
   鸿蒙代码未经实际编译。包中包含共享阅读器和已经完成的原生部分。要继续运行鸿蒙端，请拿到小组已建好的 Stage 工程和 FocusCard，按 harmony-project/README.md 合并、构建并在模拟器验证。SDK、个人签名和真实 API Key 由组员在自己的机器配置。
 
 Git 历史
-  StudyDock-main.bundle 含 V1（提交 a9c2117）为止的开发历史。本包的源码是在它之上的 V2 优化（空白书桌、自主连接 AI、各模块重做），还没有提交。
+  StudyDock-main.bundle 含 V1（提交 a9c2117）为止的开发历史。本包的源码是在它之上的 V2 优化（空白书桌、自主连接 AI、各模块重做、五人协作规范），还没有提交。
   只想看历史：在 StudyDock 中执行
     git clone -b main StudyDock-main.bundle ../StudyDock-git
   想把 V2 记成一次提交、接着用 Git 开发：在 StudyDock 中依次执行
@@ -51,7 +59,7 @@ Git 历史
     git fetch StudyDock-main.bundle main
     git reset FETCH_HEAD
     git add -u
-    git add shared web-project
-    git commit -m "feat: V2 空白书桌、自主连接 AI 与各模块优化"
+    git add shared web-project docs .github .trae .lingma AGENTS.md CLAUDE.md GEMINI.md .editorconfig
+    git commit -m "feat: V2 空白书桌、自主连接 AI、各模块优化与协作规范"
   reset 只移动 Git 的记录，不会改动任何文件；node_modules、dist 和便携运行时按 .gitignore 或不在仓库中，不会被提交。
   对用户数据的修改保存在本机浏览器。

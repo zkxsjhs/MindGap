@@ -48,7 +48,13 @@ export function useTextEdit(el: Ref<HTMLTextAreaElement | null | undefined>, tex
   function wrap(before: string, after = before, placeholder = '') {
     const { value, start, end } = range()
     const picked = value.slice(start, end) || placeholder
-    replace(start, end, before + picked + after, start + before.length, start + before.length + picked.length)
+    replace(
+      start,
+      end,
+      before + picked + after,
+      start + before.length,
+      start + before.length + picked.length,
+    )
   }
   // 在选中的每一行前加前缀；所有行都已有该前缀时则移除
   function prefixLines(prefix: string) {
@@ -56,7 +62,9 @@ export function useTextEdit(el: Ref<HTMLTextAreaElement | null | undefined>, tex
     const { lineStart, lineEnd } = lineBounds(value, start, end)
     const lines = value.slice(lineStart, lineEnd).split('\n')
     const all = lines.every((line) => line.startsWith(prefix))
-    const changed = lines.map((line) => (all ? line.slice(prefix.length) : prefix + line)).join('\n')
+    const changed = lines
+      .map((line) => (all ? line.slice(prefix.length) : prefix + line))
+      .join('\n')
     if (start === end && lines.length === 1) {
       const caret = Math.max(lineStart, start + (all ? -prefix.length : prefix.length))
       replace(lineStart, lineEnd, changed, caret)
@@ -68,7 +76,8 @@ export function useTextEdit(el: Ref<HTMLTextAreaElement | null | undefined>, tex
     let piece = snippet
     if (block) {
       const before = value.slice(0, start)
-      if (before && !before.endsWith('\n\n')) piece = (before.endsWith('\n') ? '\n' : '\n\n') + piece
+      if (before && !before.endsWith('\n\n'))
+        piece = (before.endsWith('\n') ? '\n' : '\n\n') + piece
       if (!value.slice(end).startsWith('\n')) piece += '\n'
     }
     replace(start, end, piece, start + piece.length)
@@ -113,7 +122,8 @@ export function useTextEdit(el: Ref<HTMLTextAreaElement | null | undefined>, tex
           replace(lineStart, start, '', lineStart)
           return true
         }
-        carry = list[1] + (list[3] ? Number(list[3]) + 1 + '. ' : list[2].replace(/\[[xX]\]/, '[ ]'))
+        carry =
+          list[1] + (list[3] ? Number(list[3]) + 1 + '. ' : list[2].replace(/\[[xX]\]/, '[ ]'))
       } else if (!indentText) return false
     }
     const piece = '\n' + carry + extra

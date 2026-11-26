@@ -1,7 +1,14 @@
 <!-- 备份导出、备份恢复和清空数据。恢复前先展示备份内容并确认。 -->
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { createBackup, inspectBackup, summarize, applyBackup, clearAllData, type Backup } from '../../services/backup'
+import {
+  createBackup,
+  inspectBackup,
+  summarize,
+  applyBackup,
+  clearAllData,
+  type Backup,
+} from '../../services/backup'
 import { storageUsage } from '../../services/fileStore'
 import { toast } from '../../services/toast'
 import { confirmDialog } from '../../services/confirm'
@@ -25,7 +32,10 @@ async function refreshUsage() {
 async function exportBackup() {
   busy.value = true
   try {
-    const blob = await createBackup({ includeFiles: includeFiles.value, includeKey: includeKey.value })
+    const blob = await createBackup({
+      includeFiles: includeFiles.value,
+      includeKey: includeKey.value,
+    })
     const stamp = new Date().toISOString().slice(0, 10)
     downloadBlob(blob, '知台备份-' + stamp + '.json')
     toast('备份已导出（' + size(blob.size) + '）', { tone: 'success' })
@@ -53,8 +63,17 @@ async function importBackup(event: Event) {
     message:
       '备份时间：' +
       new Date(backup.exportedAt).toLocaleString('zh-CN') +
-      '\n包含 ' + s.courses + ' 门课程、' + s.files + ' 份课件、' + s.notes + ' 条笔记、' +
-      s.snippets + ' 个代码片段、' + s.sessions + ' 条专注记录。\n\n当前的同类数据会被替换。',
+      '\n包含 ' +
+      s.courses +
+      ' 门课程、' +
+      s.files +
+      ' 份课件、' +
+      s.notes +
+      ' 条笔记、' +
+      s.snippets +
+      ' 个代码片段、' +
+      s.sessions +
+      ' 条专注记录。\n\n当前的同类数据会被替换。',
     confirmText: '恢复备份',
     danger: true,
   })
@@ -73,7 +92,8 @@ async function importBackup(event: Event) {
 async function clearAll() {
   const ok = await confirmDialog({
     title: '清空全部数据？',
-    message: '课程、课件、笔记、代码片段、专注记录、AI 对话和密钥都会被删除，且无法撤销。建议先导出备份。',
+    message:
+      '课程、课件、笔记、代码片段、专注记录、AI 对话和密钥都会被删除，且无法撤销。建议先导出备份。',
     confirmText: '清空全部数据',
     danger: true,
   })
@@ -86,14 +106,23 @@ onMounted(refreshUsage)
     <div class="block">
       <div>
         <h3>导出备份</h3>
-        <p class="small muted">生成一个 JSON 文件，保存全部课程、笔记、代码片段和专注记录。{{ usage }}</p>
+        <p class="small muted">
+          生成一个 JSON 文件，保存全部课程、笔记、代码片段和专注记录。{{ usage }}
+        </p>
       </div>
       <div class="stack tight">
-        <label class="check small"><input v-model="includeFiles" type="checkbox" />包含课件文件（文件会变大）</label>
-        <label class="check small"><input v-model="includeKey" type="checkbox" />包含 AI 密钥（请妥善保管备份文件）</label>
+        <label class="check small">
+          <input v-model="includeFiles" type="checkbox" />
+          包含课件文件（文件会变大）
+        </label>
+        <label class="check small">
+          <input v-model="includeKey" type="checkbox" />
+          包含 AI 密钥（请妥善保管备份文件）
+        </label>
         <div class="toolbar">
           <button class="btn primary" :disabled="busy" @click="exportBackup">
-            <StudyIcon name="download" :size="17" />导出备份
+            <StudyIcon name="download" :size="17" />
+            导出备份
           </button>
         </div>
       </div>
@@ -105,9 +134,16 @@ onMounted(refreshUsage)
       </div>
       <div class="toolbar">
         <button class="btn" :disabled="busy" @click="picker?.click()">
-          <StudyIcon name="upload" :size="17" />选择备份文件
+          <StudyIcon name="upload" :size="17" />
+          选择备份文件
         </button>
-        <input ref="picker" type="file" accept=".json,application/json" class="sr-only" @change="importBackup" />
+        <input
+          ref="picker"
+          type="file"
+          accept=".json,application/json"
+          class="sr-only"
+          @change="importBackup"
+        />
       </div>
     </div>
     <div class="block danger-zone">

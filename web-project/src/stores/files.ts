@@ -21,7 +21,8 @@ export const useFilesStore = defineStore('files', {
     async add(file: Blob, name: string, courseId?: string) {
       const ext = fileExtension(name)
       if (ext === 'ppt') throw new Error('「' + name + '」是旧版 .ppt，请先另存为 .pptx 或 PDF。')
-      if (ext !== 'pdf' && ext !== 'pptx') throw new Error('「' + name + '」不是 PDF 或 PPTX 课件。')
+      if (ext !== 'pdf' && ext !== 'pptx')
+        throw new Error('「' + name + '」不是 PDF 或 PPTX 课件。')
       if (!file.size) throw new Error('「' + name + '」是空文件，请重新选择。')
       const id = crypto.randomUUID(),
         now = Date.now()

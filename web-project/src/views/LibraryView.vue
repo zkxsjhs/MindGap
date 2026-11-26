@@ -97,14 +97,19 @@ async function upload() {
   if (ok)
     toast('已导入 ' + ok + ' 份课件', {
       tone: 'success',
-      action: ok === 1 && lastId ? { label: '打开', run: () => void router.push('/reader/' + lastId) } : undefined,
+      action:
+        ok === 1 && lastId
+          ? { label: '打开', run: () => void router.push('/reader/' + lastId) }
+          : undefined,
     })
 }
 async function samples() {
   busy.value = true
   try {
     const added = await library.addSamples()
-    toast(added ? '已导入 ' + added + ' 份示例课件' : '示例课件已经在课件库里了', { tone: 'success' })
+    toast(added ? '已导入 ' + added + ' 份示例课件' : '示例课件已经在课件库里了', {
+      tone: 'success',
+    })
     importing.value = false
   } catch (e) {
     toast(e instanceof Error ? e.message : '示例课件导入失败', { tone: 'error' })
@@ -158,7 +163,11 @@ async function remove(file: StudyFile) {
   try {
     const removed = await library.remove(file.id)
     forgetCover(file.id)
-    if (removed) toastUndo('已删除「' + file.name + '」', () => void library.restore(removed.file, removed.blob, removed.index))
+    if (removed)
+      toastUndo(
+        '已删除「' + file.name + '」',
+        () => void library.restore(removed.file, removed.blob, removed.index),
+      )
   } catch {
     toast('删除失败，请重试', { tone: 'error' })
   }
@@ -167,7 +176,9 @@ function courseOf(id?: string) {
   return schedule.courses.find((c) => c.id === id)
 }
 function size(bytes: number) {
-  return bytes < 1048576 ? Math.max(1, Math.round(bytes / 1024)) + ' KB' : (bytes / 1048576).toFixed(1) + ' MB'
+  return bytes < 1048576
+    ? Math.max(1, Math.round(bytes / 1024)) + ' KB'
+    : (bytes / 1048576).toFixed(1) + ' MB'
 }
 function applyQuery() {
   if (route.query.import) {
@@ -204,10 +215,17 @@ onBeforeUnmount(() => {
       <div>
         <h1>课件库</h1>
         <p class="sub">
-          {{ library.files.length ? '共 ' + library.files.length + ' 份课件' : '把老师发的 PDF 或 PPTX 课件放进来' }}，也可以直接拖进这个页面
+          {{
+            library.files.length
+              ? '共 ' + library.files.length + ' 份课件'
+              : '把老师发的 PDF 或 PPTX 课件放进来'
+          }}，也可以直接拖进这个页面
         </p>
       </div>
-      <button class="btn primary" @click="openImport"><StudyIcon name="upload" :size="16" />导入课件</button>
+      <button class="btn primary" @click="openImport">
+        <StudyIcon name="upload" :size="16" />
+        导入课件
+      </button>
     </header>
 
     <template v-if="library.files.length">
@@ -232,29 +250,54 @@ onBeforeUnmount(() => {
       </div>
       <div v-if="schedule.courses.length" class="course-chips">
         <button class="chip" :aria-pressed="course === ''" @click="course = ''">全部课程</button>
-        <button v-for="c in schedule.courses" :key="c.id" class="chip" :aria-pressed="course === c.id" @click="course = c.id">
-          <span class="dot" :style="{ background: c.color }" />{{ c.name }}
+        <button
+          v-for="c in schedule.courses"
+          :key="c.id"
+          class="chip"
+          :aria-pressed="course === c.id"
+          @click="course = c.id"
+        >
+          <span class="dot" :style="{ background: c.color }" />
+          {{ c.name }}
         </button>
-        <button class="chip" :aria-pressed="course === 'none'" @click="course = 'none'">未关联课程</button>
+        <button class="chip" :aria-pressed="course === 'none'" @click="course = 'none'">
+          未关联课程
+        </button>
       </div>
 
       <div v-if="rows.total" class="cards">
         <article v-for="f in rows.list" :key="f.id" class="file">
-          <RouterLink :to="'/reader/' + f.id + '?page=' + f.lastPage" class="open" :aria-label="'阅读 ' + f.name">
+          <RouterLink
+            :to="'/reader/' + f.id + '?page=' + f.lastPage"
+            class="open"
+            :aria-label="'阅读 ' + f.name"
+          >
             <FileCover :file="f" />
           </RouterLink>
           <div class="info">
-            <RouterLink :to="'/reader/' + f.id + '?page=' + f.lastPage" class="name">{{ f.name }}</RouterLink>
+            <RouterLink :to="'/reader/' + f.id + '?page=' + f.lastPage" class="name">
+              {{ f.name }}
+            </RouterLink>
             <span class="meta">
               <template v-if="courseOf(f.courseId)">
-                <span class="dot" :style="{ background: courseOf(f.courseId)?.color }" />{{ courseOf(f.courseId)?.name }}
+                <span class="dot" :style="{ background: courseOf(f.courseId)?.color }" />
+                {{ courseOf(f.courseId)?.name }}
               </template>
               <template v-else>未关联课程</template>
               <span class="muted">{{ size(f.size) }}</span>
             </span>
             <span class="read">
-              <span class="progress"><i :style="{ width: f.lastOpenedAt && f.pageCount ? (f.lastPage / f.pageCount) * 100 + '%' : '0' }" /></span>
-              <span class="num small">{{ f.lastOpenedAt ? f.lastPage + ' / ' + (f.pageCount || '?') : '未读' }}</span>
+              <span class="progress">
+                <i
+                  :style="{
+                    width:
+                      f.lastOpenedAt && f.pageCount ? (f.lastPage / f.pageCount) * 100 + '%' : '0',
+                  }"
+                />
+              </span>
+              <span class="num small">
+                {{ f.lastOpenedAt ? f.lastPage + ' / ' + (f.pageCount || '?') : '未读' }}
+              </span>
             </span>
           </div>
           <button class="btn ghost icon sm more" :aria-label="'编辑 ' + f.name" @click="edit(f)">
@@ -265,16 +308,28 @@ onBeforeUnmount(() => {
       <div v-else class="empty">
         <h3>没有符合条件的课件</h3>
         <div class="toolbar">
-          <button class="btn" @click="(keyword = ''), (kind = ''), (course = '')">清除筛选</button>
+          <button class="btn" @click="((keyword = ''), (kind = ''), (course = ''))">
+            清除筛选
+          </button>
         </div>
       </div>
-      <ListPager :page="rows.page" :page-count="rows.pageCount" :total="rows.total" unit="份" @change="page = $event" />
+      <ListPager
+        :page="rows.page"
+        :page-count="rows.pageCount"
+        :total="rows.total"
+        unit="份"
+        @change="page = $event"
+      />
     </template>
 
     <div v-else class="empty big-drop" :class="{ over: dragging }">
       <span class="empty-icon"><StudyIcon name="library" :size="26" /></span>
       <h2>课件库还是空的</h2>
-      <p>把 PDF 或 PPTX 拖到这里，或者点击按钮选择文件。导入的课件只保存在这台电脑上，阅读时可以在页旁记笔记、让 AI 讲解。</p>
+      <p>
+        把 PDF 或 PPTX
+        拖到这里，或者点击按钮选择文件。导入的课件只保存在这台电脑上，阅读时可以在页旁记笔记、让 AI
+        讲解。
+      </p>
       <div class="toolbar">
         <button class="btn primary" @click="openImport">选择课件</button>
         <button class="btn" :disabled="busy" @click="samples">先看看示例课件</button>
@@ -282,23 +337,44 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-if="dragging" class="drop-overlay" aria-hidden="true">
-      <div><StudyIcon name="upload" :size="32" /><b>松开即可导入课件</b><span>支持 PDF 和 PPTX</span></div>
+      <div>
+        <StudyIcon name="upload" :size="32" />
+        <b>松开即可导入课件</b>
+        <span>支持 PDF 和 PPTX</span>
+      </div>
     </div>
 
-    <BaseModal v-if="importing" title="导入课件" description="支持 PDF 和 PPTX。旧版 .ppt 请先另存为 .pptx 或 PDF。" @close="!busy && (importing = false)">
+    <BaseModal
+      v-if="importing"
+      title="导入课件"
+      description="支持 PDF 和 PPTX。旧版 .ppt 请先另存为 .pptx 或 PDF。"
+      @close="!busy && (importing = false)"
+    >
       <div class="stack">
         <button class="drop" type="button" :disabled="busy" @click="picker?.click()">
           <StudyIcon name="upload" :size="24" />
           <b>点击选择文件</b>
           <span>或把文件拖到这里，可以一次选多个</span>
         </button>
-        <input ref="picker" type="file" accept=".pdf,.pptx" multiple class="sr-only" @change="choose" />
+        <input
+          ref="picker"
+          type="file"
+          accept=".pdf,.pptx"
+          multiple
+          class="sr-only"
+          @change="choose"
+        />
         <ul v-if="pending.length" class="pending">
           <li v-for="(f, i) in pending" :key="f.name + i">
             <span class="badge">{{ fileExtension(f.name).toUpperCase() }}</span>
             <span class="ellipsis">{{ f.name }}</span>
             <span class="muted small">{{ size(f.size) }}</span>
-            <button class="btn ghost icon sm" :disabled="busy" :aria-label="'移除 ' + f.name" @click="pending.splice(i, 1)">
+            <button
+              class="btn ghost icon sm"
+              :disabled="busy"
+              :aria-label="'移除 ' + f.name"
+              @click="pending.splice(i, 1)"
+            >
               <StudyIcon name="close" :size="14" />
             </button>
           </li>
@@ -310,14 +386,24 @@ onBeforeUnmount(() => {
             <option v-for="c in schedule.courses" :key="c.id" :value="c.id">{{ c.name }}</option>
           </select>
         </label>
-        <div v-if="busy && pending.length" class="progress"><i :style="{ width: (done / pending.length) * 100 + '%' }" /></div>
+        <div v-if="busy && pending.length" class="progress">
+          <i :style="{ width: (done / pending.length) * 100 + '%' }" />
+        </div>
         <p v-for="e in errors" :key="e" role="alert">{{ e }}</p>
       </div>
       <template #footer>
-        <button class="link-btn small sample" :disabled="busy" @click="samples">导入示例课件</button>
+        <button class="link-btn small sample" :disabled="busy" @click="samples">
+          导入示例课件
+        </button>
         <button class="btn" :disabled="busy" @click="importing = false">取消</button>
         <button class="btn primary" :disabled="busy || !pending.length" @click="upload">
-          {{ busy ? '正在导入 ' + done + ' / ' + pending.length : pending.length ? '导入 ' + pending.length + ' 份课件' : '导入' }}
+          {{
+            busy
+              ? '正在导入 ' + done + ' / ' + pending.length
+              : pending.length
+                ? '导入 ' + pending.length + ' 份课件'
+                : '导入'
+          }}
         </button>
       </template>
     </BaseModal>
@@ -338,7 +424,8 @@ onBeforeUnmount(() => {
         <div class="toolbar">
           <button class="btn primary" :disabled="!editName.trim()">保存</button>
           <button type="button" class="btn ghost danger" @click="remove(editing)">
-            <StudyIcon name="trash" :size="15" />删除课件
+            <StudyIcon name="trash" :size="15" />
+            删除课件
           </button>
         </div>
       </form>

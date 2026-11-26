@@ -18,7 +18,8 @@ let chart: EChartsType | undefined
 let observer: ResizeObserver | undefined
 const days = computed(() => lastDays(props.sessions, range.value))
 const total = computed(() => days.value.reduce((sum, d) => sum + d.minutes, 0))
-const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+const css = (name: string) =>
+  getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 
 function draw() {
   if (!chart) return
@@ -55,7 +56,10 @@ function draw() {
           barMaxWidth: range.value === 7 ? 26 : 12,
           data: days.value.map((d, i) => ({
             value: d.minutes,
-            itemStyle: { color: i === today ? css('--marker') : css('--pine'), borderRadius: [4, 4, 0, 0] },
+            itemStyle: {
+              color: i === today ? css('--marker') : css('--pine'),
+              borderRadius: [4, 4, 0, 0],
+            },
           })),
         },
       ],
@@ -90,7 +94,12 @@ onUnmounted(() => {
       ref="element"
       class="chart"
       role="img"
-      :aria-label="'最近 ' + range + ' 天专注时长：' + days.map((d) => d.day.slice(5) + ' ' + d.minutes + ' 分钟').join('，')"
+      :aria-label="
+        '最近 ' +
+        range +
+        ' 天专注时长：' +
+        days.map((d) => d.day.slice(5) + ' ' + d.minutes + ' 分钟').join('，')
+      "
     ></div>
   </section>
 </template>

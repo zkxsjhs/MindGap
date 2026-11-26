@@ -64,23 +64,42 @@ async function save() {
         <div class="nums">
           <label class="field">
             <span>专注</span>
-            <span class="unit"><input v-model.number="draft.focusMinutes" type="number" min="1" max="180" />分钟</span>
+            <span class="unit">
+              <input v-model.number="draft.focusMinutes" type="number" min="1" max="180" />
+              分钟
+            </span>
           </label>
           <label class="field">
             <span>短休息</span>
-            <span class="unit"><input v-model.number="draft.shortBreakMinutes" type="number" min="1" max="180" />分钟</span>
+            <span class="unit">
+              <input v-model.number="draft.shortBreakMinutes" type="number" min="1" max="180" />
+              分钟
+            </span>
           </label>
           <label class="field">
             <span>长休息</span>
-            <span class="unit"><input v-model.number="draft.longBreakMinutes" type="number" min="1" max="180" />分钟</span>
+            <span class="unit">
+              <input v-model.number="draft.longBreakMinutes" type="number" min="1" max="180" />
+              分钟
+            </span>
           </label>
           <label class="field">
             <span>长休息间隔</span>
-            <span class="unit">每<input v-model.number="draft.longBreakEvery" type="number" min="1" max="12" />个</span>
+            <span class="unit">
+              每
+              <input v-model.number="draft.longBreakEvery" type="number" min="1" max="12" />
+              个
+            </span>
           </label>
         </div>
-        <label class="check"><input v-model="draft.autoStartNext" type="checkbox" />一段结束后自动开始下一段</label>
-        <label class="check"><input v-model="draft.soundOn" type="checkbox" />结束时播放提示音</label>
+        <label class="check">
+          <input v-model="draft.autoStartNext" type="checkbox" />
+          一段结束后自动开始下一段
+        </label>
+        <label class="check">
+          <input v-model="draft.soundOn" type="checkbox" />
+          结束时播放提示音
+        </label>
         <p v-if="touched && error" role="alert">{{ error }}</p>
         <div class="toolbar">
           <button class="btn primary sm" :disabled="!!error || !dirty">保存设置</button>

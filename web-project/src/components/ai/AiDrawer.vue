@@ -66,7 +66,8 @@ function applyRequest() {
   payload.value = request.payload
   task.value = request.task
   const items = buildContext(request.kind, request.payload)
-  if (request.kind === 'schedule') items.push({ label: '原始课表', text: request.payload.text ?? '' })
+  if (request.kind === 'schedule')
+    items.push({ label: '原始课表', text: request.payload.text ?? '' })
   contexts.value = items
   selected.value = items.map(() => true)
   showSource.value = false
@@ -161,7 +162,8 @@ async function submit(override?: string) {
     if (settings.ai.verifiedAt === 0 && !settings.ai.useMock) settings.ai.verifiedAt = Date.now()
   } catch (cause) {
     const stopped = signal.aborted
-    if (stopped && partial.value) store.append(chatId.value, 'assistant', partial.value + '\n\n（已停止生成）')
+    if (stopped && partial.value)
+      store.append(chatId.value, 'assistant', partial.value + '\n\n（已停止生成）')
     error.value = stopped
       ? partial.value
         ? ''
@@ -182,7 +184,9 @@ function runQuick(t: Task) {
   void submit(taskNames[t])
 }
 function retry() {
-  const lastUser = [...(conversation.value?.messages ?? [])].reverse().find((m) => m.role === 'user')
+  const lastUser = [...(conversation.value?.messages ?? [])]
+    .reverse()
+    .find((m) => m.role === 'user')
   if (!lastUser) return
   // 去掉上一次的提问，重新发送
   if (conversation.value?.messages.at(-1)?.role === 'user') store.removeLast(chatId.value)
@@ -216,7 +220,14 @@ function openChat(id: string) {
   scrollDown()
 }
 async function removeChat(id: string, title: string) {
-  if (!(await confirmDialog({ title: '删除这段对话？', message: '「' + title + '」的全部消息会被删除。', confirmText: '删除', danger: true })))
+  if (
+    !(await confirmDialog({
+      title: '删除这段对话？',
+      message: '「' + title + '」的全部消息会被删除。',
+      confirmText: '删除',
+      danger: true,
+    }))
+  )
     return
   store.remove(id)
   if (chatId.value === id) chatId.value = ''
@@ -245,7 +256,12 @@ function onKey(event: KeyboardEvent) {
   if (event.key === 'Escape' && aiOpen.value && !document.querySelector('dialog[open]')) closeAi()
 }
 function time(ms: number) {
-  return new Date(ms).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return new Date(ms).toLocaleString('zh-CN', {
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => {
@@ -267,7 +283,8 @@ onBeforeUnmount(() => {
             title="AI 连接设置"
             @click="closeAi"
           >
-            <i />{{ statusText }}
+            <i />
+            {{ statusText }}
           </RouterLink>
         </div>
         <div class="toolbar">
@@ -292,12 +309,21 @@ onBeforeUnmount(() => {
 
       <section v-if="view === 'history'" class="history">
         <p v-if="!store.conversations.length" class="muted small pad">还没有对话记录。</p>
-        <div v-for="c in store.conversations" :key="c.id" class="history-row" :class="{ current: c.id === chatId }">
+        <div
+          v-for="c in store.conversations"
+          :key="c.id"
+          class="history-row"
+          :class="{ current: c.id === chatId }"
+        >
           <button class="open" @click="openChat(c.id)">
             <b class="ellipsis">{{ c.title }}</b>
             <small>{{ time(c.updatedAt) }} · {{ c.messages.length }} 条</small>
           </button>
-          <button class="btn ghost icon sm" :aria-label="'删除对话 ' + c.title" @click="removeChat(c.id, c.title)">
+          <button
+            class="btn ghost icon sm"
+            :aria-label="'删除对话 ' + c.title"
+            @click="removeChat(c.id, c.title)"
+          >
             <StudyIcon name="trash" :size="16" />
           </button>
         </div>
@@ -308,7 +334,10 @@ onBeforeUnmount(() => {
           <div v-if="status === 'off'" class="connect">
             <span class="empty-icon"><StudyIcon name="key" :size="24" /></span>
             <h3>连接你自己的 AI</h3>
-            <p>选择 DeepSeek、通义千问、Kimi 等任意服务，填入在服务商控制台申请的 API Key。密钥只保存在这台电脑的浏览器里。</p>
+            <p>
+              选择 DeepSeek、通义千问、Kimi 等任意服务，填入在服务商控制台申请的 API
+              Key。密钥只保存在这台电脑的浏览器里。
+            </p>
             <button class="btn primary" @click="goConnect">去连接</button>
             <button class="link-btn" @click="useMock">先用体验模式看看效果</button>
           </div>
@@ -317,8 +346,15 @@ onBeforeUnmount(() => {
             <p v-if="contextTitle" class="muted small">我能看到：{{ contextTitle }}</p>
             <h3>{{ contextTitle ? '想对这部分内容做什么？' : '有什么学习上的问题？' }}</h3>
             <div v-if="quick.length" class="quick-grid">
-              <button v-for="t in quick" :key="t" class="quick" :disabled="busy" @click="runQuick(t)">
-                <StudyIcon name="bolt" :size="16" />{{ taskNames[t] }}
+              <button
+                v-for="t in quick"
+                :key="t"
+                class="quick"
+                :disabled="busy"
+                @click="runQuick(t)"
+              >
+                <StudyIcon name="bolt" :size="16" />
+                {{ taskNames[t] }}
               </button>
             </div>
             <p v-else class="muted small">
@@ -338,14 +374,16 @@ onBeforeUnmount(() => {
                 <div class="answer md" v-html="render(m.content)" />
                 <div class="msg-actions">
                   <button class="btn ghost sm" @click="copy(m.content)">
-                    <StudyIcon name="copy" :size="14" />复制
+                    <StudyIcon name="copy" :size="14" />
+                    复制
                   </button>
                   <button
                     v-if="i === conversation.messages.length - 1 && !busy"
                     class="btn ghost sm"
                     @click="regenerate"
                   >
-                    <StudyIcon name="refresh" :size="14" />重新生成
+                    <StudyIcon name="refresh" :size="14" />
+                    重新生成
                   </button>
                 </div>
               </template>
@@ -353,15 +391,27 @@ onBeforeUnmount(() => {
           </div>
           <article v-if="busy" class="msg assistant">
             <div v-if="partial" class="answer md streaming" v-html="render(partial)" />
-            <div v-else class="thinking"><i /><i /><i /><span>{{ progress || '正在思考' }}</span></div>
+            <div v-else class="thinking">
+              <i />
+              <i />
+              <i />
+              <span>{{ progress || '正在思考' }}</span>
+            </div>
           </article>
           <div v-if="error" class="error-box" role="alert">
             <StudyIcon name="alert" :size="17" />
             <span>{{ error }}</span>
-            <button v-if="status !== 'off' && error !== '已停止。'" class="btn sm" @click="retry">重试</button>
+            <button v-if="status !== 'off' && error !== '已停止。'" class="btn sm" @click="retry">
+              重试
+            </button>
             <button v-else-if="status === 'off'" class="btn sm" @click="goConnect">去连接</button>
           </div>
-          <ConfirmPreview v-if="draft" :draft="draft" :payload="payload" @done="draft = undefined" />
+          <ConfirmPreview
+            v-if="draft"
+            :draft="draft"
+            :payload="payload"
+            @done="draft = undefined"
+          />
         </div>
 
         <footer class="composer-area">
@@ -373,7 +423,12 @@ onBeforeUnmount(() => {
               </button>
             </div>
             <div class="toolbar">
-              <label v-for="(c, i) in contexts" :key="i" class="chip ctx" :class="{ active: selected[i] }">
+              <label
+                v-for="(c, i) in contexts"
+                :key="i"
+                class="chip ctx"
+                :class="{ active: selected[i] }"
+              >
                 <input v-model="selected[i]" type="checkbox" class="sr-only" :disabled="busy" />
                 <StudyIcon :name="selected[i] ? 'check' : 'plus'" :size="13" />
                 {{ c.label }} · {{ c.text.length }} 字
@@ -385,10 +440,19 @@ onBeforeUnmount(() => {
               </label>
             </div>
             <div v-if="showSource" class="source">
-              <p v-for="(c, i) in contexts" :key="i"><b>{{ c.label }}</b>{{ '\n' + c.text }}</p>
+              <p v-for="(c, i) in contexts" :key="i">
+                <b>{{ c.label }}</b>
+                {{ '\n' + c.text }}
+              </p>
             </div>
             <div v-if="quick.length && conversation?.messages.length" class="toolbar quick-row">
-              <button v-for="t in quick" :key="t" class="chip" :disabled="busy" @click="runQuick(t)">
+              <button
+                v-for="t in quick"
+                :key="t"
+                class="chip"
+                :disabled="busy"
+                @click="runQuick(t)"
+              >
                 {{ taskNames[t] }}
               </button>
             </div>
@@ -401,7 +465,9 @@ onBeforeUnmount(() => {
               v-model="question"
               rows="1"
               :disabled="status === 'off'"
-              :placeholder="status === 'off' ? '连接 AI 后即可提问' : '输入问题，Enter 发送，Shift + Enter 换行'"
+              :placeholder="
+                status === 'off' ? '连接 AI 后即可提问' : '输入问题，Enter 发送，Shift + Enter 换行'
+              "
               @keydown="keydown"
               @input="autosize"
             />

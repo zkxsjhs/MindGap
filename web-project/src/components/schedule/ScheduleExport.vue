@@ -60,7 +60,9 @@ function exportText(format: 'csv' | 'ics') {
     }),
     format,
   )
-  toast(format === 'ics' ? '日历文件已导出，用手机或电脑打开即可导入' : '表格已导出', { tone: 'success' })
+  toast(format === 'ics' ? '日历文件已导出，用手机或电脑打开即可导入' : '表格已导出', {
+    tone: 'success',
+  })
 }
 async function image(isWallpaper: boolean) {
   if (busy.value) return
@@ -104,11 +106,21 @@ async function image(isWallpaper: boolean) {
         <label class="check small">
           <input v-model="withAlarm" type="checkbox" />
           上课前
-          <input v-model.number="alarm" class="alarm" type="number" min="0" max="1440" :disabled="!withAlarm" aria-label="提前提醒的分钟数" />
+          <input
+            v-model.number="alarm"
+            class="alarm"
+            type="number"
+            min="0"
+            max="1440"
+            :disabled="!withAlarm"
+            aria-label="提前提醒的分钟数"
+          />
           分钟提醒
         </label>
       </div>
-      <button class="btn primary" :disabled="!store.courses.length" @click="exportText('ics')">导出</button>
+      <button class="btn primary" :disabled="!store.courses.length" @click="exportText('ics')">
+        导出
+      </button>
     </div>
     <div class="option">
       <span class="icon"><StudyIcon name="rows" :size="20" /></span>
@@ -125,8 +137,12 @@ async function image(isWallpaper: boolean) {
         <p>横版适合电脑和分享，竖版尺寸 1080×2400，可以设为手机壁纸。</p>
       </div>
       <div class="toolbar">
-        <button class="btn" :disabled="busy || !store.courses.length" @click="image(false)">横版</button>
-        <button class="btn" :disabled="busy || !store.courses.length" @click="image(true)">手机壁纸</button>
+        <button class="btn" :disabled="busy || !store.courses.length" @click="image(false)">
+          横版
+        </button>
+        <button class="btn" :disabled="busy || !store.courses.length" @click="image(true)">
+          手机壁纸
+        </button>
       </div>
     </div>
     <p v-if="busy" role="status" class="small muted">正在排版课表…</p>
@@ -160,6 +176,7 @@ async function image(isWallpaper: boolean) {
   </section>
 </template>
 <style scoped>
+/* conventions-allow: color —— 导出的图片固定使用浅色纸面配色，不随界面主题变化 */
 .exports {
   display: grid;
   gap: 0.6rem;

@@ -3,7 +3,13 @@
 import { computed, ref } from 'vue'
 import { useScheduleStore } from '../../stores/schedule'
 import { addDays, dateKey, weekday } from '../../core/scheduleDates'
-import { generatePeriods, periodTemplates, toMinutes, toTime, validatePeriods } from '../../core/periods'
+import {
+  generatePeriods,
+  periodTemplates,
+  toMinutes,
+  toTime,
+  validatePeriods,
+} from '../../core/periods'
 import type { PeriodTime, SemesterConfig } from '../../types/models'
 import StudyIcon from '../base/StudyIcon.vue'
 
@@ -34,11 +40,15 @@ const monday = computed(() => {
     return ''
   }
 })
-const endDate = computed(() => (monday.value && totalWeeks.value > 0 ? addDays(monday.value, totalWeeks.value * 7 - 1) : ''))
+const endDate = computed(() =>
+  monday.value && totalWeeks.value > 0 ? addDays(monday.value, totalWeeks.value * 7 - 1) : '',
+)
 const usedPeriods = computed(() =>
   Math.max(0, ...store.courses.flatMap((c) => c.sessions.map((s) => s.endPeriod))),
 )
-const usedWeeks = computed(() => Math.max(0, ...store.courses.flatMap((c) => c.sessions.flatMap((s) => s.weeks))))
+const usedWeeks = computed(() =>
+  Math.max(0, ...store.courses.flatMap((c) => c.sessions.flatMap((s) => s.weeks))),
+)
 
 const error = computed(() => {
   if (!monday.value) return '请选择开学第一周中的任意一天'
@@ -62,7 +72,11 @@ function addPeriod() {
   const last = periods.value.at(-1)
   const length = last ? toMinutes(last.end) - toMinutes(last.start) : 45
   const start = last ? toMinutes(last.end) + 10 : 8 * 60
-  periods.value.push({ index: periods.value.length + 1, start: toTime(start), end: toTime(start + length) })
+  periods.value.push({
+    index: periods.value.length + 1,
+    start: toTime(start),
+    end: toTime(start + length),
+  })
 }
 function removePeriod(i: number) {
   periods.value.splice(i, 1)
@@ -90,7 +104,14 @@ function save() {
         <span>学期共几周</span>
         <div class="row">
           <input v-model.number="totalWeeks" type="number" min="1" max="30" class="weeks-input" />
-          <button v-for="n in [16, 18, 20]" :key="n" type="button" class="chip" :aria-pressed="totalWeeks === n" @click="totalWeeks = n">
+          <button
+            v-for="n in [16, 18, 20]"
+            :key="n"
+            type="button"
+            class="chip"
+            :aria-pressed="totalWeeks === n"
+            @click="totalWeeks = n"
+          >
             {{ n }} 周
           </button>
         </div>
@@ -102,7 +123,9 @@ function save() {
       <div class="periods-head">
         <div>
           <span class="field-label">作息时间</span>
-          <p class="hint">每天 {{ periods.length }} 节课。可以套用常见作息，再按学校的实际时间微调。</p>
+          <p class="hint">
+            每天 {{ periods.length }} 节课。可以套用常见作息，再按学校的实际时间微调。
+          </p>
         </div>
         <div class="row">
           <label class="sr-only" for="period-template">常见作息</label>
@@ -110,7 +133,9 @@ function save() {
             <option value="">套用常见作息…</option>
             <option v-for="t in periodTemplates" :key="t.id" :value="t.id">{{ t.name }}</option>
           </select>
-          <button type="button" class="btn" :disabled="!template" @click="applyTemplate">套用</button>
+          <button type="button" class="btn" :disabled="!template" @click="applyTemplate">
+            套用
+          </button>
         </div>
       </div>
       <ol class="period-list">
@@ -137,7 +162,8 @@ function save() {
         </li>
       </ol>
       <button type="button" class="btn sm" :disabled="periods.length >= 20" @click="addPeriod">
-        <StudyIcon name="plus" :size="15" />增加一节
+        <StudyIcon name="plus" :size="15" />
+        增加一节
       </button>
     </div>
 

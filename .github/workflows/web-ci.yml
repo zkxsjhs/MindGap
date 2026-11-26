@@ -18,16 +18,37 @@ jobs:
           cache: npm
           cache-dependency-path: web-project/package-lock.json
       - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-      - run: node scripts/harmony-core-check.mjs
+      # 格式、ESLint、类型、单元测试、项目规范（AGENTS.md）、AI 规则副本，与本地 npm run check 相同
+      - name: 规范与测试
+        run: npm run check
+      - name: 双端共享逻辑对照
+        run: node scripts/harmony-core-check.mjs
       - run: npm run build
       - run: npm run build:reader
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         with:
           path: web-project/dist
+  # 浏览器流程测试：从空白书桌走完核心流程，并检查三种屏宽。首次在 GitHub 上跑通后，组长可在分支保护里设为必须通过。
+  e2e:
+    runs-on: ubuntu-latest
+    needs: web
+    defaults:
+      run:
+        working-directory: web-project
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: web-project/.nvmrc
+          cache: npm
+          cache-dependency-path: web-project/package-lock.json
+      - run: npm ci
+      - name: 书桌流程（课表、笔记、代码、AI 体验模式、计时）
+        run: node tests/desk.browser.mjs
+      - run: npm run build
+      - name: 课件流程（导入、阅读、离线）
+        run: node tests/workspace.browser.mjs
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     needs: web

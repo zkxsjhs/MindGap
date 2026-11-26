@@ -19,7 +19,9 @@ onMounted(async () => {
 <template>
   <div class="cover" :class="file.type">
     <img v-if="url" :src="url" alt="" loading="lazy" />
-    <span v-else class="placeholder" :class="{ pulse: !failed }">{{ file.type === 'pdf' ? 'PDF' : 'PPTX' }}</span>
+    <span v-else class="placeholder" :class="{ pulse: !failed }">
+      {{ file.type === 'pdf' ? 'PDF' : 'PPTX' }}
+    </span>
     <span class="type">{{ file.type === 'pdf' ? 'PDF' : 'PPT' }}</span>
   </div>
 </template>
@@ -39,7 +41,7 @@ img {
   width: 86%;
   height: 86%;
   object-fit: contain;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.14));
+  filter: drop-shadow(var(--shadow-drop));
 }
 .placeholder {
   font: 700 1.1rem var(--font-num);
@@ -65,7 +67,7 @@ img {
   color: var(--on-pine);
 }
 .pptx .type {
-  background: #b5532f;
-  color: #fff;
+  background: var(--file-pptx);
+  color: var(--on-file-pptx);
 }
 </style>

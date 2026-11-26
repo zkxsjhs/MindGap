@@ -77,7 +77,12 @@ const tempLabel = computed(() =>
 
 function pick(id: string) {
   if (id === draft.preset) return
-  drafts.set(draft.preset, { preset: draft.preset, baseUrl: draft.baseUrl, model: draft.model, apiKey: draft.apiKey })
+  drafts.set(draft.preset, {
+    preset: draft.preset,
+    baseUrl: draft.baseUrl,
+    model: draft.model,
+    apiKey: draft.apiKey,
+  })
   const target = findProvider(id)
   const saved = drafts.get(id)
   draft.preset = id
@@ -114,7 +119,8 @@ async function fetchModels() {
     models.value = await listModels(candidate.value, controller.signal)
     if (!models.value.length) modelsError.value = '服务没有返回模型列表，请手动填写。'
   } catch (error) {
-    modelsError.value = (error instanceof Error ? error.message : '获取失败') + '。可以直接手动填写模型名称。'
+    modelsError.value =
+      (error instanceof Error ? error.message : '获取失败') + '。可以直接手动填写模型名称。'
   } finally {
     loadingModels.value = false
   }
@@ -139,7 +145,12 @@ function save() {
   touched.value = true
   if (invalid.value) return
   const next = candidate.value
-  const profile: AiProfile = { preset: next.preset, baseUrl: next.baseUrl, model: next.model, apiKey: next.apiKey }
+  const profile: AiProfile = {
+    preset: next.preset,
+    baseUrl: next.baseUrl,
+    model: next.model,
+    apiKey: next.apiKey,
+  }
   const profiles = ai.value.profiles.filter((p) => p.preset !== next.preset)
   const sameAsVerified =
     ai.value.verifiedAt > 0 &&
@@ -183,7 +194,9 @@ async function clearKey() {
 function toggleMock(on: boolean) {
   store.ai.useMock = on
   if (!on) store.simulateError = false
-  toast(on ? '已开启体验模式，AI 回复为固定示例' : '已关闭体验模式', { tone: on ? 'info' : 'success' })
+  toast(on ? '已开启体验模式，AI 回复为固定示例' : '已关闭体验模式', {
+    tone: on ? 'info' : 'success',
+  })
 }
 onMounted(async () => {
   proxy.value = await localProxyAvailable()
@@ -193,14 +206,21 @@ onBeforeUnmount(() => controller?.abort())
 <template>
   <div class="connect stack">
     <div class="state" :class="status">
-      <StudyIcon :name="status === 'off' ? 'key' : status === 'mock' ? 'info' : 'check'" :size="20" />
+      <StudyIcon
+        :name="status === 'off' ? 'key' : status === 'mock' ? 'info' : 'check'"
+        :size="20"
+      />
       <div>
         <b v-if="status === 'off'">还没有连接 AI</b>
         <b v-else-if="status === 'mock'">正在使用体验模式</b>
         <b v-else>{{ aiLabel(ai) }}</b>
         <p class="small">
-          <template v-if="status === 'off'">选择一个服务商，填入你自己的 API Key，AI 讲解、总结、出题等功能就可以使用了。</template>
-          <template v-else-if="status === 'mock'">回复是本机的固定示例，不联网。连接真实服务后关闭体验模式即可。</template>
+          <template v-if="status === 'off'">
+            选择一个服务商，填入你自己的 API Key，AI 讲解、总结、出题等功能就可以使用了。
+          </template>
+          <template v-else-if="status === 'mock'">
+            回复是本机的固定示例，不联网。连接真实服务后关闭体验模式即可。
+          </template>
           <template v-else-if="status === 'verified'">连接正常，最近一次测试通过。</template>
           <template v-else>已填写，但还没有测试过。</template>
         </p>
@@ -218,7 +238,9 @@ onBeforeUnmount(() => controller?.abort())
         @click="pick(item.id)"
       >
         <b>{{ item.name }}</b>
-        <small v-if="ai.profiles.some((p) => p.preset === item.id && (p.apiKey || item.local))">已保存</small>
+        <small v-if="ai.profiles.some((p) => p.preset === item.id && (p.apiKey || item.local))">
+          已保存
+        </small>
       </button>
     </fieldset>
 
@@ -235,12 +257,19 @@ onBeforeUnmount(() => controller?.abort())
             :placeholder="needsKey ? '粘贴从服务商控制台复制的密钥，通常以 sk- 开头' : '不需要'"
             :aria-invalid="touched && needsKey && !draft.apiKey"
           />
-          <button type="button" class="btn icon" :aria-label="showKey ? '隐藏密钥' : '显示密钥'" @click="showKey = !showKey">
+          <button
+            type="button"
+            class="btn icon"
+            :aria-label="showKey ? '隐藏密钥' : '显示密钥'"
+            @click="showKey = !showKey"
+          >
             <StudyIcon :name="showKey ? 'eye-off' : 'eye'" :size="18" />
           </button>
           <button type="button" class="btn" @click="paste">粘贴</button>
         </div>
-        <span class="hint">在哪里获取：{{ provider.keyHint }}。密钥只保存在这台电脑的浏览器中。</span>
+        <span class="hint">
+          在哪里获取：{{ provider.keyHint }}。密钥只保存在这台电脑的浏览器中。
+        </span>
       </label>
 
       <label class="field">
@@ -253,7 +282,12 @@ onBeforeUnmount(() => controller?.abort())
             placeholder="例如 deepseek-chat"
             :aria-invalid="touched && !draft.model"
           />
-          <button type="button" class="btn" :disabled="loadingModels || !!urlError" @click="fetchModels">
+          <button
+            type="button"
+            class="btn"
+            :disabled="loadingModels || !!urlError"
+            @click="fetchModels"
+          >
             {{ loadingModels ? '获取中…' : '获取模型列表' }}
           </button>
         </div>
@@ -289,16 +323,40 @@ onBeforeUnmount(() => controller?.abort())
         <span v-else class="hint">选择服务商后自动填好；接口路径 /chat/completions 不用写。</span>
       </label>
 
-      <button type="button" class="link-btn adv" :aria-expanded="advanced" @click="advanced = !advanced">
-        <StudyIcon :name="advanced ? 'chevron-up' : 'chevron-down'" :size="16" />高级选项
+      <button
+        type="button"
+        class="link-btn adv"
+        :aria-expanded="advanced"
+        @click="advanced = !advanced"
+      >
+        <StudyIcon :name="advanced ? 'chevron-up' : 'chevron-down'" :size="16" />
+        高级选项
       </button>
       <div v-if="advanced" class="stack tight advanced">
         <div class="field">
           <span>连接方式</span>
           <div class="seg" role="group" aria-label="连接方式">
-            <button type="button" :aria-pressed="draft.connectMode === 'auto'" @click="draft.connectMode = 'auto'">自动</button>
-            <button type="button" :aria-pressed="draft.connectMode === 'local'" @click="draft.connectMode = 'local'">本机转发</button>
-            <button type="button" :aria-pressed="draft.connectMode === 'direct'" @click="draft.connectMode = 'direct'">浏览器直连</button>
+            <button
+              type="button"
+              :aria-pressed="draft.connectMode === 'auto'"
+              @click="draft.connectMode = 'auto'"
+            >
+              自动
+            </button>
+            <button
+              type="button"
+              :aria-pressed="draft.connectMode === 'local'"
+              @click="draft.connectMode = 'local'"
+            >
+              本机转发
+            </button>
+            <button
+              type="button"
+              :aria-pressed="draft.connectMode === 'direct'"
+              @click="draft.connectMode = 'direct'"
+            >
+              浏览器直连
+            </button>
           </div>
           <span class="hint">
             很多服务不允许浏览器直接访问（跨域限制）。用「1-启动知台」或「2-开发模式」打开时，知台会在本机代为转发。
@@ -314,10 +372,13 @@ onBeforeUnmount(() => controller?.abort())
 
       <div v-if="tested" class="result ok" role="status">
         <StudyIcon name="check" :size="18" />
-        连接成功，用时 {{ tested.ms }} 毫秒{{ tested.route === 'local' ? '（经本机转发）' : '' }}。模型回复：「{{ tested.reply }}」
+        连接成功，用时 {{ tested.ms }} 毫秒{{
+          tested.route === 'local' ? '（经本机转发）' : ''
+        }}。模型回复：「{{ tested.reply }}」
       </div>
       <div v-else-if="testError" class="result bad" role="alert">
-        <StudyIcon name="alert" :size="18" />{{ testError }}
+        <StudyIcon name="alert" :size="18" />
+        {{ testError }}
       </div>
       <p v-else-if="touched && invalid" role="alert">{{ invalid }}</p>
 
@@ -342,7 +403,11 @@ onBeforeUnmount(() => controller?.abort())
     <hr class="divider" />
     <div class="mock">
       <label class="check">
-        <input type="checkbox" :checked="ai.useMock" @change="toggleMock(($event.target as HTMLInputElement).checked)" />
+        <input
+          type="checkbox"
+          :checked="ai.useMock"
+          @change="toggleMock(($event.target as HTMLInputElement).checked)"
+        />
         体验模式：不联网，AI 回复为固定示例，用于演示
       </label>
       <label v-if="ai.useMock" class="check small">

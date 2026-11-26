@@ -10,15 +10,28 @@ import StudyIcon from '../base/StudyIcon.vue'
 const { timer, state, running, isBreak, progress, clock, label } = useTimerView(500)
 const stats = computed(() => summarize(timer.sessions))
 const tone = computed(() =>
-  state.value.phase === 'idle' ? 'idle' : state.value.phase === 'paused' ? 'paused' : isBreak.value ? 'break' : 'focus',
+  state.value.phase === 'idle'
+    ? 'idle'
+    : state.value.phase === 'paused'
+      ? 'paused'
+      : isBreak.value
+        ? 'break'
+        : 'focus',
 )
 const action = computed(() =>
-  running.value ? '暂停' : state.value.phase === 'paused' ? '继续' : state.value.phase === 'idle' ? '开始专注' : '开始休息',
+  running.value
+    ? '暂停'
+    : state.value.phase === 'paused'
+      ? '继续'
+      : state.value.phase === 'idle'
+        ? '开始专注'
+        : '开始休息',
 )
 function main() {
   const type = state.value.phase === 'paused' ? 'resume' : running.value ? 'pause' : 'start'
   void timer.dispatch({ type, title: state.value.title || '自主学习' })
-  if (type === 'start' && state.value.phase === 'idle') toast('专注开始，' + timer.settings.focusMinutes + ' 分钟后提醒你休息')
+  if (type === 'start' && state.value.phase === 'idle')
+    toast('专注开始，' + timer.settings.focusMinutes + ' 分钟后提醒你休息')
 }
 </script>
 <template>
@@ -35,12 +48,22 @@ function main() {
       <div class="side">
         <p v-if="state.phase !== 'idle'" class="task ellipsis">{{ state.title }}</p>
         <button class="btn" :class="running ? '' : 'primary'" @click="main">
-          <StudyIcon :name="running ? 'pause' : 'play'" :size="15" />{{ action }}
+          <StudyIcon :name="running ? 'pause' : 'play'" :size="15" />
+          {{ action }}
         </button>
         <dl class="stats">
-          <div><dt>今天</dt><dd class="num">{{ formatMinutes(stats.todayMinutes) }}</dd></div>
-          <div><dt>完成番茄</dt><dd class="num">{{ stats.todayCount }} 个</dd></div>
-          <div><dt>连续专注</dt><dd class="num">{{ stats.streakDays }} 天</dd></div>
+          <div>
+            <dt>今天</dt>
+            <dd class="num">{{ formatMinutes(stats.todayMinutes) }}</dd>
+          </div>
+          <div>
+            <dt>完成番茄</dt>
+            <dd class="num">{{ stats.todayCount }} 个</dd>
+          </div>
+          <div>
+            <dt>连续专注</dt>
+            <dd class="num">{{ stats.streakDays }} 天</dd>
+          </div>
         </dl>
       </div>
     </div>

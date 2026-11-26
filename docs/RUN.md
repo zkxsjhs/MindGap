@@ -23,9 +23,7 @@ npm run dev
 继续在 `web-project/` 下执行。开发服务和生产预览需在独立终端运行，也可先停止开发服务。
 
 ```sh
-npm run lint
-npm run typecheck
-npm run test
+npm run check     # 格式、ESLint、类型、单元测试、项目规范、AI 规则副本，提交前必跑
 npm run build
 npm run preview
 ```

@@ -20,7 +20,10 @@ export function proxyTarget(value) {
 }
 
 function json(res, status, body) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  })
   res.end(JSON.stringify(body))
 }
 
@@ -81,7 +84,9 @@ export function createAiProxy() {
     }
     const target = proxyTarget(req.headers['x-studydock-target'])
     if (!target) {
-      json(res, 400, { error: { message: '服务地址需要是 https:// 开头，或本机的 http://localhost' } })
+      json(res, 400, {
+        error: { message: '服务地址需要是 https:// 开头，或本机的 http://localhost' },
+      })
       return
     }
     const controller = new AbortController()
@@ -108,7 +113,9 @@ export function createAiProxy() {
         res.end()
         return
       }
-      Readable.fromWeb(upstream.body).on('error', () => res.destroy()).pipe(res)
+      Readable.fromWeb(upstream.body)
+        .on('error', () => res.destroy())
+        .pipe(res)
     } catch (error) {
       if (res.headersSent) {
         res.destroy()
@@ -119,7 +126,9 @@ export function createAiProxy() {
         error: {
           message: aborted
             ? '模型服务长时间没有响应，请稍后重试'
-            : '本机无法连接到模型服务：' + (error instanceof Error ? error.message : '网络错误') + '。请检查网络和服务地址。',
+            : '本机无法连接到模型服务：' +
+              (error instanceof Error ? error.message : '网络错误') +
+              '。请检查网络和服务地址。',
         },
       })
     } finally {

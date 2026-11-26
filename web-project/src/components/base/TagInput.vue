@@ -42,7 +42,9 @@ function blur() {
   <div class="tag-input" :class="{ focused }">
     <span v-for="t in tags" :key="t" class="tag">
       #{{ t }}
-      <button type="button" :aria-label="'移除标签 ' + t" @click="remove(t)"><StudyIcon name="close" :size="11" :stroke="2.4" /></button>
+      <button type="button" :aria-label="'移除标签 ' + t" @click="remove(t)">
+        <StudyIcon name="close" :size="11" :stroke="2.4" />
+      </button>
     </span>
     <input
       v-model="text"
@@ -53,7 +55,9 @@ function blur() {
       @blur="blur"
     />
     <div v-if="focused && options.length" class="options">
-      <button v-for="o in options" :key="o" type="button" class="chip" @mousedown.prevent="add(o)">#{{ o }}</button>
+      <button v-for="o in options" :key="o" type="button" class="chip" @mousedown.prevent="add(o)">
+        #{{ o }}
+      </button>
     </div>
   </div>
 </template>

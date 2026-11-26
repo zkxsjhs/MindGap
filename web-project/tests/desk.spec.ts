@@ -145,7 +145,12 @@ describe('笔记编辑器', () => {
     expect(wrapper.emitted('save')).toBeUndefined()
     vi.advanceTimersByTime(150)
     const note = wrapper.emitted<[Note]>('save')![0][0]
-    expect(note).toMatchObject({ title: '队列', content: '## 队列\n先进先出', courseId: 'ds', anchor: { fileId: 'slides', page: 2 } })
+    expect(note).toMatchObject({
+      title: '队列',
+      content: '## 队列\n先进先出',
+      courseId: 'ds',
+      anchor: { fileId: 'slides', page: 2 },
+    })
     const store = useNotesStore()
     store.saveNote(note)
     // 同一个编辑器继续修改，更新的是同一条笔记
@@ -172,7 +177,14 @@ describe('笔记编辑器', () => {
   })
 
   it('其他地方更新了笔记（例如 AI 润色）时，编辑器载入新内容', async () => {
-    const note: Note = { id: 'n', title: '旧标题', content: '旧内容', tags: [], createdAt: 1, updatedAt: 1 }
+    const note: Note = {
+      id: 'n',
+      title: '旧标题',
+      content: '旧内容',
+      tags: [],
+      createdAt: 1,
+      updatedAt: 1,
+    }
     const wrapper = mount(NoteEditor, { props: { note }, global: { stubs } })
     await wrapper.setProps({ note: { ...note, content: '润色后的内容', updatedAt: 2 } })
     expect((wrapper.find('textarea').element as HTMLTextAreaElement).value).toBe('润色后的内容')
@@ -181,7 +193,14 @@ describe('笔记编辑器', () => {
   })
 
   it('删除按钮把当前笔记交给页面处理', async () => {
-    const note: Note = { id: 'n', title: '题', content: '文', tags: ['a'], createdAt: 1, updatedAt: 1 }
+    const note: Note = {
+      id: 'n',
+      title: '题',
+      content: '文',
+      tags: ['a'],
+      createdAt: 1,
+      updatedAt: 1,
+    }
     const wrapper = mount(NoteEditor, { props: { note }, global: { stubs } })
     await wrapper.find('[aria-label="更多操作"]').trigger('click')
     await wrapper.find('.danger-item').trigger('click')
@@ -235,7 +254,9 @@ describe('文本编辑助手', () => {
 })
 
 it('代码输入框 Tab 插入缩进而不是跳走，Python 用 4 个空格', async () => {
-  const wrapper = mount(CodeEditor, { props: { modelValue: 'if x:', language: 'Python', 'onUpdate:modelValue': () => {} } })
+  const wrapper = mount(CodeEditor, {
+    props: { modelValue: 'if x:', language: 'Python', 'onUpdate:modelValue': () => {} },
+  })
   const area = wrapper.find('textarea')
   ;(area.element as HTMLTextAreaElement).setSelectionRange(5, 5)
   await area.trigger('keydown', { key: 'Enter' })

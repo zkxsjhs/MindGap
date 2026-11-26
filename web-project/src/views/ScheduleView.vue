@@ -42,7 +42,9 @@ const weekNote = computed(() => {
   if (current.value < 1) return '学期还没开始'
   if (current.value > store.semester.totalWeeks) return '学期已经结束'
   if (week.value === current.value) return '本周'
-  return week.value > current.value ? week.value - current.value + ' 周后' : current.value - week.value + ' 周前'
+  return week.value > current.value
+    ? week.value - current.value + ' 周后'
+    : current.value - week.value + ' 周前'
 })
 const titles = computed(() => ({
   course: editing.value ? '编辑课程' : '添加课程',
@@ -73,27 +75,34 @@ function openDetail(course: Course) {
 function close() {
   modal.value = ''
   slot.value = undefined
-  if (route.query.add || route.query.course || route.query.setup) void router.replace({ path: '/schedule' })
+  if (route.query.add || route.query.course || route.query.setup)
+    void router.replace({ path: '/schedule' })
 }
 function save(course: Course) {
   const isNew = !store.courses.some((c) => c.id === course.id)
   store.saveCourse(course)
   close()
-  toast(isNew ? '已添加「' + course.name + '」' : '已保存「' + course.name + '」', { tone: 'success' })
+  toast(isNew ? '已添加「' + course.name + '」' : '已保存「' + course.name + '」', {
+    tone: 'success',
+  })
 }
 async function remove() {
   const course = editing.value
   if (!course) return
   const ok = await confirmDialog({
     title: '删除「' + course.name + '」？',
-    message: '这门课的所有上课时段会从课表移除。关联的课件、笔记和代码片段会保留，只是不再关联这门课。',
+    message:
+      '这门课的所有上课时段会从课表移除。关联的课件、笔记和代码片段会保留，只是不再关联这门课。',
     confirmText: '删除课程',
     danger: true,
   })
   if (!ok) return
   const removed = store.removeCourse(course.id)
   close()
-  if (removed) toastUndo('已删除「' + course.name + '」', () => store.restoreCourse(removed.course, removed.index))
+  if (removed)
+    toastUndo('已删除「' + course.name + '」', () =>
+      store.restoreCourse(removed.course, removed.index),
+    )
 }
 function saveSemester(value: SemesterConfig) {
   store.saveSemester(value)
@@ -119,7 +128,11 @@ watch(
   () => (week.value = clampWeek(week.value)),
 )
 function onKey(event: KeyboardEvent) {
-  if (modal.value || (event.target as HTMLElement).matches('input,textarea,select,[contenteditable]')) return
+  if (
+    modal.value ||
+    (event.target as HTMLElement).matches('input,textarea,select,[contenteditable]')
+  )
+    return
   if (event.key === 'ArrowLeft' && week.value > 1) week.value--
   else if (event.key === 'ArrowRight' && week.value < store.semester.totalWeeks) week.value++
 }
@@ -140,10 +153,22 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         </p>
       </div>
       <div class="toolbar">
-        <button class="btn" @click="modal = 'import'"><StudyIcon name="upload" :size="16" />文字导入</button>
-        <button class="btn" @click="modal = 'export'"><StudyIcon name="download" :size="16" />导出</button>
-        <button class="btn" @click="modal = 'semester'"><StudyIcon name="settings" :size="16" />学期设置</button>
-        <button class="btn primary" @click="openCreate()"><StudyIcon name="plus" :size="16" />添加课程</button>
+        <button class="btn" @click="modal = 'import'">
+          <StudyIcon name="upload" :size="16" />
+          文字导入
+        </button>
+        <button class="btn" @click="modal = 'export'">
+          <StudyIcon name="download" :size="16" />
+          导出
+        </button>
+        <button class="btn" @click="modal = 'semester'">
+          <StudyIcon name="settings" :size="16" />
+          学期设置
+        </button>
+        <button class="btn primary" @click="openCreate()">
+          <StudyIcon name="plus" :size="16" />
+          添加课程
+        </button>
       </div>
     </header>
 
@@ -152,7 +177,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <div>
         <h2>先确认开学日期和作息时间</h2>
         <p>
-          现在按本周一开学、每天 {{ store.semester.periods.length }} 节课临时显示。设置好之后，「第几周」和每节课的时间才会准确。
+          现在按本周一开学、每天
+          {{ store.semester.periods.length }}
+          节课临时显示。设置好之后，「第几周」和每节课的时间才会准确。
         </p>
       </div>
       <button class="btn primary" @click="modal = 'semester'">设置学期</button>
@@ -166,10 +193,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <label class="week-select">
           <span class="sr-only">选择周次</span>
           <select v-model.number="week">
-            <option v-for="n in store.semester.totalWeeks" :key="n" :value="n">第 {{ n }} 周</option>
+            <option v-for="n in store.semester.totalWeeks" :key="n" :value="n">
+              第 {{ n }} 周
+            </option>
           </select>
         </label>
-        <button class="btn icon" :disabled="week >= store.semester.totalWeeks" aria-label="下一周" @click="week++">
+        <button
+          class="btn icon"
+          :disabled="week >= store.semester.totalWeeks"
+          aria-label="下一周"
+          @click="week++"
+        >
           <StudyIcon name="chevron-right" :size="18" />
         </button>
         <span class="range">{{ range }}</span>
@@ -208,7 +242,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <b>{{ course.name }}</b>
             <small>{{ summary(course) }}</small>
             <small class="muted">
-              {{ [course.location, course.teacher].filter(Boolean).join('　') || describeWeeks(course.sessions[0]?.weeks ?? []) }}
+              {{
+                [course.location, course.teacher].filter(Boolean).join('　') ||
+                describeWeeks(course.sessions[0]?.weeks ?? [])
+              }}
             </small>
           </span>
           <StudyIcon name="chevron-right" :size="16" />
@@ -232,7 +269,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       :size="modal === 'semester' || modal === 'import' ? 'lg' : 'md'"
       @close="close"
     >
-      <CourseForm v-if="modal === 'course'" :course="editing" :cell="slot" @save="save" @cancel="close" />
+      <CourseForm
+        v-if="modal === 'course'"
+        :course="editing"
+        :cell="slot"
+        @save="save"
+        @cancel="close"
+      />
       <CourseDetail
         v-else-if="modal === 'detail' && editing"
         :course="editing"
@@ -264,7 +307,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   height: 44px;
   border-radius: 12px;
   background: var(--marker);
-  color: #3d2e00;
+  color: var(--on-marker);
   flex-shrink: 0;
 }
 .setup h2 {

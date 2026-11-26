@@ -58,8 +58,11 @@ function fromBase64(data: string, mime: string) {
 
 export async function createBackup(options: { includeFiles: boolean; includeKey: boolean }) {
   const backup: Backup = { app: 'studydock', version: 2, exportedAt: Date.now(), stores: {} }
-  for (const store of stores()) backup.stores[store.$id] = structuredClone(toRaw(store.$state)) as Fields
-  const settings = backup.stores.settings as { ai?: { apiKey?: string; profiles?: { apiKey: string }[] } }
+  for (const store of stores())
+    backup.stores[store.$id] = structuredClone(toRaw(store.$state)) as Fields
+  const settings = backup.stores.settings as {
+    ai?: { apiKey?: string; profiles?: { apiKey: string }[] }
+  }
   if (!options.includeKey && settings.ai) {
     settings.ai.apiKey = ''
     settings.ai.profiles?.forEach((profile) => (profile.apiKey = ''))
@@ -123,7 +126,9 @@ export async function applyBackup(backup: Backup) {
     try {
       prepared.push([store, restore(migrate(store.$id, backup.version, data), defaults)])
     } catch (error) {
-      throw new Error('备份中的「' + store.$id + '」数据损坏：' + (error instanceof Error ? error.message : ''))
+      throw new Error(
+        '备份中的「' + store.$id + '」数据损坏：' + (error instanceof Error ? error.message : ''),
+      )
     }
   }
   for (const file of backup.files ?? []) await writeFile(file.id, fromBase64(file.data, file.mime))

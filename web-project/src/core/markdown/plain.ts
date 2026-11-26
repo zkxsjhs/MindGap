@@ -2,7 +2,9 @@
 export function plainText(markdown: string): string {
   return markdown
     .replace(/```[\s\S]*?(```|$)/g, ' [代码] ')
-    .replace(/\[\[(slide|snippet):[^\]]*\]\]/g, (_, kind: string) => (kind === 'slide' ? ' [课件页] ' : ' [代码] '))
+    .replace(/\[\[(slide|snippet):[^\]]*\]\]/g, (_, kind: string) =>
+      kind === 'slide' ? ' [课件页] ' : ' [代码] ',
+    )
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/^\s{0,3}(#{1,6}\s+|>\s?|[-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+)/gm, '')

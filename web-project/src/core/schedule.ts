@@ -184,7 +184,11 @@ export interface TodayStatus {
   upcoming?: ScheduledCourse
 }
 
-export function todayStatus(now: DateInput, semester: SemesterConfig, courses: Course[]): TodayStatus {
+export function todayStatus(
+  now: DateInput,
+  semester: SemesterConfig,
+  courses: Course[],
+): TodayStatus {
   const rows = getCoursesOn(now, semester, courses)
   const minute = minutesOfDay(now)
   const current = rows.find((row) => clock(row.startTime) <= minute && minute < clock(row.endTime))

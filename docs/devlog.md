@@ -56,3 +56,9 @@
    - 模块：首页新手引导与今日时间轴；课程表点空格加课、多时段、作息模板、课程详情；专注页大计时环和预设；课件库拖拽导入与封面；阅读页全屏、搜索、本页笔记侧栏；笔记和代码库改为双栏，笔记自动保存并支持待办、引用插入，代码输入框带行号、实时高亮、Tab 缩进和语言识别。
 2. **验证**　容器内 `vue-tsc --noEmit`、`eslint src tests server scripts` 无错误；`vitest run` 11 个测试文件 107 项全部通过；`node scripts/harmony-core-check.mjs` 47 项对照通过，Models.ets 已与 models.ts 同步。两个浏览器流程脚本按新界面重写，并在开发服务器上跑通：`node tests/desk.browser.mjs <地址>` 从空白书桌开始设置学期、加课、导入 7 行课表、四种导出、代码与笔记互相引用、AI 体验模式写回预览、删除撤销、跨标签计时，以及 7 个页面 × 3 档宽度无横向溢出；`node tests/workspace.browser.mjs <地址>` 覆盖示例课件、页旁 AI 草稿与回跳、导入自己的课件、删除课件后笔记保留，浏览器 console error 为零。随后在 Windows 上运行 `3-重新构建.cmd`，vue-tsc 与 vite build 均成功；把生成的 dist 交给 `portable/serve.mjs` 提供，两个脚本对生产版再跑一遍全部通过，`--offline` 断网后 PDF、PPTX 仍可阅读。375、768、1280 三档宽度和深色主题截图人工检查。本机转发用 Node 脚本验证了探测、模型列表、流式对话、跨站请求拒绝（403）、非法目标（400）和不可达主机（502）。`vite build` 需要在 Windows 上运行 `3-重新构建.cmd`。
 3. **待组员验证**　用自己的真实 Key 测试至少一个服务商；鸿蒙端只同步了模型声明和空白初始数据，仍需 DevEco 实测。
+
+## V2.1 · 2026-11-25 五人分工与 AI 协作规范
+
+1. **完成内容**　按五人拆成五个子项目（工程底座与设计系统；课程表、今日、专注；课件库与阅读器；笔记、代码库与 AI；鸿蒙端与服务卡片），每人负责的目录、待优化编号和时间安排写进 docs/分工计划.md。新增所有 AI 工具共用的 AGENTS.md，CLAUDE.md 引入它，Copilot、Trae、通义灵码、Gemini 的规则副本由 scripts/sync-ai-rules.mjs 生成。细则写在 docs/规范/设计规范.md 和 代码规范.md。新增 scripts/check-conventions.mjs，把能机器判断的规则（文件说明注释、写死颜色、字体变量、localStorage、网络请求位置、v-html、文件长度、密钥与本机路径）落到检查上。
+2. **统一基线**　分工前先做了一次全量 Prettier 格式化（68 个文件），并把组件里写死的颜色移进 tokens.css，顺带修正了两处深色主题下对比度不足的问题：危险实心按钮上的白字、浅色主题下提示条里的成功图标。这样各人的第一个 PR 不会混进大量格式改动。
+3. **验证**　`npm run check`（新增，串起格式、ESLint、类型、107 项单测、规范检查、规则副本检查）通过；规范检查 0 个错误、26 条提醒（9 个超长组件和 !important），提醒对应分工计划里的 S-01、S-03。`node tests/desk.browser.mjs` 在开发服务器上通过。CI 改为运行 `npm run check`，并新增浏览器流程测试任务，待推送到 GitHub 后确认。

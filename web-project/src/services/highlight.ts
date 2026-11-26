@@ -17,7 +17,23 @@ import kotlin from 'highlight.js/lib/languages/kotlin'
 import csharp from 'highlight.js/lib/languages/csharp'
 import DOMPurify from 'dompurify'
 
-const registry = { c, cpp, python, javascript, typescript, java, go, rust, sql, xml, css, bash, json, kotlin, csharp }
+const registry = {
+  c,
+  cpp,
+  python,
+  javascript,
+  typescript,
+  java,
+  go,
+  rust,
+  sql,
+  xml,
+  css,
+  bash,
+  json,
+  kotlin,
+  csharp,
+}
 for (const [name, definition] of Object.entries(registry)) hljs.registerLanguage(name, definition)
 
 // 代码库中可选的语言：显示名 → 高亮器名称
@@ -66,7 +82,10 @@ export function highlight(code: string, language: string): string | null {
 }
 
 export function escapeHtml(text: string) {
-  return text.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!)
+  return text.replace(
+    /[&<>"']/g,
+    (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!,
+  )
 }
 
 // 粘贴代码后猜测语言：只在已注册的语言里挑，把握不大时返回空字符串
@@ -85,6 +104,18 @@ export function languageExt(name: string): string {
 
 export function languageFromFileName(fileName: string): string {
   const ext = fileName.split('.').pop()?.toLowerCase() ?? ''
-  const map: Record<string, string> = { h: 'C', hpp: 'C++', cc: 'C++', cxx: 'C++', jsx: 'JavaScript', tsx: 'TypeScript', mjs: 'JavaScript', vue: 'HTML', htm: 'HTML', yml: '其他', md: '其他' }
+  const map: Record<string, string> = {
+    h: 'C',
+    hpp: 'C++',
+    cc: 'C++',
+    cxx: 'C++',
+    jsx: 'JavaScript',
+    tsx: 'TypeScript',
+    mjs: 'JavaScript',
+    vue: 'HTML',
+    htm: 'HTML',
+    yml: '其他',
+    md: '其他',
+  }
   return map[ext] ?? languages.find((l) => l.ext === ext && l.id)?.name ?? ''
 }

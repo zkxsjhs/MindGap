@@ -199,12 +199,21 @@ function ask(task: Task) {
     return
   }
   const note = build()
-  openAi(task, 'note', { id, title: note.title, content: note.content, courseId: note.courseId }, true)
+  openAi(
+    task,
+    'note',
+    { id, title: note.title, content: note.content, courseId: note.courseId },
+    true,
+  )
 }
 function exportMd() {
   const note = build()
   const name = note.title.replace(/[\\/:*?"<>|]/g, '_').slice(0, 60) || '笔记'
-  downloadText('# ' + note.title + '\n\n' + note.content + '\n', name + '.md', 'text/markdown;charset=utf-8')
+  downloadText(
+    '# ' + note.title + '\n\n' + note.content + '\n',
+    name + '.md',
+    'text/markdown;charset=utf-8',
+  )
 }
 async function copyAll() {
   try {
@@ -227,7 +236,8 @@ onMounted(() => {
     void nextTick(() => {
       const target = props.initialAnchor || props.initialContent ? area.value : titleInput.value
       target?.focus()
-      if (target === area.value && area.value) area.value.setSelectionRange(content.value.length, content.value.length)
+      if (target === area.value && area.value)
+        area.value.setSelectionRange(content.value.length, content.value.length)
     })
   }
 })
@@ -251,9 +261,20 @@ defineExpose({ flush, id })
       </span>
       <span class="spacer" />
       <div class="seg mode" role="group" aria-label="视图">
-        <button :aria-pressed="mode === 'edit'" title="只看编辑区" @click="mode = 'edit'">编辑</button>
-        <button class="wide-only" :aria-pressed="mode === 'split'" title="左边写，右边看效果" @click="mode = 'split'">分栏</button>
-        <button :aria-pressed="mode === 'preview'" title="只看排版效果" @click="mode = 'preview'">预览</button>
+        <button :aria-pressed="mode === 'edit'" title="只看编辑区" @click="mode = 'edit'">
+          编辑
+        </button>
+        <button
+          class="wide-only"
+          :aria-pressed="mode === 'split'"
+          title="左边写，右边看效果"
+          @click="mode = 'split'"
+        >
+          分栏
+        </button>
+        <button :aria-pressed="mode === 'preview'" title="只看排版效果" @click="mode = 'preview'">
+          预览
+        </button>
       </div>
       <button
         class="btn ghost icon"
@@ -268,24 +289,43 @@ defineExpose({ flush, id })
       <PopMenu width="16.5rem">
         <template #trigger="{ toggle, open }">
           <button class="btn sm ai-btn" aria-haspopup="menu" :aria-expanded="open" @click="toggle">
-            <StudyIcon name="ai" :size="15" />AI 整理
+            <StudyIcon name="ai" :size="15" />
+            AI 整理
           </button>
         </template>
         <button v-for="t in aiTasks" :key="t.task" role="menuitem" @click="ask(t.task)">
           <StudyIcon name="wand" :size="15" />
-          <span class="item-text"><b>{{ t.name }}</b><small>{{ t.desc }}</small></span>
+          <span class="item-text">
+            <b>{{ t.name }}</b>
+            <small>{{ t.desc }}</small>
+          </span>
         </button>
       </PopMenu>
       <PopMenu width="12rem">
         <template #trigger="{ toggle, open }">
-          <button class="btn ghost icon" aria-label="更多操作" aria-haspopup="menu" :aria-expanded="open" @click="toggle">
+          <button
+            class="btn ghost icon"
+            aria-label="更多操作"
+            aria-haspopup="menu"
+            :aria-expanded="open"
+            @click="toggle"
+          >
             <StudyIcon name="more" :size="18" />
           </button>
         </template>
-        <button role="menuitem" :disabled="isBlank" @click="exportMd"><StudyIcon name="download" :size="15" />导出 Markdown</button>
-        <button role="menuitem" :disabled="!content" @click="copyAll"><StudyIcon name="copy" :size="15" />复制正文</button>
+        <button role="menuitem" :disabled="isBlank" @click="exportMd">
+          <StudyIcon name="download" :size="15" />
+          导出 Markdown
+        </button>
+        <button role="menuitem" :disabled="!content" @click="copyAll">
+          <StudyIcon name="copy" :size="15" />
+          复制正文
+        </button>
         <hr />
-        <button role="menuitem" class="danger-item" @click="remove"><StudyIcon name="trash" :size="15" />删除笔记</button>
+        <button role="menuitem" class="danger-item" @click="remove">
+          <StudyIcon name="trash" :size="15" />
+          删除笔记
+        </button>
       </PopMenu>
     </header>
 
@@ -314,9 +354,12 @@ defineExpose({ flush, id })
           :title="'回到 ' + anchorFile.name + ' 第 ' + anchor.page + ' 页'"
         >
           <StudyIcon name="file" :size="13" />
-          <span class="ellipsis">{{ anchorFile.name }}</span> · 第 {{ anchor.page }} 页
+          <span class="ellipsis">{{ anchorFile.name }}</span>
+          · 第 {{ anchor.page }} 页
         </RouterLink>
-        <span v-else-if="anchor" class="chip anchor gone">课件已删除 · 第 {{ anchor.page }} 页</span>
+        <span v-else-if="anchor" class="chip anchor gone">
+          课件已删除 · 第 {{ anchor.page }} 页
+        </span>
         <TagInput v-model="tags" class="tags" :suggestions="tagPool" placeholder="＃ 添加标签" />
       </div>
 
@@ -335,8 +378,14 @@ defineExpose({ flush, id })
         <span class="sep" />
         <PopMenu ref="refMenu" align="left" width="19rem">
           <template #trigger="{ toggle, open }">
-            <button class="btn ghost sm" aria-haspopup="dialog" :aria-expanded="open" @click="toggle">
-              <StudyIcon name="link" :size="15" />插入引用
+            <button
+              class="btn ghost sm"
+              aria-haspopup="dialog"
+              :aria-expanded="open"
+              @click="toggle"
+            >
+              <StudyIcon name="link" :size="15" />
+              插入引用
             </button>
           </template>
           <RefPicker :anchor-file="anchor?.fileId" :anchor-page="anchor?.page" @pick="pickRef" />

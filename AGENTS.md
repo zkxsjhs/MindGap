@@ -11,8 +11,8 @@
 
 ## 2. 开工前
 
-1. 打开 docs/分工计划.md，确认这次任务属于哪个子项目、可以改哪些目录。
-2. 只改本子项目目录里的文件。要动“公共文件”（见第 7 节）时，在 PR 描述里写明原因，由组长审核。
+1. 确认这次任务属于哪个子项目：Web 代码按负责人分成 web-project/src/ 下的四个文件夹（shell、timeline、courseware、notes-code-ai），鸿蒙端是 harmony-project/。每个文件夹里的 README.md 写明负责人、范围和对外接口，任务细节见 分工任务书/ 里本人的 PDF 和 docs/分工计划.md。
+2. 只改本人模块文件夹里的文件。可以导入别的模块导出的函数和组件，但不要修改它们；要动别人的文件或“公共文件”（见第 7 节）时，在 PR 描述里写明原因，由对应负责人或组长审核。
 3. 动手前先读要改的文件和它旁边的同类实现，按现有写法来。不要引入新的依赖、UI 库、CSS 框架或状态管理方案。
 4. 需求不清楚就先问人，不要猜着补功能。一次只做一件事，不顺手重命名、重排或格式化无关文件。
 
@@ -22,18 +22,18 @@ Web 组件与代码
 
 - 组件一律 `<script setup lang="ts">`，每个 .vue / .ts 文件第一行用一句中文注释说明职责。（检查）
 - TypeScript 严格模式，禁止 any（检查），禁止 @ts-ignore；确需绕过时用 @ts-expect-error 并写原因。
-- 业务计算写成 src/core/ 下的纯函数并配 vitest 单测；组件只负责展示和交互。
-- 状态放在 src/stores/ 的 Pinia store 里；页面和组件不直接读写 localStorage。（检查）
-- 网络请求只出现在 src/ai/ 和阅读内核 src/reader-core/。（检查）
+- 业务计算写成本模块 core/ 下的纯函数，并在本模块 tests/ 里配 vitest 单测；组件只负责展示和交互。
+- 状态放在本模块 stores/ 的 Pinia store 里；页面和组件不直接读写 localStorage。（检查）
+- 网络请求只出现在 notes-code-ai/ai/ 和阅读内核 courseware/reader-core/。（检查）
 - v-html 只能渲染 renderMarkdown() 或 highlight() 的结果。（检查）
-- 改了会被保存的数据结构：同时改 src/types/models.ts、plugins/snapshot.ts 的样本，必要时在 plugins/migrate.ts 写迁移并升级 SNAPSHOT_VERSION；再把 models.ts 原样复制到鸿蒙 Models.ets。
+- 改了会被保存的数据结构：同时改 shell/types/models.ts、shell/plugins/snapshot.ts 的样本，必要时在 shell/plugins/migrate.ts 写迁移并升级 SNAPSHOT_VERSION；再把 models.ts 原样复制到鸿蒙 Models.ets。
 - 单个组件超过 400 行要拆成子组件或组合式函数，超过 900 行 CI 报错。
 
 界面与样式
 
-- 颜色只用 src/styles/tokens.css 里的变量（检查）。需要新颜色时先在 tokens.css 同时补浅色和深色两套值。
+- 颜色只用 shell/styles/tokens.css 里的变量（检查）。需要新颜色时先在 tokens.css 同时补浅色和深色两套值。
 - 字体用 var(--font-ui) / var(--font-num) / var(--font-code)（检查）；圆角用 var(--r-*)，阴影用 var(--shadow-*)。
-- 先复用 src/components/base/ 的组件（BaseModal、PopMenu、TagInput、ListPager、StudyIcon）、services 里的 toast / toastUndo / confirmDialog / openAi，以及 base.css 的类（.btn .card .chip .seg .field .tag .badge .empty .page-head 等）。不要另写一套按钮、弹窗、提示条或图标。
+- 先复用 shell/components/base/ 的组件（BaseModal、PopMenu、TagInput、ListPager、StudyIcon）、shell/services 里的 toast / toastUndo / confirmDialog、notes-code-ai/services 里的 openAi，以及 base.css 的类（.btn .card .chip .seg .field .tag .badge .empty .page-head 等）。不要另写一套按钮、弹窗、提示条或图标。
 - 荧光黄 --marker 只用来标记“现在”：当前节课、当前页、正在计时。
 - 每个页面在 375、768、1280 三种宽度下不能横向溢出，深色主题下文字清晰可读。
 - 每个列表都有空状态；表单有校验和就近的错误提示；删除要能撤销（toastUndo）或先确认（confirmDialog）。
@@ -42,7 +42,7 @@ Web 组件与代码
 
 鸿蒙端
 
-- ArkTS 严格类型。Models.ets 必须与 web 的 models.ts 字段一致；core/*.ets 与 web 的 core 同源，改一端要同步另一端，并更新 shared/test-cases.json 后运行对照脚本。
+- ArkTS 严格类型。Models.ets 必须与 web 的 models.ts 字段一致；ets/core/ 与 Web 各模块 core/ 里的同名函数同源（课表、计时、查询、导出等），改一端要同步另一端，并更新 shared/test-cases.json 后运行对照脚本。
 - 不提交 local.properties、签名文件（.p12 .cer .p7b）、oh_modules、build 目录。
 
 安全
@@ -61,10 +61,11 @@ Web 组件与代码
 
 ## 5. 提交与 PR
 
-- 分支：`feat/<子项目>-<姓名拼音>`，例如 feat/notes-zhangsan。
-- 提交信息：`类型(范围): 中文说明`。类型用 feat、fix、refactor、style、test、docs、chore；范围用 shell、schedule、home、focus、library、reader、notes、snippets、ai、settings、harmony、docs、ci。
-- 一个 PR 只做一件事，按 PR 模板填写：改了什么、怎么验证、用了哪个 AI 工具、生成了哪些内容、人工改了哪些。
-- 在 AI-USAGE.md 追加一行记录本次 AI 使用情况。
+- 分支：`feat/<模块文件夹>-<姓名拼音>`，例如 feat/courseware-zhangsan；鸿蒙端用 harmony。
+- 提交信息和 PR 标题：`类型(范围): 中文说明`。类型用 feat、fix、refactor、style、test、docs、chore；范围用 shell、schedule、home、focus、library、reader、notes、snippets、ai、settings、harmony、docs、ci。PR 用 Squash 合并，标题就是 main 上的提交信息。（检查）
+- 每个任务对应一个 GitHub issue，标题以编号开头（如“R-01 拆分阅读页和课件库”）。一个 PR 只做一件事，按 PR 模板填写：关联任务（Closes #编号）、改了什么、怎么验证、AI 使用（工具、AI 生成的部分、人工修改的部分）。（检查）
+- AI 使用情况只写在 PR 描述里，每周的开发周报会自动汇总；不要为了记录去改 AI-USAGE.md。
+- 进展、问题和与别人约定的接口写在对应 issue 或 PR 的评论里，让开发过程留在 GitHub 上。完整流程见 docs/GitHub协作流程.md。
 
 ## 6. AI 工作方式
 
@@ -75,17 +76,17 @@ Web 组件与代码
 
 ## 7. 目录速查
 
-| 目录 | 内容 |
-| --- | --- |
-| web-project/src/views | 页面：Home、Schedule、Focus、Library、Reader、Notes、Snippets、Settings |
-| web-project/src/components/<模块> | 各模块组件；base/ 为全局基础组件 |
-| web-project/src/core | 纯函数业务逻辑（课表、计时、统计、Markdown 引用等），有单测 |
-| web-project/src/stores | Pinia 状态，经 plugins/persist.ts 保存 |
-| web-project/src/ai | AI 服务商、请求、提示词装配 |
-| web-project/src/reader-core | PDF / PPTX 阅读内核，Web 与鸿蒙共用 |
-| web-project/src/styles | tokens.css 设计令牌、base.css 通用类、shell.css 外壳 |
-| web-project/server | 本机 AI 转发 |
-| shared | 双端数据契约、测试用例、AI 提示词、示例课件 |
-| harmony-project | 鸿蒙 ArkTS 源码 |
+| 文件夹 | 负责人 | 内容 |
+| --- | --- | --- |
+| web-project/src/shell | 成员 1（组长） | 外壳与公共部分：App、路由、样式与设计令牌、基础组件、全局搜索、设置页、持久化插件、类型、提示与备份 |
+| web-project/src/timeline | 成员 2 | 课程表、今日首页、番茄钟专注，以及课表、计时、统计的纯函数 |
+| web-project/src/courseware | 成员 3 | 课件库、阅读页、阅读内核 reader-core（Web 与鸿蒙共用） |
+| web-project/src/notes-code-ai | 成员 4 | 笔记、代码库、AI 助手与服务商、Markdown 与代码高亮 |
+| harmony-project | 成员 5 | 鸿蒙 ArkTS 源码与服务卡片 |
+| web-project/server | 成员 4 | 本机 AI 转发 |
+| web-project/tests | 成员 1 | 跨模块的浏览器流程测试 |
+| shared | 成员 1、5 | 双端数据契约、测试用例、AI 提示词（成员 4）、示例课件 |
 
-公共文件（改动需组长审核）：src/types/models.ts、src/styles/、src/components/base/、src/router/、src/App.vue、src/plugins/、shared/mock/seed.json、package.json、.github/、AGENTS.md 及 docs/规范/。
+每个模块文件夹内部结构相同：views/ 页面、components/ 组件、core/ 纯函数、stores/ 状态、services/ 浏览器能力、composables/ 组合式函数、tests/ 单元测试。
+
+公共文件（改动需组长审核）：web-project/src/main.ts、shell/types/models.ts、shell/styles/、shell/components/base/、shell/router/、shell/plugins/、shared/mock/seed.json、package.json、.github/、AGENTS.md 及 docs/规范/。

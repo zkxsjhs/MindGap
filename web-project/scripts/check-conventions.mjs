@@ -18,20 +18,24 @@ const LIMITS = {
 }
 // 允许直接读写 localStorage 的位置：持久化插件、跨标签计时同步、备份，以及笔记编辑器记住视图模式
 const LOCAL_STORAGE_ALLOWED = [
-  'src/plugins/persist.ts',
-  'src/plugins/timerSync.ts',
-  'src/services/backup.ts',
-  'src/components/notes/NoteEditor.vue',
+  'src/shell/plugins/persist.ts',
+  'src/shell/services/backup.ts',
+  'src/timeline/plugins/timerSync.ts',
+  'src/notes-code-ai/components/notes/NoteEditor.vue',
 ]
 // 允许发网络请求的位置：AI 服务、课件阅读内核、示例课件加载
-const FETCH_ALLOWED = ['src/ai/', 'src/reader-core/', 'src/stores/files.ts']
+const FETCH_ALLOWED = [
+  'src/notes-code-ai/ai/',
+  'src/courseware/reader-core/',
+  'src/courseware/stores/files.ts',
+]
 // 允许 v-html 的位置：这些文件渲染的内容都经过 DOMPurify 或 highlight.js 转义
 const V_HTML_ALLOWED = [
-  'src/components/notes/MarkdownPreview.vue',
-  'src/components/snippets/CodeBlock.vue',
-  'src/components/snippets/CodeEditor.vue',
-  'src/components/snippets/SnippetDetail.vue',
-  'src/components/ai/AiDrawer.vue',
+  'src/notes-code-ai/components/notes/MarkdownPreview.vue',
+  'src/notes-code-ai/components/snippets/CodeBlock.vue',
+  'src/notes-code-ai/components/snippets/CodeEditor.vue',
+  'src/notes-code-ai/components/snippets/SnippetDetail.vue',
+  'src/notes-code-ai/components/ai/AiDrawer.vue',
 ]
 
 const problems = []
@@ -91,6 +95,8 @@ async function checkWeb() {
     const lines = text.split('\n').length
     const isVue = name.endsWith('.vue')
     const isTs = name.endsWith('.ts') && !name.endsWith('.d.ts')
+    // 单元测试放在各模块的 tests/ 里，可以直接操作浏览器存储和模拟网络
+    const isTest = name.includes('/tests/')
 
     // 1. 文件开头必须有一句中文说明，告诉读者这个文件负责什么
     if (isVue && !text.startsWith('<!--'))
@@ -133,7 +139,7 @@ async function checkWeb() {
       )
 
     // 3. 颜色只能来自 styles/tokens.css
-    if (name !== 'src/styles/tokens.css' && !allowed(text, 'color')) {
+    if (name !== 'src/shell/styles/tokens.css' && !allowed(text, 'color')) {
       const scopes = name.endsWith('.css')
         ? [{ body: text, offset: 0 }]
         : isVue
@@ -168,6 +174,7 @@ async function checkWeb() {
 
     // 5. 数据持久化统一走 Pinia store + persist 插件
     if (
+      !isTest &&
       !LOCAL_STORAGE_ALLOWED.includes(name) &&
       /\blocalStorage\b/.test(text) &&
       !allowed(text, 'storage')
@@ -182,6 +189,7 @@ async function checkWeb() {
 
     // 6. 网络请求集中在 AI 服务和阅读内核
     if (
+      !isTest &&
       !FETCH_ALLOWED.some((p) => name.startsWith(p)) &&
       /\bfetch\(/.test(text) &&
       !allowed(text, 'fetch')
@@ -191,7 +199,7 @@ async function checkWeb() {
         'fetch',
         file,
         lineOf(text, text.search(/\bfetch\(/)),
-        '网络请求只放在 src/ai/ 或阅读内核里，页面通过它们调用',
+        '网络请求只放在 notes-code-ai/ai/ 或 courseware/reader-core/ 里，页面通过它们调用',
       )
 
     // 7. v-html 只用于已净化的内容
@@ -210,7 +218,7 @@ async function checkWeb() {
       )
 
     // 8. 字体统一用变量
-    if ((isVue || name.endsWith('.css')) && name !== 'src/styles/tokens.css') {
+    if ((isVue || name.endsWith('.css')) && name !== 'src/shell/styles/tokens.css') {
       const m = /font-family:(?!\s*(?:var\(|inherit))/.exec(text)
       if (m)
         report(

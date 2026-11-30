@@ -12,14 +12,12 @@ import { renderSlide } from '../reader-core/slideRenderer'
 vi.mock('html2canvas', { spy: true })
 
 describe('阅读器契约', () => {
-  it('鸿蒙 rawfile 的演示清单和二进制与共享源逐字节一致', async () => {
-    for (const file of ['seed.json', 'files/structures.pdf', 'files/networks.pptx']) {
-      const shared = await readFile(path.resolve('../shared/mock', file))
-      const mobile = await readFile(
-        path.resolve('../harmony-project/entry/src/main/resources/rawfile', file),
-      )
-      expect(mobile.equals(shared)).toBe(true)
-    }
+  it('鸿蒙 rawfile 的初始数据与共享源逐字节一致', async () => {
+    const shared = await readFile(path.resolve('../shared/mock/seed.json'))
+    const mobile = await readFile(
+      path.resolve('../harmony-project/entry/src/main/resources/rawfile/seed.json'),
+    )
+    expect(mobile.equals(shared)).toBe(true)
   })
   it('拒绝越界和非整数页码', () => {
     for (const n of [-1, 0, 1.5, 5, NaN]) expect(() => checkPage(n, 4)).toThrow('页码')
@@ -46,10 +44,10 @@ describe('阅读器契约', () => {
   })
 })
 
-describe('原创网络课件', () => {
+describe('测试用网络课件', () => {
   let engine: PptxEngine
   beforeEach(async () => {
-    const bytes = await readFile(path.resolve('../shared/mock/files/networks.pptx'))
+    const bytes = await readFile(path.resolve('tests/fixtures/networks.pptx'))
     engine = new PptxEngine()
     await engine.open(Uint8Array.from(bytes).buffer)
   })
@@ -97,7 +95,7 @@ describe('原创网络课件', () => {
 it('PPTX 富文本仅保留指定排版属性，外部图片与事件不会进入页面', async () => {
   const content =
     '<p style="text-align:center;background-image:url(https://invalid.test/x)"><span style="font-size:16pt;color:red" onclick="bad()">示例文本</span><img src="https://invalid.test/pic"><script>bad()</script></p>'
-  const bytes = await readFile(path.resolve('../shared/mock/files/networks.pptx'))
+  const bytes = await readFile(path.resolve('tests/fixtures/networks.pptx'))
   const { slides } = await parse(Uint8Array.from(bytes).buffer)
   const slide = slides[0]!
   const sample = slide.elements.find((node) => node.type === 'text' || node.type === 'shape')

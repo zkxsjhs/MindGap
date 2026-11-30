@@ -1,5 +1,6 @@
-// 在独立浏览器上下文里，从空白书桌开始走完一遍：设置学期、加课、文字导入、四种导出、
-// 代码与笔记互相引用、AI 体验模式的写回预览、删除撤销、跨标签计时，以及三档宽度。结束后丢弃测试数据。
+// 在独立浏览器上下文里，从新建用户和空白书桌开始走完一遍：设置学期、加课、文字导入、四种导出、
+// 代码与笔记互相引用、AI 体验模式的写回预览、删除撤销、跨标签计时、三档宽度，
+// 最后新建第二个用户，确认两人的数据互不影响。结束后丢弃测试数据。
 // 用法：node tests/desk.browser.mjs [已启动的地址]；不传地址时自动启动开发服务器。
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
@@ -26,8 +27,20 @@ page.on('pageerror', (cause) => errors.push(String(cause)))
 page.on('console', (msg) => {
   if (msg.type() === 'error') errors.push(msg.text())
 })
-const stored = (key) =>
-  page.evaluate((k) => JSON.parse(localStorage.getItem('studydock:' + k) ?? 'null')?.data, key)
+// 数据保存在当前用户名下：mindgap:u:<用户编号>:<store>
+const readStored = (target, key) =>
+  target.evaluate((k) => {
+    const id = sessionStorage.getItem('mindgap:session')
+    return JSON.parse(localStorage.getItem('mindgap:u:' + id + ':' + k) ?? 'null')?.data
+  }, key)
+const stored = (key) => readStored(page, key)
+
+async function createUser(name, first) {
+  await page.getByRole('heading', { name: first ? '欢迎使用 MindGap' : '新建用户' }).waitFor()
+  await page.getByLabel('名字').fill(name)
+  await page.getByRole('button', { name: '进入我的书桌' }).click()
+  await page.getByRole('heading', { name: '开始使用 MindGap' }).waitFor()
+}
 
 async function visit(path, heading) {
   await page.goto(base + '#/' + path)
@@ -74,8 +87,9 @@ async function watchExportBounds() {
 }
 
 async function checkBlankStart() {
-  await visit('', '')
-  await page.getByRole('heading', { name: '开始使用知台' }).waitFor()
+  await page.goto(base)
+  await createUser('测试同学', true)
+  assert.equal(await page.evaluate(() => localStorage.getItem('mindgap:notes')), null)
   for (const key of ['schedule', 'notes', 'snippets', 'files']) {
     const data = await stored(key)
     for (const list of Object.values(data ?? {}))
@@ -263,9 +277,7 @@ async function checkSharedTimer() {
     await page.clock.fastForward('25:01')
     await other.getByRole('button', { name: '开始休息', exact: true }).waitFor()
     await page.getByRole('button', { name: '开始休息', exact: true }).waitFor()
-    const records = await other.evaluate(
-      () => JSON.parse(localStorage.getItem('studydock:timer')).data.sessions,
-    )
+    const records = (await readStored(other, 'timer')).sessions
     assert.equal(records.length, baseline + 1)
     assert.equal(records[0].status, 'completed')
     await other.getByRole('button', { name: '跳过休息', exact: true }).click()
@@ -297,6 +309,31 @@ async function checkWidths() {
   }
 }
 
+async function checkUsers() {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await visit('', '')
+  await page.getByRole('button', { name: /测试同学/ }).click()
+  await page.getByRole('menuitem', { name: '切换用户' }).click()
+  await page.getByRole('heading', { name: '谁在用这张书桌？' }).waitFor()
+  await page.getByRole('button', { name: /新建用户/ }).click()
+  await createUser('第二位同学', false)
+  assert.deepEqual((await stored('schedule'))?.courses ?? [], [], '新用户应从空白书桌开始')
+  await visit('schedule', '课程表')
+  await page.getByRole('button', { name: '添加课程', exact: true }).first().click()
+  const form = page.getByRole('dialog', { name: '添加课程' })
+  await form.getByPlaceholder('例如：数据结构').fill('第二位的课')
+  await form.getByRole('button', { name: '添加课程' }).click()
+  await form.waitFor({ state: 'hidden' })
+
+  await page.getByRole('button', { name: /第二位同学/ }).click()
+  await page.getByRole('menuitem', { name: '切换用户' }).click()
+  await page.getByRole('button', { name: /测试同学/ }).click()
+  await page.getByRole('heading', { level: 1, name: /测试同学/ }).waitFor()
+  const mine = (await stored('schedule')).courses.map((c) => c.name)
+  assert.equal(mine.length, 7)
+  assert.ok(!mine.includes('第二位的课'), '另一个用户的课程不应出现在这里')
+}
+
 try {
   await checkBlankStart()
   await checkSchedule()
@@ -306,10 +343,20 @@ try {
   await checkTimer()
   await checkWidths()
   await checkSharedTimer()
+  await checkUsers()
   assert.deepEqual(errors, [])
   process.stdout.write(
-    '空白起步、学期与加课、7 行文字导入、四种导出、代码笔记互引、AI 写回预览、删除撤销、跨标签计时及 21 个页面断点检查通过。\n',
+    '新建用户与空白起步、学期与加课、7 行文字导入、四种导出、代码笔记互引、AI 写回预览、删除撤销、跨标签计时、21 个页面断点及两位用户数据分开检查通过。\n',
   )
+} catch (cause) {
+  process.stderr.write(
+    JSON.stringify(
+      { url: page.url(), body: (await page.locator('body').innerText()).slice(-1500), errors },
+      null,
+      2,
+    ) + '\n',
+  )
+  throw cause
 } finally {
   await browser.close()
   await server?.close()

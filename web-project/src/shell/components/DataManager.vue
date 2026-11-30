@@ -37,7 +37,7 @@ async function exportBackup() {
       includeKey: includeKey.value,
     })
     const stamp = new Date().toISOString().slice(0, 10)
-    downloadBlob(blob, '知台备份-' + stamp + '.json')
+    downloadBlob(blob, 'MindGap-备份-' + stamp + '.json')
     toast('备份已导出（' + size(blob.size) + '）', { tone: 'success' })
   } catch (error) {
     toast(error instanceof Error ? error.message : '导出失败，请重试', { tone: 'error' })
@@ -149,7 +149,7 @@ onMounted(refreshUsage)
     <div class="block danger-zone">
       <div>
         <h3>清空数据</h3>
-        <p class="small muted">删除这台电脑上知台保存的所有内容，恢复到第一次打开的样子。</p>
+        <p class="small muted">删除这台电脑上 MindGap 保存的所有内容，恢复到第一次打开的样子。</p>
       </div>
       <div class="toolbar">
         <button class="btn danger" :disabled="busy" @click="clearAll">清空全部数据</button>

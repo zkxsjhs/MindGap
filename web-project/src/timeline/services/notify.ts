@@ -39,7 +39,7 @@ export function notifyTimer(title: string, sound: boolean) {
   }
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
   try {
-    new Notification('知台 StudyDock', { body: title, tag: 'studydock-timer' })
+    new Notification('MindGap', { body: title, tag: 'mindgap-timer' })
   } catch {
     toast(title)
   }

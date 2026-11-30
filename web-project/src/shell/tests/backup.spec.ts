@@ -3,15 +3,15 @@
 import { expect, it } from 'vitest'
 import { inspectBackup, summarize } from '../services/backup'
 
-it('拒绝非 JSON 和不是知台导出的文件', () => {
+it('拒绝非 JSON 和不是 MindGap 导出的文件', () => {
   expect(() => inspectBackup('不是 JSON')).toThrow('有效的 JSON')
-  expect(() => inspectBackup('{"app":"other","stores":{}}')).toThrow('不是知台导出的备份')
+  expect(() => inspectBackup('{"app":"other","stores":{}}')).toThrow('不是 MindGap 导出的备份')
 })
 
 it('统计备份里的课程、笔记、代码、课件和专注记录', () => {
   const backup = inspectBackup(
     JSON.stringify({
-      app: 'studydock',
+      app: 'mindgap',
       version: 2,
       exportedAt: 1,
       stores: {

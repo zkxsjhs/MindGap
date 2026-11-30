@@ -14,6 +14,7 @@ import { openAi } from '../../notes-code-ai/services/aiBus'
 import { useNow } from '../composables/useNow'
 import FocusCard from '../components/home/FocusCard.vue'
 import StudyIcon from '../../shell/components/base/StudyIcon.vue'
+import { currentUser } from '../../shell/services/users'
 
 const router = useRouter()
 const schedule = useScheduleStore()
@@ -38,6 +39,10 @@ const greeting = computed(() => {
   if (h < 13) return '中午好'
   if (h < 18) return '下午好'
   return '晚上好'
+})
+const title = computed(() => {
+  const name = currentUser.value?.name
+  return name ? greeting.value + '，' + name : greeting.value
 })
 const date = computed(() =>
   new Intl.DateTimeFormat('zh-CN', {
@@ -129,13 +134,20 @@ function ago(ms: number) {
 </script>
 <template>
   <main class="page home">
-    <header class="page-head">
+    <header class="page-head hero">
+      <span
+        v-if="schedule.configured && phase === 'during'"
+        class="week-mark num"
+        aria-hidden="true"
+      >
+        {{ week }}
+      </span>
       <div>
-        <h1>{{ greeting }}</h1>
+        <h1>{{ title }}</h1>
         <p class="sub">
           {{ date }}
           <template v-if="schedule.configured">
-            <span v-if="phase === 'during'" class="week num">第 {{ week }} 周</span>
+            <span v-if="phase === 'during'" class="week num marker-stroke">第 {{ week }} 周</span>
             <span v-else-if="phase === 'before'" class="week">距开学还有 {{ 1 - week }} 周</span>
             <span v-else class="week">本学期已结束</span>
           </template>
@@ -146,7 +158,7 @@ function ago(ms: number) {
     <section v-if="showGuide" class="guide card">
       <div class="guide-head">
         <div>
-          <h2>开始使用知台</h2>
+          <h2>开始使用 MindGap</h2>
           <p class="small muted">
             完成这几步，课表、课件和 AI 就能连在一起用。已完成 {{ doneCount }} / {{ steps.length }}
           </p>
@@ -166,9 +178,12 @@ function ago(ms: number) {
     </section>
 
     <div class="top-grid">
-      <section class="card today">
+      <section class="card today tape" data-tone="schedule">
         <div class="card-head">
-          <h2>今天的课</h2>
+          <h2>
+            <span class="tile"><StudyIcon name="schedule" :size="17" /></span>
+            今天的课
+          </h2>
           <RouterLink to="/schedule">课程表</RouterLink>
         </div>
         <template v-if="status.rows.length">
@@ -183,7 +198,11 @@ function ago(ms: number) {
                 {{ r.startTime }}
                 <small>{{ r.endTime }}</small>
               </span>
-              <RouterLink class="lesson" :to="'/schedule?course=' + r.course.id">
+              <RouterLink
+                class="lesson"
+                :class="{ beam: rowState(r.startTime, r.endTime) === 'now' }"
+                :to="'/schedule?course=' + r.course.id"
+              >
                 <b>{{ r.course.name }}</b>
                 <small>
                   {{
@@ -229,9 +248,12 @@ function ago(ms: number) {
     </div>
 
     <div class="bottom-grid">
-      <section class="card">
+      <section class="card" data-tone="library">
         <div class="card-head">
-          <h2>继续阅读</h2>
+          <h2>
+            <span class="tile"><StudyIcon name="library" :size="17" /></span>
+            继续阅读
+          </h2>
           <RouterLink to="/library">课件库</RouterLink>
         </div>
         <div v-if="recent.length" class="files">
@@ -260,9 +282,12 @@ function ago(ms: number) {
           <RouterLink class="btn" to="/library?import=1">导入课件</RouterLink>
         </div>
       </section>
-      <section class="card">
+      <section class="card" data-tone="notes">
         <div class="card-head">
-          <h2>最近的笔记</h2>
+          <h2>
+            <span class="tile"><StudyIcon name="notes" :size="17" /></span>
+            最近的笔记
+          </h2>
           <RouterLink to="/notes">全部笔记</RouterLink>
         </div>
         <div v-if="lastNotes.length" class="notes">
@@ -287,7 +312,7 @@ function ago(ms: number) {
     </div>
 
     <button v-if="aiStatus(settings.ai) !== 'off'" class="ask card" @click="openAi()">
-      <StudyIcon name="ai" :size="20" />
+      <span class="tile ai"><StudyIcon name="ai" :size="19" /></span>
       <span>有问题想问？AI 助手会结合你正在看的课件、笔记或代码来回答。</span>
       <StudyIcon name="arrow" :size="18" />
     </button>
@@ -301,13 +326,43 @@ function ago(ms: number) {
 .home > .page-head {
   margin-bottom: 0.25rem;
 }
+/* 首页抬头：大号问候 + 背景里一枚晨光渐变的周次数字，像撕页日历 */
+.hero {
+  position: relative;
+  min-height: 7.5rem;
+  padding-top: 0.75rem;
+  align-items: center;
+}
+.hero h1 {
+  font-size: clamp(2.1rem, 4.2vw, 3.2rem);
+}
+.week-mark {
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: clamp(6rem, 13vw, 10.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--tone-today) 45%, transparent);
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--tone-today) 34%, transparent) 10%,
+    color-mix(in srgb, var(--tone-notes) 22%, transparent) 45%,
+    color-mix(in srgb, var(--tone-library) 10%, transparent) 70%,
+    transparent 92%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  pointer-events: none;
+  user-select: none;
+}
 .week {
   margin-left: 0.6rem;
-  padding: 0.05rem 0.5rem;
-  border-radius: 6px;
-  background: var(--marker-soft);
-  color: var(--marker-ink);
-  font-weight: 650;
+  padding: 0.05rem 0.4rem;
+  font-weight: 700;
 }
 .guide {
   border-color: color-mix(in srgb, var(--marker) 60%, var(--line));
@@ -370,18 +425,39 @@ function ago(ms: number) {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 1rem;
 }
+/* 今天的课：左边一条时间轴，每节课在轴上有一颗课程色的圆点 */
 .timeline {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.4rem;
+  gap: 0.5rem;
+  background: linear-gradient(var(--line-strong), var(--line-strong)) calc(3.4rem + 0.6rem) 0.9rem /
+    1px calc(100% - 1.8rem) no-repeat;
 }
 .timeline li {
+  position: relative;
   display: grid;
   grid-template-columns: 3.4rem minmax(0, 1fr);
-  gap: 0.75rem;
+  gap: 1.2rem;
   align-items: stretch;
+}
+.timeline li::after {
+  content: '';
+  position: absolute;
+  left: calc(3.4rem + 0.6rem - 4.5px);
+  top: 0.8rem;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 3px var(--surface);
+}
+.timeline li.now::after {
+  background: var(--marker);
+  box-shadow:
+    0 0 0 3px var(--surface),
+    0 0 12px 2px color-mix(in srgb, var(--marker) 80%, transparent);
 }
 .t {
   display: grid;
@@ -397,14 +473,28 @@ function ago(ms: number) {
   font-weight: 400;
 }
 .lesson {
+  position: relative;
   display: grid;
   gap: 0.2rem;
-  padding: 0.6rem 0.8rem;
+  padding: 0.65rem 0.9rem;
   border-radius: var(--r-md);
-  background: color-mix(in srgb, var(--c) 12%, var(--surface));
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--c) 16%, var(--surface)),
+    color-mix(in srgb, var(--c) 5%, var(--surface))
+  );
   box-shadow: inset 3px 0 0 var(--c);
   color: var(--ink);
   text-decoration: none !important;
+  transition:
+    transform 0.25s var(--ease),
+    box-shadow 0.25s;
+}
+.lesson:hover {
+  transform: translateX(3px);
+  box-shadow:
+    inset 3px 0 0 var(--c),
+    0 10px 22px -16px var(--c);
 }
 .lesson small {
   color: var(--ink-2);
@@ -414,7 +504,16 @@ function ago(ms: number) {
   opacity: 0.55;
 }
 .timeline li.now .lesson {
-  outline: 2px solid var(--marker);
+  box-shadow:
+    inset 3px 0 0 var(--c),
+    0 12px 28px -16px var(--marker);
+}
+/* 正在上的课：一段荧光笔黄的光沿边框绕行 */
+.timeline li.now .lesson {
+  --beam-a: var(--marker);
+  --beam-b: var(--marker);
+  --beam-w: 2px;
+  outline: 1px solid color-mix(in srgb, var(--marker) 55%, transparent);
 }
 .timeline li.now .t {
   color: var(--marker-ink);
@@ -476,14 +575,30 @@ function ago(ms: number) {
   place-items: center;
   width: 38px;
   height: 46px;
-  border-radius: 4px 10px 4px 4px;
-  background: var(--pine-soft);
+  border-radius: 4px 12px 4px 4px;
+  background: linear-gradient(
+    200deg,
+    color-mix(in srgb, var(--pine) 20%, var(--surface)),
+    var(--pine-soft) 60%
+  );
   color: var(--pine-ink);
   font: 700 0.68rem var(--font-num);
   flex-shrink: 0;
+  box-shadow:
+    var(--sheet-edge),
+    3px 3px 0 -1px var(--surface-3),
+    3px 3px 0 0 var(--line);
+  transition: transform 0.3s var(--ease-spring);
+}
+.file:hover .type {
+  transform: rotate(-4deg) translateY(-2px);
 }
 .type.pptx {
-  background: color-mix(in srgb, var(--file-pptx) 16%, var(--surface));
+  background: linear-gradient(
+    200deg,
+    color-mix(in srgb, var(--file-pptx) 26%, var(--surface)),
+    color-mix(in srgb, var(--file-pptx) 12%, var(--surface)) 60%
+  );
   color: var(--file-pptx);
 }
 .meta {
@@ -529,14 +644,25 @@ function ago(ms: number) {
   text-align: left;
   color: var(--ink-2);
   cursor: pointer;
+  background:
+    radial-gradient(60% 160% at 0% 50%, var(--tone-ai-soft), transparent 70%), var(--surface);
 }
 .ask:hover {
-  border-color: var(--pine);
+  border-color: color-mix(in srgb, var(--tone-ai) 40%, var(--line));
 }
-.ask svg:first-child {
-  color: var(--pine);
+.ask .tile {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
 }
-.ask span {
+.ask > svg {
+  color: var(--tone-ai);
+  transition: transform 0.3s var(--ease-spring);
+}
+.ask:hover > svg {
+  transform: translateX(4px);
+}
+.ask > span:not(.tile) {
   flex: 1;
 }
 @media (max-width: 900px) {

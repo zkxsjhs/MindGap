@@ -28,7 +28,7 @@ const course = ref(
   typeof route.query.course === 'string' && !route.params.id ? route.query.course : '',
 )
 const tag = ref('')
-const sort = ref<'updatedAt' | 'createdAt' | 'title'>('updatedAt')
+const sort = ref<'updatedAt' | 'createdAt' | 'oldest' | 'title'>('updatedAt')
 const page = ref(1)
 const showFilters = ref(!!course.value)
 
@@ -71,7 +71,11 @@ const filtered = computed(() => {
   )
   const key = sort.value
   list.sort((a, b) =>
-    key === 'title' ? a.title.localeCompare(b.title, 'zh-CN', { numeric: true }) : b[key] - a[key],
+    key === 'title'
+      ? a.title.localeCompare(b.title, 'zh-CN', { numeric: true })
+      : key === 'oldest'
+        ? a.createdAt - b.createdAt
+        : b[key] - a[key],
   )
   // 置顶的笔记始终排在最前（排序是稳定的，置顶内部仍按所选方式排列）
   return list.sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned))
@@ -182,9 +186,10 @@ function clearFilters() {
             <option v-for="t in allTags" :key="t" :value="t">#{{ t }}</option>
           </select>
           <select v-model="sort" aria-label="排序">
-            <option value="updatedAt">按最近编辑排序</option>
-            <option value="createdAt">按创建时间排序</option>
-            <option value="title">按标题排序</option>
+            <option value="updatedAt">最近编辑的在前</option>
+            <option value="createdAt">最近创建的在前</option>
+            <option value="oldest">最早创建的在前</option>
+            <option value="title">按标题</option>
           </select>
         </div>
 
@@ -392,8 +397,12 @@ li + li {
   text-decoration: none;
 }
 .note-item.active {
-  background: var(--pine-soft);
-  box-shadow: inset 3px 0 0 var(--pine);
+  background: linear-gradient(
+    90deg,
+    var(--tone-soft),
+    color-mix(in srgb, var(--tone-soft) 35%, var(--surface))
+  );
+  box-shadow: inset 3px 0 0 var(--tone);
 }
 li:has(.active) + li,
 li:has(+ li .active) {

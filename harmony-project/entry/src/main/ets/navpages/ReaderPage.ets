@@ -1,4 +1,4 @@
-// 原生 H0 阅读页。Navigation 传入文件 ID 和页码，ArkWeb 负责绘制，ArkUI 显示读取进度及当前页文字。
+// 原生阅读页。Navigation 传入文件 ID 和页码，ArkWeb 负责绘制，ArkUI 显示读取进度及当前页文字。
 import { common } from '@kit.AbilityKit'
 import { webview } from '@kit.ArkWeb'
 import { StudyFile } from '../model/Models'

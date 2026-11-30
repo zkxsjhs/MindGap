@@ -163,7 +163,7 @@ defineExpose({
   position: relative;
   overflow: auto;
   padding: clamp(0.75rem, 2vw, 1.5rem);
-  background: var(--surface-3);
+  background: transparent;
 }
 /* 宿主宽度固定为可用宽度（放大后的画布向右溢出并滚动），避免尺寸监听反复重绘 */
 .paper {
@@ -177,7 +177,7 @@ defineExpose({
 .paper > :deep(*) {
   display: block;
   margin: 0 auto;
-  box-shadow: var(--shadow-2);
+  box-shadow: var(--shadow-lift);
   border-radius: 2px;
   background: var(--paper-page);
 }

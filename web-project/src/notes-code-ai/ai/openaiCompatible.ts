@@ -1,16 +1,16 @@
 // 兼容服务共享请求格式，取消、超时和有限重试覆盖读取响应正文的全过程。
-// 请求可以直连服务商，也可以经知台本机代理转发（避开浏览器跨域限制）。
+// 请求可以直连服务商，也可以经 MindGap 本机代理转发（避开浏览器跨域限制）。
 import type { AiSettings } from '../../shell/types/models'
 import type { AiProvider, RequestData } from './provider'
 import { delay } from './provider'
 import { extractJson, textField } from '../core/extractJson'
 import { endpoint, isLocalUrl } from './endpoint'
 
-const PROXY_PREFIX = '__studydock/'
+const PROXY_PREFIX = '__mindgap/'
 
 let proxyProbe: Promise<boolean> | undefined
 
-// 只有用「1-启动知台」或「2-开发模式」打开时才有本机代理；静态部署（如 GitHub Pages）没有。
+// 只有用「1-启动MindGap」或「2-开发模式」打开时才有本机代理；静态部署（如 GitHub Pages）没有。
 export function localProxyAvailable(): Promise<boolean> {
   if (typeof location === 'undefined' || !/^https?:$/.test(location.protocol))
     return Promise.resolve(false)
@@ -22,7 +22,7 @@ export function localProxyAvailable(): Promise<boolean> {
       })
       if (!response.ok) return false
       const body = (await response.json()) as { app?: string }
-      return body.app === 'studydock'
+      return body.app === 'mindgap'
     } catch {
       return false
     }
@@ -145,8 +145,8 @@ export async function send(
   let url = base + (op === 'chat' ? '/chat/completions' : '/models')
   if (route === 'local') {
     url = import.meta.env.BASE_URL + PROXY_PREFIX + 'ai/' + op
-    headers['X-StudyDock'] = '1'
-    headers['X-StudyDock-Target'] = base
+    headers['X-MindGap'] = '1'
+    headers['X-MindGap-Target'] = base
   }
   try {
     const response = await fetch(url, {
@@ -162,8 +162,8 @@ export async function send(
     if (error instanceof TypeError)
       throw new AiRequestError(
         route === 'local'
-          ? '本机代理没有响应，请确认知台启动窗口仍然开着。'
-          : '浏览器无法直接访问这个服务（多半是跨域限制或网络问题）。请用「1-启动知台」或「2-开发模式」打开知台，它们自带本机转发；或者检查网络后重试。',
+          ? '本机代理没有响应，请确认 MindGap 启动窗口仍然开着。'
+          : '浏览器无法直接访问这个服务（多半是跨域限制或网络问题）。请用「1-启动MindGap」或「2-开发模式」打开 MindGap，它们自带本机转发；或者检查网络后重试。',
       )
     throw error
   }

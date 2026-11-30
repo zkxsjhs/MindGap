@@ -1,5 +1,6 @@
-/* 全局基础样式：排版、控件、通用布局。页面专属样式写在各自组件里。 */
+/* 全局基础样式：排版、控件、通用布局。页面专属样式写在各自组件里；桌面背景、光效和动效在 effects.css。 */
 @import './tokens.css';
+@import './effects.css';
 
 * {
   box-sizing: border-box;
@@ -56,15 +57,16 @@ p {
   margin: 0;
 }
 h1 {
-  font-size: clamp(1.55rem, 2.4vw, 1.95rem);
-  line-height: 1.25;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: clamp(1.75rem, 2.9vw, 2.4rem);
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.025em;
 }
 h2 {
-  font-size: 1.05rem;
+  font-size: 1.06rem;
   line-height: 1.4;
-  font-weight: 650;
+  font-weight: 700;
+  letter-spacing: -0.005em;
 }
 h3 {
   font-size: 0.95rem;
@@ -77,7 +79,7 @@ img {
 :focus-visible {
   outline: 2px solid var(--pine);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 ::selection {
   background: var(--marker-soft);
@@ -107,13 +109,22 @@ textarea {
   width: 100%;
   min-width: 0;
   min-height: 40px;
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem 0.8rem;
   border: 1px solid var(--line-strong);
   border-radius: var(--r-md);
   background: var(--surface);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink) 5%, transparent);
   transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
+    border-color 0.18s,
+    box-shadow 0.18s,
+    background 0.18s;
+}
+select {
+  appearance: none;
+  padding-right: 2rem;
+  background:
+    var(--chevron) right 0.6rem center / 15px no-repeat,
+    var(--surface);
 }
 textarea {
   resize: vertical;
@@ -134,7 +145,7 @@ select:focus,
 textarea:focus {
   outline: none;
   border-color: var(--pine);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pine) 18%, transparent);
+  box-shadow: var(--ring);
 }
 input[aria-invalid='true'],
 textarea[aria-invalid='true'],
@@ -152,11 +163,51 @@ input[type='radio'],
 input[type='range'] {
   accent-color: var(--pine);
 }
+/* 复选框与单选框：自绘外观，保留原生语义和键盘操作 */
 input[type='checkbox'],
 input[type='radio'] {
-  width: 17px;
-  height: 17px;
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
   margin: 0;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  vertical-align: -0.2em;
+  transition:
+    background 0.18s,
+    border-color 0.18s,
+    transform 0.18s var(--ease-spring);
+}
+input[type='radio'] {
+  border-radius: 50%;
+}
+input[type='checkbox']:hover:not(:disabled),
+input[type='radio']:hover:not(:disabled) {
+  border-color: var(--pine);
+}
+input[type='checkbox']:checked {
+  border-color: var(--pine);
+  background:
+    var(--check) center / 82% no-repeat,
+    var(--grad-pine);
+  animation: tick-pop 0.28s var(--ease-spring);
+}
+input[type='radio']:checked {
+  border-color: var(--pine);
+  background: radial-gradient(circle, var(--on-pine) 0 3px, transparent 3.5px), var(--grad-pine);
+}
+input[type='checkbox']:focus-visible,
+input[type='radio']:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+@keyframes tick-pop {
+  40% {
+    transform: scale(0.86);
+  }
 }
 input[type='color'] {
   width: 40px;
@@ -200,45 +251,76 @@ p[role='alert'] {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
+  position: relative;
   min-height: 38px;
   padding: 0.45rem 0.95rem;
   border: 1px solid var(--line-strong);
   border-radius: var(--r-md);
   background: var(--surface);
   color: var(--ink);
+  box-shadow:
+    var(--sheet-edge),
+    0 1px 2px color-mix(in srgb, var(--ink) 7%, transparent);
   font-size: 0.9rem;
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
   text-decoration: none !important;
   transition:
-    background 0.15s,
-    border-color 0.15s,
-    transform 0.1s;
+    background 0.18s,
+    border-color 0.18s,
+    box-shadow 0.18s,
+    transform 0.18s var(--ease);
 }
 .btn:hover {
   background: var(--surface-2);
-  border-color: var(--muted);
+  border-color: color-mix(in srgb, var(--pine) 35%, var(--line-strong));
 }
 .btn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.985);
 }
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
+/* 主按钮：松墨渐变 + 底边厚度 + 掠过的高光（按下时像按下一颗键帽） */
 .btn.primary {
-  background: var(--pine);
-  border-color: var(--pine);
+  overflow: hidden;
+  background: var(--grad-pine);
+  border-color: var(--pine-edge);
   color: var(--on-pine);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--on-pine) 22%, transparent),
+    0 2px 0 var(--pine-edge),
+    var(--glow-pine);
+}
+.btn.primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--shine);
+  transform: translateX(-120%);
+  pointer-events: none;
 }
 .btn.primary:hover:not(:disabled) {
-  background: var(--pine-strong);
-  border-color: var(--pine-strong);
+  background: var(--grad-pine);
+  border-color: var(--pine-edge);
+  transform: translateY(-1px);
+}
+.btn.primary:hover:not(:disabled)::after {
+  transform: translateX(120%);
+  transition: transform 0.7s var(--ease);
+}
+.btn.primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--on-pine) 18%, transparent),
+    0 0 0 var(--pine-edge);
 }
 .btn.ghost {
   border-color: transparent;
   background: transparent;
+  box-shadow: none;
 }
 .btn.ghost:hover:not(:disabled) {
   background: var(--surface-3);
@@ -254,6 +336,7 @@ p[role='alert'] {
   background: var(--danger);
   border-color: var(--danger);
   color: var(--on-danger);
+  box-shadow: 0 8px 18px -10px var(--danger);
 }
 .btn.sm {
   min-height: 32px;
@@ -285,12 +368,30 @@ p[role='alert'] {
 }
 
 /* ---------- 通用组件 ---------- */
+/* 卡片是铺在方格桌面上的一张纸：细边、上沿高光、带松墨色调的投影；
+   光标经过时，台灯光跟着光标照亮纸面（坐标由 useSpotlight 写入 --sx / --sy）。 */
 .card {
-  background: var(--surface);
+  background:
+    radial-gradient(
+        520px circle at var(--sx, 50%) var(--sy, -30%),
+        color-mix(in srgb, var(--spot) var(--spot-o), transparent),
+        transparent 62%
+      )
+      no-repeat,
+    var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  padding: clamp(1rem, 1.6vw, 1.35rem);
+  padding: clamp(1rem, 1.7vw, 1.45rem);
   min-width: 0;
+  box-shadow: var(--sheet-edge), var(--shadow-sheet);
+  transition:
+    --spot-o 0.35s var(--ease),
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+.card:hover {
+  --spot-o: 100%;
+  border-color: color-mix(in srgb, var(--pine) 22%, var(--line));
 }
 .card-head {
   display: flex;
@@ -330,9 +431,20 @@ button.chip:hover {
 .chip[aria-pressed='true'],
 .chip.active {
   background: var(--pine-soft);
-  border-color: color-mix(in srgb, var(--pine) 40%, transparent);
+  border-color: color-mix(in srgb, var(--pine) 45%, transparent);
   color: var(--pine-ink);
   font-weight: 600;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pine) 9%, transparent);
+}
+.chip {
+  transition:
+    background 0.18s,
+    border-color 0.18s,
+    box-shadow 0.18s,
+    transform 0.18s var(--ease-spring);
+}
+button.chip:active {
+  transform: scale(0.96);
 }
 .chip .dot,
 .dot {
@@ -399,6 +511,7 @@ kbd {
   gap: 2px;
   border-radius: var(--r-md);
   background: var(--surface-3);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent);
 }
 .seg button {
   border: 0;
@@ -411,10 +524,21 @@ kbd {
   color: var(--muted);
   min-height: 30px;
 }
+.seg button {
+  transition:
+    background 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
+}
+.seg button:hover {
+  color: var(--ink);
+}
 .seg button[aria-pressed='true'] {
   background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--shadow-1);
+  color: var(--pine-ink);
+  box-shadow:
+    var(--sheet-edge),
+    0 1px 3px color-mix(in srgb, var(--ink) 14%, transparent);
 }
 
 .progress {
@@ -427,7 +551,14 @@ kbd {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--pine);
+  /* 进度条用所在栏目的颜色（--tone 由外壳或卡片提供） */
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tone, var(--pine)) 50%, var(--surface)),
+    var(--tone, var(--pine))
+  );
+  box-shadow: 0 0 8px color-mix(in srgb, var(--tone, var(--pine)) 45%, transparent);
+  transition: width 0.5s var(--ease);
 }
 
 .empty {
@@ -435,10 +566,11 @@ kbd {
   justify-items: center;
   text-align: center;
   gap: 0.65rem;
-  padding: clamp(1.75rem, 5vw, 3.25rem) 1rem;
-  border: 1px dashed var(--line-strong);
+  padding: clamp(1.75rem, 5vw, 3.5rem) 1rem;
+  border: 1.5px dashed var(--line-strong);
   border-radius: var(--r-lg);
   background:
+    radial-gradient(60% 70% at 50% 0%, var(--lamp-soft), transparent 70%),
     linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 100% 22px,
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 22px 100%,
     var(--surface-2);
@@ -459,12 +591,17 @@ kbd {
 .empty-icon {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  color: var(--pine);
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, var(--surface), var(--tone-soft, var(--surface)));
+  border: 1px solid color-mix(in srgb, var(--tone, var(--pine)) 20%, var(--line));
+  color: var(--tone, var(--pine));
+  transform: rotate(-4deg);
+  box-shadow:
+    var(--sheet-edge),
+    0 12px 26px -14px color-mix(in srgb, var(--tone, var(--pine)) 65%, transparent),
+    0 0 0 6px color-mix(in srgb, var(--tone, var(--pine)) 8%, transparent);
 }
 
 .skeleton {
@@ -549,9 +686,9 @@ kbd {
   margin-bottom: 1.25rem;
 }
 .page-head .sub {
-  margin-top: 0.3rem;
+  margin-top: 0.45rem;
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: 0.94rem;
 }
 
 /* ---------- 列表与分页 ---------- */
@@ -783,9 +920,11 @@ kbd {
   padding: 0.35rem;
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-3);
-  animation: menu-in 0.14s var(--ease);
+  background: var(--glass-strong);
+  backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: var(--sheet-edge), var(--shadow-3);
+  animation: menu-in 0.2s var(--ease-spring);
+  transform-origin: top;
 }
 .menu.right {
   right: 0;
@@ -843,6 +982,6 @@ kbd {
 @keyframes menu-in {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(-6px) scale(0.97);
   }
 }

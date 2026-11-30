@@ -66,7 +66,7 @@ function exportTests(): void {
     expect(ics.includes('SUMMARY:网络\\,实验\\;讨论\\\\课\\n实践')).assertTrue()
     expect(ics.includes('DTSTAMP:20260831T000000Z')).assertTrue()
     expect(ics.includes('TRIGGER:-PT10M')).assertTrue()
-    expect(ics.includes('UID:cs-ds-0-3@studydock')).assertTrue()
+    expect(ics.includes('UID:cs-ds-0-3@mindgap')).assertTrue()
     const long = 'SUMMARY:' + exportSample.longTitle
     const lines = foldIcsLine(long).split('\r\n')
     expect(lines.length > 1).assertTrue()
@@ -134,7 +134,7 @@ function materialTests(): void {
 }
 
 export default function sharedCoreTest(): void {
-  describe('StudyDockSharedCore', () => {
+  describe('MindGapSharedCore', () => {
     scheduleTests()
     exportTests()
     listTests()

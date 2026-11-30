@@ -1,0 +1,446 @@
+/* 桌面背景与光效：方格纸桌面、台灯光、栏目极光、彩色索引贴、流动描边、进场动画。
+   做法参考 Aceternity UI（Grid Background、Spotlight、Card Spotlight、Moving Border）和 Uiverse 的按钮质感，
+   全部用 CSS 变量重写，不引入依赖；减少动态效果的系统设置下自动停用动画（见 base.css）。 */
+
+/* ---------- 桌面 ---------- */
+/* App.vue 里的 .desk 固定铺在所有内容后面：方格纸 + 左上角的台灯 + 跟随光标的柔光 + 纸面颗粒 */
+.desk {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      620px circle at var(--mx, 70%) var(--my, -10%),
+      var(--desk-spot),
+      transparent 65%
+    ),
+    radial-gradient(60vw 48vh at 8% -6%, var(--lamp), transparent 70%),
+    radial-gradient(50vw 40vh at 100% 105%, var(--lamp-soft), transparent 70%), var(--bg);
+}
+.desk::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--desk-grid-major) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(90deg, var(--desk-grid-major) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(var(--desk-grid) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, var(--desk-grid) 1px, transparent 1px) 0 0 / 24px 24px;
+  -webkit-mask-image: radial-gradient(130% 90% at 50% 0%, black 30%, transparent 85%);
+  mask-image: radial-gradient(130% 90% at 50% 0%, black 30%, transparent 85%);
+}
+.desk::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--grain);
+  opacity: 0.9;
+}
+
+/* ---------- 彩色索引贴：栏目色 ---------- */
+/* 外壳 .shell 带 data-section（当前栏目），局部元素可以用 data-tone 换成别的栏目色。
+   组件里只用 --tone / --tone-soft / --tone-icon，不直接引用某个栏目。 */
+[data-section='today'],
+[data-tone='today'] {
+  --tone: var(--tone-today);
+  --tone-soft: var(--tone-today-soft);
+  --tone-icon: var(--icon-home);
+}
+[data-section='schedule'],
+[data-tone='schedule'] {
+  --tone: var(--tone-schedule);
+  --tone-soft: var(--tone-schedule-soft);
+  --tone-icon: var(--icon-schedule);
+}
+[data-section='focus'],
+[data-tone='focus'] {
+  --tone: var(--tone-focus);
+  --tone-soft: var(--tone-focus-soft);
+  --tone-icon: var(--icon-focus);
+}
+[data-section='library'],
+[data-tone='library'] {
+  --tone: var(--tone-library);
+  --tone-soft: var(--tone-library-soft);
+  --tone-icon: var(--icon-library);
+}
+[data-section='notes'],
+[data-tone='notes'] {
+  --tone: var(--tone-notes);
+  --tone-soft: var(--tone-notes-soft);
+  --tone-icon: var(--icon-notes);
+}
+[data-section='snippets'],
+[data-tone='snippets'] {
+  --tone: var(--tone-snippets);
+  --tone-soft: var(--tone-snippets-soft);
+  --tone-icon: var(--icon-snippets);
+}
+[data-section='settings'],
+[data-tone='settings'] {
+  --tone: var(--tone-settings);
+  --tone-soft: var(--tone-settings-soft);
+  --tone-icon: var(--icon-settings);
+}
+[data-tone='ai'] {
+  --tone: var(--tone-ai);
+  --tone-soft: var(--tone-ai-soft);
+}
+
+/* 背景极光跟着栏目换颜色：主色在右上，邻近色在左下 */
+[data-section='today'] .desk {
+  --aurora-a: var(--tone-today);
+  --aurora-b: var(--tone-notes);
+}
+[data-section='schedule'] .desk {
+  --aurora-a: var(--tone-schedule);
+  --aurora-b: var(--tone-snippets);
+}
+[data-section='focus'] .desk {
+  --aurora-a: var(--tone-focus);
+  --aurora-b: var(--tone-today);
+}
+[data-section='library'] .desk {
+  --aurora-a: var(--tone-library);
+  --aurora-b: var(--tone-schedule);
+}
+[data-section='notes'] .desk {
+  --aurora-a: var(--tone-notes);
+  --aurora-b: var(--tone-library);
+}
+[data-section='snippets'] .desk {
+  --aurora-a: var(--tone-snippets);
+  --aurora-b: var(--tone-schedule);
+}
+[data-section='settings'] .desk {
+  --aurora-a: var(--tone-settings);
+  --aurora-b: var(--tone-schedule);
+}
+
+/* 极光本体：两团很淡的彩色光，缓慢漂移（减少动态效果时静止） */
+.desk {
+  transition:
+    --aurora-a 0.8s var(--ease),
+    --aurora-b 0.8s var(--ease);
+}
+.aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.aurora::before,
+.aurora::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  animation: aurora-drift 26s var(--ease) infinite alternate;
+}
+.aurora::before {
+  width: 62vw;
+  height: 56vh;
+  right: -14vw;
+  top: -18vh;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--aurora-a) var(--aurora-strength), transparent),
+    transparent
+  );
+}
+.aurora::after {
+  width: 54vw;
+  height: 50vh;
+  left: 6vw;
+  bottom: -22vh;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--aurora-b) calc(var(--aurora-strength) * 0.8), transparent),
+    transparent
+  );
+  animation-duration: 32s;
+  animation-direction: alternate-reverse;
+}
+@keyframes aurora-drift {
+  to {
+    transform: translate(-6vw, 5vh) scale(1.12);
+  }
+}
+
+/* ---------- 图标贴片：卡片标题、设置分组、导航用 ---------- */
+.tile {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--tone-soft);
+  color: var(--tone);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 14%, transparent);
+}
+/* 实心贴片：栏目色渐变 + 一道高光；按钮处于选中状态时，里面的贴片也变实心 */
+.tile.solid,
+[aria-current] > .tile {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--tone) 72%, white),
+    var(--tone) 58%,
+    color-mix(in srgb, var(--tone) 86%, black)
+  );
+  color: var(--on-tone);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 45%, transparent),
+    0 8px 16px -8px color-mix(in srgb, var(--tone) 85%, transparent);
+}
+.tile.ai {
+  background: var(--grad-ai);
+  color: var(--on-tone);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 40%, transparent),
+    var(--glow-ai);
+}
+
+/* ---------- 页面标题贴纸：标题左边贴一张栏目色的方形贴纸 ---------- */
+.page-head:not(.hero) h1,
+.list-head h1 {
+  position: relative;
+  padding-left: 3.6rem;
+}
+.page-head:not(.hero) h1::before,
+.page-head:not(.hero) h1::after,
+.list-head h1::before,
+.list-head h1::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 2.75rem;
+  height: 2.75rem;
+  transform: translateY(-50%) rotate(-5deg);
+  border-radius: 14px;
+}
+.page-head:not(.hero) h1::before,
+.list-head h1::before {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--tone) 70%, white),
+    var(--tone) 55%,
+    color-mix(in srgb, var(--tone) 84%, black)
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 45%, transparent),
+    0 12px 22px -10px color-mix(in srgb, var(--tone) 85%, transparent);
+}
+.page-head:not(.hero) h1::after,
+.list-head h1::after {
+  background: var(--on-tone);
+  -webkit-mask: var(--tone-icon) center / 52% no-repeat;
+  mask: var(--tone-icon) center / 52% no-repeat;
+}
+.list-head h1 {
+  padding-left: 2.6rem;
+}
+/* 列表栏顶部同样染一层栏目色 */
+.list-head {
+  border-radius: calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 0 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--tone-soft) 80%, transparent),
+    transparent
+  );
+}
+.list-head h1::before,
+.list-head h1::after {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 10px;
+}
+
+/* ---------- 彩色卡片：卡片顶部染一层栏目色 ---------- */
+.card[data-tone] {
+  background:
+    radial-gradient(
+        520px circle at var(--sx, 50%) var(--sy, -30%),
+        color-mix(in srgb, var(--spot) var(--spot-o), transparent),
+        transparent 62%
+      )
+      no-repeat,
+    linear-gradient(180deg, color-mix(in srgb, var(--tone-soft) 70%, transparent), transparent 9rem)
+      no-repeat,
+    var(--surface);
+}
+.card[data-tone]:hover {
+  border-color: color-mix(in srgb, var(--tone) 30%, var(--line));
+}
+
+/* ---------- 和纸胶带：把重要的卡片“贴”在桌上 ---------- */
+:where(.tape) {
+  position: relative;
+}
+.tape::after {
+  content: '';
+  position: absolute;
+  top: -11px;
+  left: 1.6rem;
+  width: 88px;
+  height: 22px;
+  transform: rotate(-4deg);
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--tone) var(--tape-strength), transparent) 0 7px,
+    color-mix(in srgb, var(--tone) calc(var(--tape-strength) * 0.6), transparent) 7px 14px
+  );
+  clip-path: polygon(
+    2% 0,
+    98% 0,
+    100% 22%,
+    97% 42%,
+    100% 62%,
+    97% 82%,
+    99% 100%,
+    1% 100%,
+    3% 80%,
+    0 60%,
+    3% 40%,
+    0 20%
+  );
+  pointer-events: none;
+}
+.tape.right::after {
+  left: auto;
+  right: 1.6rem;
+  transform: rotate(5deg);
+}
+
+/* ---------- 颜色选择：一排圆形色块（用户头像颜色等） ---------- */
+/* 头像颜色：一排小圆点。用 fieldset.swatches 提高优先级，免得被 .field 的网格布局盖掉 */
+fieldset.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+fieldset.swatches legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+}
+.swatch {
+  position: relative;
+  cursor: pointer;
+}
+.swatch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.swatch span {
+  display: block;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, white 35%, transparent),
+    0 4px 10px -4px color-mix(in srgb, var(--tone) 80%, transparent);
+  transition: transform 0.25s var(--ease-spring);
+}
+.swatch input:checked + span {
+  transform: scale(1.12);
+  box-shadow:
+    0 0 0 3px var(--surface),
+    0 0 0 5px var(--tone);
+}
+.swatch input:focus-visible + span {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+}
+/* ---------- 玻璃面板 ---------- */
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid var(--line);
+  box-shadow: var(--sheet-edge), var(--shadow-sheet);
+}
+
+/* ---------- 流动描边（Moving Border）---------- */
+/* 给元素加 .beam：一段松墨到荧光笔黄的光沿边框绕行，用于“现在”和最主要的入口。
+   组件里可以改 --beam-a / --beam-b（颜色）、--beam-w（粗细）、--beam-speed（一圈的时间）。 */
+:where(.beam) {
+  position: relative;
+}
+.beam::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--beam-w, 1.5px) * -1);
+  padding: var(--beam-w, 1.5px);
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--beam-angle),
+    transparent 0 52%,
+    var(--beam-a) 70%,
+    var(--beam-b) 84%,
+    transparent 96%
+  );
+  -webkit-mask:
+    linear-gradient(black 0 0) content-box,
+    linear-gradient(black 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: beam-spin var(--beam-speed, 4.5s) linear infinite;
+  pointer-events: none;
+}
+@keyframes beam-spin {
+  to {
+    --beam-angle: 360deg;
+  }
+}
+
+/* ---------- 进场：每次切换页面，内容像一叠纸依次放到桌上（只此一处编排动画） ---------- */
+.page > * {
+  animation: sheet-in 0.55s var(--ease) both;
+}
+.page > :nth-child(2) {
+  animation-delay: 50ms;
+}
+.page > :nth-child(3) {
+  animation-delay: 100ms;
+}
+.page > :nth-child(4) {
+  animation-delay: 150ms;
+}
+.page > :nth-child(n + 5) {
+  animation-delay: 200ms;
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* ---------- 荧光笔：只标“现在” ---------- */
+/* 像用荧光笔在字下面划过的一道，用于本周、当前节次等 */
+.marker-stroke {
+  background: linear-gradient(
+      100deg,
+      transparent 0.2em,
+      var(--marker) 0.35em,
+      color-mix(in srgb, var(--marker) 80%, transparent) calc(100% - 0.4em),
+      transparent calc(100% - 0.2em)
+    )
+    0 70% / 100% 52% no-repeat;
+  color: var(--on-marker);
+}
+:root[data-theme='dark'] .marker-stroke {
+  color: var(--marker-ink);
+  background-image: linear-gradient(
+    100deg,
+    transparent 0.2em,
+    color-mix(in srgb, var(--marker) 45%, transparent) 0.35em,
+    color-mix(in srgb, var(--marker) 30%, transparent) calc(100% - 0.4em),
+    transparent calc(100% - 0.2em)
+  );
+}

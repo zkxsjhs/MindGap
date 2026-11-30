@@ -44,7 +44,7 @@ function appendEvents(lines: string[], course: Course, semester: SemesterConfig,
     for (const week of Array.from(new Set<number>(session.weeks))) {
       if (week < 1 || week > semester.totalWeeks) continue
       const date = dateOfSession(semester.startDate, week, session.dayOfWeek).split('-').join('')
-      lines.push('BEGIN:VEVENT', 'UID:' + escapeIcs(course.id) + '-' + index + '-' + week + '@studydock',
+      lines.push('BEGIN:VEVENT', 'UID:' + escapeIcs(course.id) + '-' + index + '-' + week + '@mindgap',
         'DTSTAMP:' + stamp, 'DTSTART;TZID=Asia/Shanghai:' + date + 'T' + times.start.replace(':','') + '00',
         'DTEND;TZID=Asia/Shanghai:' + date + 'T' + times.end.replace(':','') + '00',
         'SUMMARY:' + escapeIcs(course.name), 'LOCATION:' + escapeIcs(course.location),
@@ -56,7 +56,7 @@ function appendEvents(lines: string[], course: Course, semester: SemesterConfig,
 }
 
 export function buildIcs(semester: SemesterConfig, courses: Course[], opts: IcsOptions = {}): string {
-  const lines: string[] = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//StudyDock//Course Schedule//ZH',
+  const lines: string[] = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MindGap//Course Schedule//ZH',
     'CALSCALE:GREGORIAN','BEGIN:VTIMEZONE','TZID:Asia/Shanghai','BEGIN:STANDARD',
     'DTSTART:19700101T000000','TZOFFSETFROM:+0800','TZOFFSETTO:+0800','TZNAME:CST',
     'END:STANDARD','END:VTIMEZONE']

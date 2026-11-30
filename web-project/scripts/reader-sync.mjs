@@ -7,7 +7,7 @@ import path from 'node:path'
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const source = path.join(root, 'web-project/dist-reader')
 const target = path.join(root, 'harmony-project/entry/src/main/resources/rawfile/reader')
-const manifestName = 'studydock-reader-manifest.json'
+const manifestName = 'mindgap-reader-manifest.json'
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
 async function optionalInfo(file) {
@@ -57,7 +57,7 @@ async function loadManifest() {
   if (!(await optionalInfo(manifest))) return {}
   const parsed = JSON.parse(await readFile(manifest, 'utf8'))
   if (
-    parsed.generator !== 'StudyDock Reader' ||
+    parsed.generator !== 'MindGap Reader' ||
     parsed.version !== 1 ||
     typeof parsed.files !== 'object' ||
     !parsed.files
@@ -90,7 +90,7 @@ async function writeAsset({ output, bytes, exists }) {
     await writeFile(output, bytes, { flag: 'wx' })
     return
   }
-  const temp = output + '.studydock-' + process.pid + '.tmp'
+  const temp = output + '.mindgap-' + process.pid + '.tmp'
   await writeFile(temp, bytes, { flag: 'wx' })
   await rename(temp, output)
 }
@@ -102,7 +102,7 @@ async function main() {
   for (const asset of changed) await writeAsset(asset)
   const output = path.join(target, manifestName)
   const bytes = Buffer.from(
-    JSON.stringify({ generator: 'StudyDock Reader', version: 1, files }, null, 2) + '\n',
+    JSON.stringify({ generator: 'MindGap Reader', version: 1, files }, null, 2) + '\n',
   )
   const exists = Boolean(await optionalInfo(output))
   if (!exists || !(await readFile(output)).equals(bytes))

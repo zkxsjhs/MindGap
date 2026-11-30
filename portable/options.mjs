@@ -3,12 +3,12 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 export const root = fileURLToPath(new URL('../', import.meta.url))
 export const web = path.join(root, 'web-project')
-export const autoOpen = process.env.STUDYDOCK_NO_OPEN !== '1'
+export const autoOpen = process.env.MINDGAP_NO_OPEN !== '1'
 export function portFor(defaultPort) {
-  const value = process.env.STUDYDOCK_PORT ?? String(defaultPort)
+  const value = process.env.MINDGAP_PORT ?? String(defaultPort)
   const port = Number(value)
   if (!/^\d+$/.test(value) || port < 1 || port > 65535) {
-    throw new Error('STUDYDOCK_PORT 需要填写 1 到 65535 的整数。')
+    throw new Error('MINDGAP_PORT 需要填写 1 到 65535 的整数。')
   }
   return port
 }

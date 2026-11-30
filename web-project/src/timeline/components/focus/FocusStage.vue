@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
-  <section ref="stage" class="stage" :class="[tone, { fullscreen }]">
+  <section ref="stage" class="stage" :class="[tone, { fullscreen, beam: tone === 'focus' }]">
     <button
       class="btn ghost icon full"
       :aria-label="fullscreen ? '退出全屏' : '全屏专注'"
@@ -223,6 +223,7 @@ onBeforeUnmount(() => {
   </section>
 </template>
 <style scoped>
+/* 专注舞台：表盘后面亮着一盏台灯；专注进行时，一段荧光笔黄的光沿舞台边缘绕行 */
 .stage {
   position: relative;
   display: grid;
@@ -232,17 +233,31 @@ onBeforeUnmount(() => {
   padding: clamp(1.25rem, 3vw, 2.25rem);
   border-radius: var(--r-xl);
   border: 1px solid var(--line);
-  background: var(--surface);
+  background:
+    radial-gradient(340px circle at 170px 50%, var(--lamp-soft), transparent 70%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 100% 24px,
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 24px 100%,
+    var(--surface);
+  box-shadow: var(--sheet-edge), var(--shadow-sheet);
 }
 .stage.focus {
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--marker-soft) 55%, var(--surface)),
-    var(--surface) 60%
-  );
+  background:
+    radial-gradient(360px circle at 170px 50%, var(--lamp), transparent 70%),
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--marker-soft) 45%, transparent),
+      transparent 60%
+    ),
+    var(--surface);
+}
+.stage.focus {
+  --beam-a: var(--marker);
+  --beam-b: var(--marker);
+  --beam-speed: 6s;
 }
 .stage.break {
-  background: linear-gradient(160deg, var(--pine-soft), var(--surface) 60%);
+  background:
+    radial-gradient(360px circle at 170px 50%, var(--pine-soft), transparent 70%), var(--surface);
 }
 .full {
   position: absolute;
@@ -255,10 +270,13 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 .clock {
-  font-size: 4.2rem;
+  font-size: 4.4rem;
   line-height: 1;
   font-weight: 600;
   letter-spacing: -0.01em;
+}
+.stage.focus .clock {
+  text-shadow: 0 0 24px color-mix(in srgb, var(--marker) 55%, transparent);
 }
 .cycle {
   display: flex;
@@ -274,6 +292,7 @@ onBeforeUnmount(() => {
 .cycle i.done {
   background: var(--marker);
   border-color: var(--marker);
+  box-shadow: 0 0 8px var(--marker);
 }
 .controls {
   display: grid;
@@ -309,8 +328,9 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
 }
 .main {
-  min-height: 46px;
-  padding: 0 1.4rem;
+  flex-direction: row;
+  min-height: 48px;
+  padding: 0 1.5rem;
   font-size: 1rem;
 }
 .key-hint {

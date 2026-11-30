@@ -39,7 +39,7 @@ it('自动进入休息并能继续下一次专注', () => {
   const settings = { ...defaultTimerSettings, autoStartNext: true }
   const focus = timerReducer(
     idleTimer(),
-    { type: 'start', title: '练习', fileId: 'demo-pdf' },
+    { type: 'start', title: '练习', fileId: 'file-1' },
     epoch,
     settings,
   ).state
@@ -47,7 +47,7 @@ it('自动进入休息并能继续下一次专注', () => {
   expect(rest.endAt).toBe(focus.endAt + 300_000)
   const next = timerReducer(rest, { type: 'tick' }, rest.endAt, settings)
   expect(next.record).toBeNull()
-  expect(next.state).toMatchObject({ phase: 'focusing', title: '练习', fileId: 'demo-pdf' })
+  expect(next.state).toMatchObject({ phase: 'focusing', title: '练习', fileId: 'file-1' })
 })
 
 it('启动后修改设置，对本轮仍按启动时的时长记账', () => {

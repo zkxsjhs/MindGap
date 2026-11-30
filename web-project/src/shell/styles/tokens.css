@@ -1,22 +1,47 @@
-/* 设计令牌：松墨（主色）、纸面（背景）、荧光笔黄（“现在”标记，只用于当前时刻、当前位置、正在计时）。
-   深色主题由 data-theme="dark" 或系统设置触发；页面只引用这些变量，不写死颜色。 */
+/* 设计令牌：主题是「台灯下的方格本」。松墨（主色）、方格纸（桌面）、荧光笔黄（“现在”标记，只用于当前时刻、
+   正在上的课、正在计时）、台灯光（光标经过处的柔光）。深色主题是「夜读」：墨绿夜色里一盏暖黄台灯。
+   「彩色索引贴」：每个栏目一种颜色（--tone-*），像夹在本子边上的彩色标签，用于导航图标、
+   页面标题贴纸、卡片标题图标、背景极光和空状态；正文、按钮和链接仍然用松墨。
+   深色由 data-theme="dark" 或系统设置触发；页面只引用这些变量，不写死颜色。 */
+@property --spot-o {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+@property --beam-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+/* 背景极光的两种颜色随栏目切换，注册后才能平滑过渡 */
+@property --aurora-a {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --aurora-b {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
 :root {
-  --bg: #f1f4f1;
-  --surface: #ffffff;
-  --surface-2: #f7f9f6;
-  --surface-3: #eaf0ec;
-  --line: #dce4df;
-  --line-strong: #c3cfc8;
-  --ink: #16221d;
-  --ink-2: #374740;
-  --muted: #64746d;
+  --bg: #edf1ec;
+  --surface: #fcfdfb;
+  --surface-2: #f5f8f4;
+  --surface-3: #e8eee9;
+  --line: #dae3dc;
+  --line-strong: #c0cdc5;
+  --ink: #121c18;
+  --ink-2: #34443c;
+  --muted: #61716a;
   --pine: #1f5b4a;
   --pine-strong: #164536;
-  --pine-soft: #e1eee7;
+  --pine-soft: #dfede5;
   --pine-ink: #134032;
   --on-pine: #ffffff;
   --marker: #f4cd45;
-  --marker-soft: #fff3c4;
+  --marker-soft: #fff1bd;
   --marker-ink: #5c4500;
   --danger: #b93a26;
   --danger-soft: #fbe6e1;
@@ -25,7 +50,7 @@
   --success: #23774a;
   --success-soft: #e0f2e7;
   --grid-line: rgba(31, 91, 74, 0.07);
-  --scrim: rgba(12, 26, 20, 0.42);
+  --scrim: rgba(12, 26, 20, 0.36);
 
   /* 写在彩色底上的文字：荧光笔黄、课程色、危险按钮、PPTX 角标 */
   --on-marker: #3d2e00;
@@ -47,15 +72,47 @@
   --code-title: #2459a8;
   --code-attr: #7a5a00;
 
-  --shadow-1: 0 1px 2px rgba(22, 34, 29, 0.06);
-  --shadow-2: 0 10px 28px -12px rgba(22, 34, 29, 0.22);
-  --shadow-3: 0 28px 70px -16px rgba(12, 26, 20, 0.35);
+  /* ---------- 桌面：方格纸 + 台灯 ---------- */
+  --desk-grid: rgba(31, 91, 74, 0.055);
+  --desk-grid-major: rgba(31, 91, 74, 0.085);
+  /* 固定在左上角的台灯光，和跟随光标的柔光 */
+  --lamp: rgba(255, 222, 110, 0.4);
+  --lamp-soft: rgba(255, 236, 170, 0.16);
+  --spot: rgba(255, 208, 80, 0.2);
+  --desk-spot: rgba(255, 246, 205, 0.6);
+  /* 纸面颗粒，极淡 */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.2 0 0 0 0 0.15 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* ---------- 纸张与玻璃 ---------- */
+  --sheet-edge: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --glass: rgba(252, 253, 251, 0.72);
+  --glass-strong: rgba(252, 253, 251, 0.9);
+  --glass-line: rgba(255, 255, 255, 0.75);
+  --shadow-1: 0 1px 2px rgba(18, 28, 24, 0.06);
+  --shadow-sheet:
+    0 1px 1px rgba(18, 28, 24, 0.04), 0 2px 5px -2px rgba(18, 28, 24, 0.06),
+    0 14px 28px -20px rgba(31, 91, 74, 0.28);
+  --shadow-lift: 0 2px 4px rgba(18, 28, 24, 0.05), 0 24px 44px -22px rgba(31, 91, 74, 0.42);
+  --shadow-2: 0 12px 30px -14px rgba(18, 28, 24, 0.24);
+  --shadow-3: 0 30px 70px -18px rgba(12, 26, 20, 0.36);
   --shadow-drop: 0 4px 10px rgba(0, 0, 0, 0.14);
 
-  --r-sm: 6px;
-  --r-md: 10px;
-  --r-lg: 14px;
-  --r-xl: 20px;
+  /* ---------- 按钮与描边 ---------- */
+  --grad-pine: linear-gradient(180deg, #2b7461 0%, #1f5b4a 52%, #1a4f40 100%);
+  --pine-edge: #123a2f;
+  --glow-pine: 0 10px 22px -10px rgba(31, 91, 74, 0.7);
+  --shine: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.3) 50%, transparent 70%);
+  --ring: 0 0 0 3px rgba(31, 91, 74, 0.18);
+  /* 流动描边：松墨 → 青 → 荧光笔黄 */
+  --beam-a: #3aa184;
+  --beam-b: #f4cd45;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%2361716a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+  --r-sm: 7px;
+  --r-md: 11px;
+  --r-lg: 18px;
+  --r-xl: 24px;
 
   --font-ui:
     'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC',
@@ -67,27 +124,64 @@
   --font-code:
     'JetBrains Mono', 'Cascadia Code', 'Cascadia Mono', Consolas, 'SFMono-Regular', monospace;
 
+  /* ---------- 彩色索引贴：栏目色 ---------- */
+  /* 今日=晨光橙、课程表=钢笔蓝、专注=番茄红、课件库=紫罗兰、笔记=便利贴玫红、代码库=青、设置=石板灰、AI=靛紫 */
+  --tone-today: #ec7a2c;
+  --tone-today-soft: #fdebdc;
+  --tone-schedule: #3466d6;
+  --tone-schedule-soft: #e3ebfc;
+  --tone-focus: #e2473f;
+  --tone-focus-soft: #fde4e1;
+  --tone-library: #7452d8;
+  --tone-library-soft: #ede7fd;
+  --tone-notes: #d2427d;
+  --tone-notes-soft: #fce4ee;
+  --tone-snippets: #0d8798;
+  --tone-snippets-soft: #d9f1f4;
+  --tone-settings: #56678a;
+  --tone-settings-soft: #e6eaf3;
+  --tone-ai: #5b4fe0;
+  --tone-ai-soft: #e9e7fd;
+  /* 彩色贴纸上的图标 */
+  --on-tone: #ffffff;
+  --grad-ai: linear-gradient(120deg, #6a4ee0 0%, #4560dc 52%, #157f96 100%);
+  --glow-ai: 0 12px 26px -12px rgba(80, 78, 224, 0.75);
+  /* 背景极光的浓度：浅色主题更淡，避免盖过方格 */
+  --aurora-strength: 36%;
+  /* 和纸胶带的透明度 */
+  --tape-strength: 42%;
+
+  /* ---------- 栏目图标（用作 CSS mask，只取形状）---------- */
+  --icon-home: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.9'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%2010.5%2012%203l9%207.5V20a1%201%200%200%201-1%201h-5v-6H9v6H4a1%201%200%200%201-1-1z'/%3E%3C/svg%3E");
+  --icon-schedule: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.9'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4%206.5A1.5%201.5%200%200%201%205.5%205h13A1.5%201.5%200%200%201%2020%206.5v12a1.5%201.5%200%200%201-1.5%201.5h-13A1.5%201.5%200%200%201%204%2018.5z%20M4%2010h16%20M8.5%203v4%20M15.5%203v4'/%3E%3C/svg%3E");
+  --icon-focus: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.9'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M12%2021a8%208%200%201%200%200-16%208%208%200%200%200%200%2016z%20M12%209v4l2.5%201.5%20M9.5%202.5h5'/%3E%3C/svg%3E");
+  --icon-library: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.9'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%205.5q4.5-1.8%209%201.5%204.5-3.3%209-1.5V19q-4.5-1.8-9%201.5-4.5-3.3-9-1.5z%20M12%207v13.5'/%3E%3C/svg%3E");
+  --icon-notes: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.9'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M6%203h9l4%204v13a1%201%200%200%201-1%201H6a1%201%200%200%201-1-1V4a1%201%200%200%201%201-1z%20M15%203v4h4%20M8.5%2012h7%20M8.5%2016h5'/%3E%3C/svg%3E");
+  --icon-snippets: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.9'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='m8%208-4%204%204%204%20M16%208l4%204-4%204%20M13.5%205l-3%2014'/%3E%3C/svg%3E");
+  --icon-settings: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.9'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4%207h9%20M17%207h3%20M15%205v4%20M4%2017h3%20M11%2017h9%20M9%2015v4'/%3E%3C/svg%3E");
+
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --sidebar-w: 236px;
-  --topbar-h: 58px;
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --sidebar-w: 248px;
+  --topbar-h: 62px;
   color-scheme: light;
 }
 
 :root[data-theme='dark'] {
-  --bg: #0e1512;
-  --surface: #141e1a;
-  --surface-2: #19251f;
-  --surface-3: #21302a;
-  --line: #26352e;
-  --line-strong: #36483f;
-  --ink: #e3ece7;
+  --bg: #0a110e;
+  --surface: #111a16;
+  --surface-2: #16211c;
+  --surface-3: #1d2b25;
+  --line: #22322b;
+  --line-strong: #33473e;
+  --ink: #e5eee9;
   --ink-2: #bccac3;
   --muted: #8c9d95;
   --pine: #5fbd9a;
   --pine-strong: #7fd0b1;
-  --pine-soft: #1b392e;
+  --pine-soft: #183a2e;
   --pine-ink: #a9e4cc;
-  --on-pine: #08211a;
+  --on-pine: #06201a;
   --marker: #e7c24c;
   --marker-soft: #3a3217;
   --marker-ink: #f4dd8e;
@@ -98,7 +192,7 @@
   --success: #6fcf98;
   --success-soft: #16352a;
   --grid-line: rgba(127, 208, 177, 0.06);
-  --scrim: rgba(0, 0, 0, 0.6);
+  --scrim: rgba(0, 0, 0, 0.58);
   --on-danger: #2a0d08;
   --file-pptx: #e8906f;
   --on-file-pptx: #2a120a;
@@ -110,9 +204,56 @@
   --code-comment: #7f938a;
   --code-title: #8fb9ff;
   --code-attr: #e7cf7d;
+
+  --desk-grid: rgba(127, 208, 177, 0.04);
+  --desk-grid-major: rgba(127, 208, 177, 0.065);
+  --lamp: rgba(240, 190, 90, 0.2);
+  --lamp-soft: rgba(240, 190, 90, 0.07);
+  --spot: rgba(240, 196, 110, 0.085);
+  --desk-spot: rgba(240, 196, 110, 0.075);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  --sheet-edge: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  --glass: rgba(17, 26, 22, 0.66);
+  --glass-strong: rgba(17, 26, 22, 0.9);
+  --glass-line: rgba(255, 255, 255, 0.06);
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sheet: 0 1px 2px rgba(0, 0, 0, 0.35), 0 16px 32px -22px rgba(0, 0, 0, 0.9);
+  --shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.4), 0 26px 48px -22px rgba(0, 0, 0, 0.95);
   --shadow-2: 0 12px 30px -12px rgba(0, 0, 0, 0.7);
-  --shadow-3: 0 28px 70px -16px rgba(0, 0, 0, 0.8);
+  --shadow-3: 0 30px 70px -16px rgba(0, 0, 0, 0.85);
   --shadow-drop: 0 4px 12px rgba(0, 0, 0, 0.5);
+
+  --grad-pine: linear-gradient(180deg, #86d8b9 0%, #5fbd9a 55%, #4eab88 100%);
+  --pine-edge: #2c7a5e;
+  --glow-pine: 0 10px 26px -10px rgba(95, 189, 154, 0.55);
+  --shine: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+  --ring: 0 0 0 3px rgba(95, 189, 154, 0.22);
+  --beam-a: #5fbd9a;
+  --beam-b: #e7c24c;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%238c9d95' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%2306201a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+  --tone-today: #f5a462;
+  --tone-today-soft: #362416;
+  --tone-schedule: #88a9f6;
+  --tone-schedule-soft: #19243d;
+  --tone-focus: #f4837a;
+  --tone-focus-soft: #3a1d1c;
+  --tone-library: #ad98f6;
+  --tone-library-soft: #241e3e;
+  --tone-notes: #f08bb5;
+  --tone-notes-soft: #3a1b2a;
+  --tone-snippets: #63cbd8;
+  --tone-snippets-soft: #10303a;
+  --tone-settings: #a5b2cd;
+  --tone-settings-soft: #20273a;
+  --tone-ai: #a596f8;
+  --tone-ai-soft: #231f42;
+  --on-tone: #10150f;
+  --grad-ai: linear-gradient(120deg, #b19ffa 0%, #8ea6f8 52%, #6fd0db 100%);
+  --glow-ai: 0 12px 28px -12px rgba(150, 140, 250, 0.55);
+  --aurora-strength: 24%;
+  --tape-strength: 30%;
   color-scheme: dark;
 }

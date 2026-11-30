@@ -9,12 +9,6 @@ export function fileExtension(name: string) {
   return name.split('.').pop()?.toLowerCase() ?? ''
 }
 
-// 应用自带的两份原创示例课件，供第一次使用时体验阅读器。
-const samples = [
-  { path: 'file/structures', name: '示例课件 · 数据结构.pdf', type: 'pdf' },
-  { path: 'file/networks', name: '示例课件 · 计算机网络.pptx', type: 'pptx' },
-]
-
 export const useFilesStore = defineStore('files', {
   state: () => ({ files: [] as StudyFile[] }),
   actions: {
@@ -39,17 +33,6 @@ export const useFilesStore = defineStore('files', {
         lastOpenedAt: 0,
       })
       return id
-    },
-    async addSamples() {
-      let added = 0
-      for (const sample of samples) {
-        if (this.files.some((file) => file.name === sample.name)) continue
-        const response = await fetch(import.meta.env.BASE_URL + sample.path)
-        if (!response.ok) throw new Error('示例课件读取失败，请检查网络或重新构建项目。')
-        await this.add(await response.blob(), sample.name)
-        added++
-      }
-      return added
     },
     async remove(id: string) {
       const index = this.files.findIndex((file) => file.id === id)

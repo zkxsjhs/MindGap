@@ -34,7 +34,7 @@ function download(blob: Blob, ext: string) {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = '知台-课程表.' + ext
+  link.download = 'MindGap-课程表.' + ext
   link.click()
   window.setTimeout(() => URL.revokeObjectURL(url), 2000)
 }
@@ -150,7 +150,7 @@ async function image(isWallpaper: boolean) {
     <Teleport to="body">
       <div v-if="busy" class="staging" aria-hidden="true">
         <div ref="artwork" class="artwork" :class="{ wallpaper }">
-          <h1>知台 · 第 {{ week }} 周课表</h1>
+          <h1>MindGap · 第 {{ week }} 周课表</h1>
           <div class="days">
             <section v-for="day in days" :key="day.name">
               <h2>{{ day.name }}</h2>

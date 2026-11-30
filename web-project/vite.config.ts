@@ -8,7 +8,7 @@ import { createAiProxy } from './server/aiProxy.mjs'
 
 function aiLocalProxy(): Plugin {
   return {
-    name: 'studydock-ai-local-proxy',
+    name: 'mindgap-ai-local-proxy',
     configureServer(server) {
       server.middlewares.use(createAiProxy())
     },

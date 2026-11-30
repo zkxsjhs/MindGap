@@ -233,6 +233,7 @@ function time(index: number, end = false) {
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   background: var(--surface);
+  box-shadow: var(--sheet-edge), var(--shadow-sheet);
   /* clip 而非 hidden：不形成滚动容器，表头才能吸顶 */
   overflow: clip;
 }
@@ -267,7 +268,12 @@ function time(index: number, end = false) {
   color: var(--muted);
 }
 .day-head.today {
-  background: var(--marker-soft);
+  background: linear-gradient(
+    180deg,
+    var(--marker-soft),
+    color-mix(in srgb, var(--marker-soft) 40%, var(--surface))
+  );
+  box-shadow: inset 0 3px 0 var(--marker);
 }
 .day-head.today span {
   color: var(--marker-ink);
@@ -305,7 +311,7 @@ function time(index: number, end = false) {
   place-items: center;
 }
 .slot.today {
-  background: color-mix(in srgb, var(--marker-soft) 35%, transparent);
+  background: color-mix(in srgb, var(--marker-soft) 30%, transparent);
 }
 .slot:hover,
 .slot:focus-visible {
@@ -322,21 +328,28 @@ function time(index: number, end = false) {
   gap: 0.15rem;
   padding: 0.45rem 0.5rem 0.45rem 0.65rem;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   text-align: left;
   overflow: hidden;
-  background: color-mix(in srgb, var(--c) 15%, var(--surface));
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--c) 22%, var(--surface)),
+    color-mix(in srgb, var(--c) 9%, var(--surface))
+  );
   color: var(--ink);
-  box-shadow: inset 3px 0 0 var(--c);
-  transition:
-    transform 0.12s,
-    box-shadow 0.12s;
-}
-.lesson:hover {
-  transform: translateY(-1px);
   box-shadow:
     inset 3px 0 0 var(--c),
-    var(--shadow-2);
+    inset 0 1px 0 color-mix(in srgb, var(--surface) 70%, transparent),
+    0 1px 2px color-mix(in srgb, var(--c) 25%, transparent);
+  transition:
+    transform 0.25s var(--ease),
+    box-shadow 0.25s;
+}
+.lesson:hover {
+  transform: translateY(-2px) scale(1.015);
+  box-shadow:
+    inset 3px 0 0 var(--c),
+    0 14px 26px -14px var(--c);
 }
 .lesson b {
   font-size: 0.86rem;
@@ -354,6 +367,9 @@ function time(index: number, end = false) {
 .lesson.now {
   outline: 2px solid var(--marker);
   outline-offset: 1px;
+  box-shadow:
+    inset 3px 0 0 var(--c),
+    0 0 18px -2px color-mix(in srgb, var(--marker) 70%, transparent);
 }
 .now-cell {
   position: relative;
@@ -377,6 +393,7 @@ function time(index: number, end = false) {
   height: 8px;
   border-radius: 50%;
   background: var(--marker);
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--marker) 70%, transparent);
 }
 
 .day-board,

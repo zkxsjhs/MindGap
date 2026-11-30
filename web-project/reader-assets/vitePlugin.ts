@@ -33,7 +33,7 @@ const libraries = [
 ]
 
 async function notices(): Promise<string> {
-  const sections = ['StudyDock 离线阅读器的第三方组件与许可证。课件内容由本项目原创。']
+  const sections = ['MindGap 离线阅读器的第三方组件与许可证。课件内容由本项目原创。']
   for (const name of libraries) {
     const directory = path.join(packages, name)
     const meta = JSON.parse(await readFile(path.join(directory, 'package.json'), 'utf8')) as {
@@ -53,7 +53,7 @@ async function notices(): Promise<string> {
 
 export function readerResources(): Plugin {
   return {
-    name: 'studydock-offline-pdf-resources',
+    name: 'mindgap-offline-pdf-resources',
     async generateBundle() {
       for (const group of resources) {
         const directory = path.join(packages, 'pdfjs-dist', group)

@@ -1,5 +1,5 @@
 // 仅向本机提供 web-project/dist 的公开资源；Vue 的页面切换使用 hash 路由。
-// /__studydock/ 下是本机 AI 转发，让浏览器不受模型服务跨域限制。
+// /__mindgap/ 下是本机 AI 转发，让浏览器不受模型服务跨域限制。
 import { createServer } from 'node:http'
 import { realpath, stat, open } from 'node:fs/promises'
 import path from 'node:path'
@@ -69,7 +69,7 @@ async function main() {
       res.writeHead(403).end()
       return
     }
-    if ((req.url || '').startsWith('/__studydock/')) {
+    if ((req.url || '').startsWith('/__mindgap/')) {
       aiProxy(req, res).catch(() => {
         if (res.headersSent) res.destroy()
         else res.writeHead(500).end()
@@ -83,12 +83,12 @@ async function main() {
   })
   server.on('error', error => {
     process.stderr.write(error.code === 'EADDRINUSE'
-      ? '端口已占用。请关闭原预览窗口，或设置 STUDYDOCK_PORT 后重试。\n'
+      ? '端口已占用。请关闭原预览窗口，或设置 MINDGAP_PORT 后重试。\n'
       : '预览启动失败：' + error.message + '\n')
     process.exitCode = 1
   })
   server.listen(port, '127.0.0.1', () => {
-    process.stdout.write('知台预览已启动：' + address + '/\n保持窗口开启，按 Ctrl+C 停止。\n')
+    process.stdout.write('MindGap 已启动：' + address + '/\n保持窗口开启，按 Ctrl+C 停止。\n')
     if (autoOpen && process.platform === 'win32') {
       const opener = spawn('rundll32.exe', ['url.dll,FileProtocolHandler', address + '/'], {detached:true, stdio:'ignore', windowsHide:true})
       opener.on('error', () => process.stderr.write('请手动打开上方网址。\n'))

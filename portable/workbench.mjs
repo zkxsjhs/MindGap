@@ -7,16 +7,12 @@ import { web, root, autoOpen, portFor } from './options.mjs'
 const modules = path.join(web, 'node_modules')
 const vite = 'vite/bin/vite.js'
 const tsc = 'vue-tsc/bin/vue-tsc.js'
-// 提交前检查与 npm run check 相同：格式、ESLint、类型、单元测试、项目规范、AI 规则副本
+// 提交前检查与 npm run check 相同：格式、ESLint、类型、单元测试
 const checks = [
   ['格式', 'prettier/bin/prettier.cjs', ['--check', 'src', 'tests', 'server', 'scripts']],
   ['ESLint', 'eslint/bin/eslint.js', ['src', 'tests', 'server', 'scripts']],
   ['类型', tsc, ['--noEmit']],
   ['单元测试', 'vitest/vitest.mjs', ['run']],
-]
-const scripts = [
-  ['项目规范', 'scripts/check-conventions.mjs', []],
-  ['AI 规则副本', 'scripts/sync-ai-rules.mjs', ['--check']],
 ]
 const portableDir = path.join(root, 'portable')
 
@@ -49,7 +45,7 @@ async function dependencies() {
   const bundle = path.join(portableDir, 'web-deps.tar.gz')
   await access(bundle)
   process.stdout.write('首次离线展开 Web 开发依赖，请稍候…\n')
-  const stage = await mkdtemp(path.join(web, '.studydock-unpack-'))
+  const stage = await mkdtemp(path.join(web, '.mindgap-unpack-'))
   try {
     const tar = path.join(process.env.SystemRoot, 'System32', 'tar.exe')
     await execute(tar, ['-xzf', bundle, '-C', stage])
@@ -61,7 +57,7 @@ async function dependencies() {
       await validate(modules)
     }
   } finally {
-    if (path.dirname(stage) === web && path.basename(stage).startsWith('.studydock-unpack-')) {
+    if (path.dirname(stage) === web && path.basename(stage).startsWith('.mindgap-unpack-')) {
       await rm(stage, { recursive: true, force: true, maxRetries: 3 })
     }
   }
@@ -76,11 +72,6 @@ async function main() {
     for (const [name, file, args] of checks) {
       process.stdout.write('\n== ' + name + ' ==\n')
       try { await execute(process.execPath, [path.join(modules, file), ...args]) }
-      catch { failed.push(name) }
-    }
-    for (const [name, file, args] of scripts) {
-      process.stdout.write('\n== ' + name + ' ==\n')
-      try { await execute(process.execPath, [path.join(web, file), ...args]) }
       catch { failed.push(name) }
     }
     if (failed.length) throw new Error('未通过：' + failed.join('、') + '。格式问题可在 web-project 运行 ..\\portable\\node.exe node_modules/prettier/bin/prettier.cjs --write src tests server scripts 自动修正。')

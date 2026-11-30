@@ -8,6 +8,7 @@ import { CanvasRenderer } from 'echarts/renderers'
 import type { FocusSession } from '../../../shell/types/models'
 import { lastDays } from '../../core/stats'
 import { useSettingsStore } from '../../../shell/stores/settings'
+import StudyIcon from '../../../shell/components/base/StudyIcon.vue'
 use([BarChart, GridComponent, TooltipComponent, CanvasRenderer])
 
 const props = defineProps<{ sessions: FocusSession[] }>()
@@ -21,9 +22,23 @@ const total = computed(() => days.value.reduce((sum, d) => sum + d.minutes, 0))
 const css = (name: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 
+// 柱子用番茄红到晨光橙的竖向渐变，今天那一根用荧光笔黄
+const gradient = (top: string, bottom: string) => ({
+  type: 'linear' as const,
+  x: 0,
+  y: 0,
+  x2: 0,
+  y2: 1,
+  colorStops: [
+    { offset: 0, color: css(top) },
+    { offset: 1, color: css(bottom) },
+  ],
+})
+
 function draw() {
   if (!chart) return
   const today = days.value.length - 1
+  const past = gradient('--tone-focus', '--tone-today')
   chart.setOption(
     {
       animation: false,
@@ -57,7 +72,7 @@ function draw() {
           data: days.value.map((d, i) => ({
             value: d.minutes,
             itemStyle: {
-              color: i === today ? css('--marker') : css('--pine'),
+              color: i === today ? css('--marker') : past,
               borderRadius: [4, 4, 0, 0],
             },
           })),
@@ -83,7 +98,10 @@ onUnmounted(() => {
 <template>
   <section class="card">
     <div class="card-head">
-      <h2>专注时长</h2>
+      <h2>
+        <span class="tile" data-tone="today"><StudyIcon name="clock" :size="16" /></span>
+        专注时长
+      </h2>
       <div class="seg" role="group" aria-label="统计范围">
         <button :aria-pressed="range === 7" @click="range = 7">7 天</button>
         <button :aria-pressed="range === 30" @click="range = 30">30 天</button>

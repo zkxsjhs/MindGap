@@ -18,6 +18,7 @@ import RefPicker from './RefPicker.vue'
 import TagInput from '../../../shell/components/base/TagInput.vue'
 import PopMenu from '../../../shell/components/base/PopMenu.vue'
 import StudyIcon from '../../../shell/components/base/StudyIcon.vue'
+import { userStorageKey } from '../../../shell/services/users'
 
 type Mode = 'edit' | 'split' | 'preview'
 const props = defineProps<{
@@ -127,7 +128,7 @@ const statusText = computed(() => {
 })
 
 // ---------- 视图模式 ----------
-const MODE_KEY = 'studydock:note-mode'
+const MODE_KEY = userStorageKey('note-mode')
 function savedMode(): Mode {
   try {
     const m = localStorage.getItem(MODE_KEY)

@@ -1,4 +1,4 @@
-<!-- 设置：AI 连接、学习偏好、外观、数据备份。地址带 ?section= 时滚动到对应分区。 -->
+<!-- 设置：用户、AI 连接、学习偏好、外观、数据备份。地址带 ?section= 时滚动到对应分区。 -->
 <script setup lang="ts">
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -6,18 +6,20 @@ import { useSettingsStore } from '../stores/settings'
 import { themeNames } from '../services/theme'
 import AiConnectForm from '../../notes-code-ai/components/ai/AiConnectForm.vue'
 import DataManager from '../components/DataManager.vue'
+import UserSettings from '../components/user/UserSettings.vue'
 import StudyIcon from '../components/base/StudyIcon.vue'
 
 const route = useRoute()
 const settings = useSettingsStore()
 const sections = [
-  { id: 'ai', icon: 'key', label: 'AI 连接' },
-  { id: 'prefs', icon: 'user', label: '学习偏好' },
-  { id: 'look', icon: 'palette', label: '外观' },
-  { id: 'data', icon: 'database', label: '数据与备份' },
-  { id: 'keys', icon: 'bolt', label: '快捷键' },
+  { id: 'user', icon: 'user', label: '用户', tone: 'today' },
+  { id: 'ai', icon: 'key', label: 'AI 连接', tone: 'ai' },
+  { id: 'prefs', icon: 'wand', label: '学习偏好', tone: 'notes' },
+  { id: 'look', icon: 'palette', label: '外观', tone: 'library' },
+  { id: 'data', icon: 'database', label: '数据与备份', tone: 'snippets' },
+  { id: 'keys', icon: 'bolt', label: '快捷键', tone: 'focus' },
 ]
-const current = ref('ai')
+const current = ref('user')
 const grades = ['大一', '大二', '大三', '大四', '研究生', '其他']
 const styles = [
   { id: 'concise', label: '简明扼要' },
@@ -44,7 +46,7 @@ onMounted(() => {
     <header class="page-head">
       <div>
         <h1>设置</h1>
-        <p class="sub">所有内容和密钥都只保存在这台电脑的浏览器中。</p>
+        <p class="sub">所有内容和密钥都只保存在这台电脑的浏览器中，每个用户分开保存。</p>
       </div>
     </header>
     <div class="layout">
@@ -53,24 +55,41 @@ onMounted(() => {
           v-for="s in sections"
           :key="s.id"
           :aria-current="current === s.id ? 'true' : undefined"
+          :data-tone="s.tone"
           @click="jump(s.id)"
         >
-          <StudyIcon :name="s.icon" :size="18" />
+          <span class="tile"><StudyIcon :name="s.icon" :size="16" /></span>
           {{ s.label }}
         </button>
       </nav>
       <div class="sections">
-        <section id="section-ai" class="card">
+        <section id="section-user" class="card" data-tone="today">
           <div class="card-head">
-            <h2>AI 连接</h2>
+            <h2>
+              <span class="tile"><StudyIcon name="user" :size="16" /></span>
+              用户
+            </h2>
+          </div>
+          <UserSettings />
+        </section>
+
+        <section id="section-ai" class="card" data-tone="ai">
+          <div class="card-head">
+            <h2>
+              <span class="tile"><StudyIcon name="key" :size="16" /></span>
+              AI 连接
+            </h2>
           </div>
           <AiConnectForm />
         </section>
 
-        <section id="section-prefs" class="card">
+        <section id="section-prefs" class="card" data-tone="notes">
           <div class="card-head">
             <div>
-              <h2>学习偏好</h2>
+              <h2>
+                <span class="tile"><StudyIcon name="wand" :size="16" /></span>
+                学习偏好
+              </h2>
               <p class="small muted">AI 会参考这些信息调整讲解方式，修改后立即生效。</p>
             </div>
           </div>
@@ -119,8 +138,13 @@ onMounted(() => {
           </div>
         </section>
 
-        <section id="section-look" class="card">
-          <div class="card-head"><h2>外观</h2></div>
+        <section id="section-look" class="card" data-tone="library">
+          <div class="card-head">
+            <h2>
+              <span class="tile"><StudyIcon name="palette" :size="16" /></span>
+              外观
+            </h2>
+          </div>
           <div class="seg" role="group" aria-label="外观">
             <button
               v-for="(name, id) in themeNames"
@@ -133,18 +157,26 @@ onMounted(() => {
           </div>
         </section>
 
-        <section id="section-data" class="card">
+        <section id="section-data" class="card" data-tone="snippets">
           <div class="card-head">
             <div>
-              <h2>数据与备份</h2>
+              <h2>
+                <span class="tile"><StudyIcon name="database" :size="16" /></span>
+                数据与备份
+              </h2>
               <p class="small muted">换电脑、重装系统或清理浏览器前，先导出一份备份。</p>
             </div>
           </div>
           <DataManager />
         </section>
 
-        <section id="section-keys" class="card">
-          <div class="card-head"><h2>快捷键</h2></div>
+        <section id="section-keys" class="card" data-tone="focus">
+          <div class="card-head">
+            <h2>
+              <span class="tile"><StudyIcon name="bolt" :size="16" /></span>
+              快捷键
+            </h2>
+          </div>
           <dl class="keys">
             <div>
               <dt>
@@ -215,8 +247,15 @@ onMounted(() => {
 }
 .side button[aria-current] {
   background: var(--surface);
-  color: var(--pine-ink);
-  box-shadow: var(--shadow-1);
+  color: var(--ink);
+  box-shadow:
+    var(--sheet-edge),
+    0 8px 18px -12px color-mix(in srgb, var(--tone) 60%, transparent);
+}
+.side .tile {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
 }
 .sections {
   display: grid;

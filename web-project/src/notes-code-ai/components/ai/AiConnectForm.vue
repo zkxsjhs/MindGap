@@ -359,7 +359,8 @@ onBeforeUnmount(() => controller?.abort())
             </button>
           </div>
           <span class="hint">
-            很多服务不允许浏览器直接访问（跨域限制）。用「1-启动知台」或「2-开发模式」打开时，知台会在本机代为转发。
+            很多服务不允许浏览器直接访问（跨域限制）。用「1-启动MindGap」或「2-开发模式」打开时，MindGap
+            会在本机代为转发。
             <b v-if="proxy === true" class="ok">当前可以使用本机转发。</b>
             <b v-else-if="proxy === false" class="warn">当前打开方式没有本机转发，只能直连。</b>
           </span>
@@ -474,14 +475,20 @@ onBeforeUnmount(() => controller?.abort())
   background: var(--surface);
   min-height: 54px;
   align-content: center;
+  transition:
+    transform 0.2s var(--ease),
+    border-color 0.2s;
 }
 .provider:hover {
-  border-color: var(--line-strong);
+  border-color: color-mix(in srgb, var(--pine) 40%, var(--line));
+  transform: translateY(-1px);
 }
 .provider[aria-pressed='true'] {
   border-color: var(--pine);
-  box-shadow: 0 0 0 1px var(--pine);
-  background: var(--pine-soft);
+  box-shadow:
+    0 0 0 1px var(--pine),
+    var(--glow-pine);
+  background: linear-gradient(160deg, var(--pine-soft), var(--surface));
 }
 .provider small {
   color: var(--success);

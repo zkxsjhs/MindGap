@@ -3,7 +3,7 @@ import { common } from '@kit.AbilityKit'
 import { StudyFile } from '../model/Models'
 import { FileService } from './FileService'
 
-export const FILE_BASE: string = 'https://studydock.local/file/'
+export const FILE_BASE: string = 'https://mindgap.local/file/'
 
 export interface ReaderEvents {
   ready: (count: number) => void

@@ -15,6 +15,8 @@ import { openAi } from '../../notes-code-ai/services/aiBus'
 import { useTimerView } from '../../timeline/composables/useTimerView'
 import type { Task } from '../../notes-code-ai/ai/prompts'
 import PopMenu from '../../shell/components/base/PopMenu.vue'
+import PageNoteDialog from '../components/PageNoteDialog.vue'
+import type { Note } from '../../shell/types/models'
 
 const route = useRoute()
 const router = useRouter()
@@ -45,6 +47,8 @@ const hits = ref<number[]>([])
 const searched = ref(false)
 const pageInput = ref(page.value)
 const draft = ref('')
+// 用完整编辑器写或改的那条笔记；{} 表示新建
+const noteDialog = ref<{ note?: Note } | null>(null)
 const root = ref<HTMLElement>()
 const fullscreen = ref(false)
 const aiItems: { task: Task; name: string; desc: string; icon: string; auto: boolean }[] = [
@@ -167,7 +171,7 @@ function focus() {
   })
   toast('开始专注阅读，' + timer.settings.focusMinutes + ' 分钟后提醒你休息', { tone: 'success' })
 }
-function saveNote() {
+function saveNote(): Note | undefined {
   const text = draft.value.trim()
   if (!text || !file.value) return
   // 多行时第一行作标题、其余作正文；只有一行时整行既是标题也是正文
@@ -175,7 +179,7 @@ function saveNote() {
   const first = head.replace(/^#+\s*/, '').trim()
   const body = rest.join('\n').trim()
   const now = Date.now()
-  notes.saveNote({
+  const note: Note = {
     id: crypto.randomUUID(),
     title: (first.length > 40 ? first.slice(0, 40) + '…' : first) || '第 ' + page.value + ' 页笔记',
     content: body || text,
@@ -184,9 +188,19 @@ function saveNote() {
     anchor: { fileId: file.value.id, page: page.value },
     createdAt: now,
     updatedAt: now,
-  })
+  }
+  notes.saveNote(note)
   draft.value = ''
   toast('笔记已钉在第 ' + page.value + ' 页', { tone: 'success' })
+  return note
+}
+// 打开完整编辑器：输入框里已经写了字，就先存成笔记再接着编辑
+function openEditor(note?: Note) {
+  if (note) noteDialog.value = { note }
+  else if (draft.value.trim()) {
+    const saved = saveNote()
+    if (saved) noteDialog.value = { note: saved }
+  } else noteDialog.value = {}
 }
 function removeNote(id: string) {
   const removed = notes.removeNote(id)
@@ -490,7 +504,11 @@ onBeforeUnmount(() => {
             <b>{{ n.title }}</b>
             <p>{{ n.content.length > 160 ? n.content.slice(0, 160) + '…' : n.content }}</p>
             <div class="row">
-              <RouterLink :to="'/notes/' + n.id" class="small">在笔记中打开</RouterLink>
+              <button class="btn ghost sm" @click="openEditor(n)">
+                <StudyIcon name="edit" :size="14" />
+                编辑
+              </button>
+              <RouterLink :to="'/notes/' + n.id" class="small">在笔记区打开</RouterLink>
               <span class="spacer" />
               <button
                 class="btn ghost icon sm"
@@ -518,6 +536,14 @@ onBeforeUnmount(() => {
             <span class="small muted">Ctrl + Enter 保存</span>
             <span class="spacer" />
             <button
+              class="btn ghost icon sm"
+              aria-label="用完整编辑器写"
+              title="用完整编辑器写：标题、标签、课程、Markdown 预览"
+              @click="openEditor()"
+            >
+              <StudyIcon name="expand" :size="14" />
+            </button>
+            <button
               class="btn ghost sm"
               :disabled="!pageReady || preparing"
               @click="ai('slideToNote')"
@@ -537,6 +563,13 @@ onBeforeUnmount(() => {
     >
       <i :style="{ width: (page / count) * 100 + '%' }" />
     </div>
+    <PageNoteDialog
+      v-if="noteDialog && file"
+      :note="noteDialog.note"
+      :anchor="{ fileId: file.id, page }"
+      :course-id="file.courseId"
+      @close="noteDialog = null"
+    />
   </main>
 </template>
 <style scoped>
@@ -546,7 +579,12 @@ onBeforeUnmount(() => {
   flex-direction: column;
   height: calc(100dvh - var(--topbar-h));
   min-height: 420px;
-  background: var(--surface-3);
+  /* 讲义摊在台灯下的方格桌面上 */
+  background:
+    radial-gradient(70% 60% at 50% 0%, var(--lamp-soft), transparent 70%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 100% 24px,
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 24px 100%,
+    var(--surface-3);
 }
 .reader.fullscreen {
   height: 100vh;
@@ -557,7 +595,8 @@ onBeforeUnmount(() => {
   gap: 0.75rem;
   padding: 0.5rem 0.75rem;
   border-bottom: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--glass-strong);
+  backdrop-filter: blur(16px) saturate(1.4);
   flex-wrap: wrap;
 }
 .left {

@@ -35,6 +35,24 @@ interface Item {
 }
 
 const go = (to: string) => () => void router.push(to)
+// 结果左侧的小贴片按栏目上色（见 tokens.css 的 --tone-*）
+const tones: Record<string, string> = {
+  'a-note': 'notes',
+  'a-course': 'schedule',
+  'a-snippet': 'snippets',
+  home: 'today',
+  schedule: 'schedule',
+  focus: 'focus',
+  play: 'focus',
+  library: 'library',
+  upload: 'library',
+  notes: 'notes',
+  snippets: 'snippets',
+  ai: 'ai',
+  key: 'ai',
+  palette: 'library',
+}
+const toneOf = (item: Item) => tones[item.id] ?? tones[item.icon] ?? 'settings'
 const actions: Item[] = [
   { id: 'a-note', group: '操作', icon: 'plus', label: '新建笔记', run: go('/notes/new') },
   { id: 'a-course', group: '操作', icon: 'plus', label: '添加课程', run: go('/schedule?add=1') },
@@ -198,7 +216,9 @@ onMounted(() => input.value?.focus())
             @click="run(item)"
           >
             <span v-if="item.color" class="dot" :style="{ background: item.color }" />
-            <StudyIcon v-else :name="item.icon" :size="17" />
+            <span v-else class="tile" :data-tone="toneOf(item)">
+              <StudyIcon :name="item.icon" :size="15" />
+            </span>
             <span class="label ellipsis">{{ item.label }}</span>
             <span v-if="item.hint" class="hint ellipsis">{{ item.hint }}</span>
           </button>
@@ -225,15 +245,17 @@ onMounted(() => input.value?.focus())
   justify-items: center;
   align-items: start;
   padding: 12vh 1rem 1rem;
+  backdrop-filter: blur(6px);
 }
 .palette {
   width: min(38rem, 100%);
-  background: var(--surface);
+  background: var(--glass-strong);
+  backdrop-filter: blur(24px) saturate(1.5);
   border: 1px solid var(--line);
   border-radius: var(--r-xl);
-  box-shadow: var(--shadow-3);
+  box-shadow: var(--sheet-edge), var(--shadow-3);
   overflow: hidden;
-  animation: drop 0.16s var(--ease);
+  animation: drop 0.24s var(--ease-spring);
 }
 .search {
   display: flex;
@@ -277,6 +299,15 @@ h3 {
 [role='option'][aria-selected='true'] {
   background: var(--pine-soft);
   color: var(--pine-ink);
+  box-shadow: inset 3px 0 0 var(--pine);
+}
+[role='option'] .tile {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+[role='option'] .dot {
+  margin: 0 9px;
 }
 .label {
   font-weight: 550;

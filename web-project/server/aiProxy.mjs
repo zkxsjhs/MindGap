@@ -1,8 +1,8 @@
 // 本机 AI 转发：浏览器直连很多模型服务会被跨域（CORS）拦截，这里由本机 Node 代为转发。
-// 只在 127.0.0.1 上提供，供「1-启动知台」和「2-开发模式」共用；密钥只经过本机内存，不落盘、不打印。
+// 只在 127.0.0.1 上提供，供「1-启动MindGap」和「2-开发模式」共用；密钥只经过本机内存，不落盘、不打印。
 import { Readable } from 'node:stream'
 
-const PREFIX = '/__studydock/'
+const PREFIX = '/__mindgap/'
 const MAX_BODY = 2 * 1024 * 1024
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
@@ -65,7 +65,7 @@ export function createAiProxy() {
       return
     }
     if (path === PREFIX + 'ping') {
-      json(res, 200, { ok: true, app: 'studydock' })
+      json(res, 200, { ok: true, app: 'mindgap' })
       return
     }
     const op = path.slice((PREFIX + 'ai/').length)
@@ -78,11 +78,11 @@ export function createAiProxy() {
       json(res, 405, { error: { message: '请求方法不正确' } })
       return
     }
-    if (req.headers['x-studydock'] !== '1' || !sameOrigin(req)) {
-      json(res, 403, { error: { message: '只接受知台页面发出的请求' } })
+    if (req.headers['x-mindgap'] !== '1' || !sameOrigin(req)) {
+      json(res, 403, { error: { message: '只接受 MindGap 页面发出的请求' } })
       return
     }
-    const target = proxyTarget(req.headers['x-studydock-target'])
+    const target = proxyTarget(req.headers['x-mindgap-target'])
     if (!target) {
       json(res, 400, {
         error: { message: '服务地址需要是 https:// 开头，或本机的 http://localhost' },
@@ -107,7 +107,7 @@ export function createAiProxy() {
       res.writeHead(upstream.status, {
         'Content-Type': upstream.headers.get('content-type') || 'application/json',
         'Cache-Control': 'no-store',
-        'X-StudyDock-Via': 'local-proxy',
+        'X-MindGap-Via': 'local-proxy',
       })
       if (!upstream.body) {
         res.end()

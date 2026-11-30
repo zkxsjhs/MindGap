@@ -68,7 +68,7 @@ function calendarEvents(course: Course, semester: SemesterConfig, opts: IcsOptio
       const date = dateOfSession(semester.startDate, week, session.dayOfWeek).replace(/-/g, '')
       lines.push(
         'BEGIN:VEVENT',
-        'UID:' + escapeIcs(course.id) + '-' + index + '-' + week + '@studydock',
+        'UID:' + escapeIcs(course.id) + '-' + index + '-' + week + '@mindgap',
         'DTSTAMP:' + stamp,
         'DTSTART;TZID=Asia/Shanghai:' + date + 'T' + start.replace(':', '') + '00',
         'DTEND;TZID=Asia/Shanghai:' + date + 'T' + end.replace(':', '') + '00',
@@ -101,7 +101,7 @@ export function buildIcs(
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//StudyDock//Course Schedule//ZH',
+    'PRODID:-//MindGap//Course Schedule//ZH',
     'CALSCALE:GREGORIAN',
     ...zone,
     ...courses.flatMap((course) => calendarEvents(course, semester, opts)),

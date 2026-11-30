@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-// 从真实领域种子恢复历史快照，覆盖深层类型、可选关联字段和损坏快照的退路。
+// 从真实领域种子恢复本机快照，覆盖深层类型、可选关联字段、低版本快照和损坏快照的退路。
 import { beforeEach, expect, it } from 'vitest'
 import { createApp } from 'vue'
 import { createPinia, disposePinia } from 'pinia'
-import { unpack } from '../plugins/snapshot'
+import { SNAPSHOT_VERSION, unpack } from '../plugins/snapshot'
 import { persist } from '../plugins/persist'
 import { useSettingsStore } from '../stores/settings'
 import { useTimerStore } from '../../timeline/stores/timer'
@@ -26,9 +26,9 @@ it.each([{ ai: null }, { ai: { prefs: null } }, { ai: { prefs: { guided: [] } } 
   },
 )
 
-it('读取旧版裸对象并逐层补齐设置，恢复结果与默认值各自独立', () => {
+it('读取没有版本号的裸对象并逐层补齐设置，恢复结果与默认值各自独立', () => {
   const settings = structuredClone(seed.aiSettings)
-  localStorage.setItem('studydock:settings', JSON.stringify({ ai: { model: '历史模型' } }))
+  localStorage.setItem('mindgap:settings', JSON.stringify({ ai: { model: '历史模型' } }))
   const pinia = freshPinia()
   try {
     const store = useSettingsStore(pinia)
@@ -43,7 +43,7 @@ it('读取旧版裸对象并逐层补齐设置，恢复结果与默认值各自�
 })
 
 it('计时中保存的可选关联得到保留，下一份快照省略时使用最初的数据形状', () => {
-  const key = 'studydock:timer'
+  const key = 'mindgap:timer'
   const active = {
     ...seed.timerState,
     phase: 'focusing',
@@ -70,7 +70,7 @@ it('计时中保存的可选关联得到保留，下一份快照省略时使用�
 })
 
 it('损坏的 timerState 备份原文，保留能工作的整份初始状态', () => {
-  const key = 'studydock:timer'
+  const key = 'mindgap:timer'
   const raw = JSON.stringify({
     version: 1,
     data: { settings: { focusMinutes: 100 }, timerState: null },
@@ -124,7 +124,7 @@ it('空白初始数据不含任何预设课程、课件、笔记，AI 默认未�
   expect(seed.aiSettings.useMock).toBe(false)
 })
 
-it('升级旧版快照时只移除演示记录，用户自己的数据和关联保持不变', () => {
+it('升级最早版本的快照时只移除演示记录，用户自己的数据和关联保持不变', () => {
   const demo = legacy as unknown as Record<string, unknown[]> & { semester: { startDate: string } }
   const mine = {
     id: 'my-course',
@@ -162,14 +162,16 @@ it('升级旧版快照时只移除演示记录，用户自己的数据和关联�
     ai: { ...seed.aiSettings, useMock: true, connectMode: 'devProxy' },
   })
   expect(settings.ai).toMatchObject({ useMock: false, connectMode: 'auto' })
-  // 已经是新版本的数据不再处理
-  expect(migrate('schedule', 2, { courses: demo.courses }).courses).toBe(demo.courses)
+  // 当前版本的数据原样返回，不做任何处理
+  expect(migrate('schedule', SNAPSHOT_VERSION, { courses: demo.courses }).courses).toBe(
+    demo.courses,
+  )
 })
 
-it('通过持久化插件打开旧快照：演示课程被移除，并以新版本写回', () => {
+it('通过持久化插件打开最早版本的快照：演示课程被移除，并以当前版本写回', () => {
   const demo = legacy as unknown as { semester: unknown; courses: unknown[] }
   localStorage.setItem(
-    'studydock:schedule',
+    'mindgap:schedule',
     JSON.stringify({ version: 1, data: { semester: demo.semester, courses: demo.courses } }),
   )
   const pinia = freshPinia()
@@ -177,7 +179,7 @@ it('通过持久化插件打开旧快照：演示课程被移除，并以新版�
     const schedule = useScheduleStore(pinia)
     expect(schedule.courses).toEqual([])
     expect(schedule.configured).toBe(false)
-    expect(JSON.parse(localStorage.getItem('studydock:schedule')!).version).toBe(2)
+    expect(JSON.parse(localStorage.getItem('mindgap:schedule')!).version).toBe(SNAPSHOT_VERSION)
   } finally {
     disposePinia(pinia)
   }

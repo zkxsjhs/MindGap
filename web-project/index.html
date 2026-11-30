@@ -5,13 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#1f5b4a" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-    <title>知台 StudyDock</title>
+    <title>MindGap</title>
     <script>
-      // 在页面渲染前套用保存的外观，避免深色模式下闪白
+      // 在页面渲染前套用将要进入的用户保存的外观，避免深色模式下闪白
       try {
-        var saved = JSON.parse(localStorage.getItem('studydock:settings') || '{}')
+        var id = sessionStorage.getItem('mindgap:session')
+        if (id === null) {
+          var users =
+            (JSON.parse(localStorage.getItem('mindgap:users') || '{}').data || {}).users || []
+          if (users.length === 1 && !users[0].lock) id = users[0].id
+        }
+        var key = id ? 'mindgap:u:' + id + ':settings' : 'mindgap:settings'
+        var saved = JSON.parse(localStorage.getItem(key) || '{}')
         var theme = (saved.data || saved).theme || 'system'
-        var dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+        var dark =
+          theme === 'dark' ||
+          (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
         document.documentElement.dataset.theme = dark ? 'dark' : 'light'
       } catch (e) {}
     </script>

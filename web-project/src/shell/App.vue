@@ -1,4 +1,4 @@
-<!-- 应用外壳：侧栏导航、顶栏（搜索、计时、AI 状态、外观）、手机底部导航，以及全局的 AI 助手、提示和确认框。 -->
+<!-- 应用外壳：侧栏导航、顶栏（搜索、计时、外观、当前用户）、手机底部导航，以及全局的 AI 助手、提示和确认框。 -->
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -9,9 +9,13 @@ import { aiOpen, openAi } from '../notes-code-ai/services/aiBus'
 import { setupTheme, cycleTheme, themeNames } from './services/theme'
 import { toast } from './services/toast'
 import { useTimerView } from '../timeline/composables/useTimerView'
+import { useSpotlight } from './composables/useSpotlight'
 import StudyIcon from './components/base/StudyIcon.vue'
 import ToastHost from './components/base/ToastHost.vue'
 import ConfirmHost from './components/base/ConfirmHost.vue'
+import PopMenu from './components/base/PopMenu.vue'
+import UserAvatar from './components/base/UserAvatar.vue'
+import { currentUser, leaveUser, listUsers } from './services/users'
 const AiDrawer = defineAsyncComponent(() => import('../notes-code-ai/components/ai/AiDrawer.vue'))
 const CommandPalette = defineAsyncComponent(() => import('./components/CommandPalette.vue'))
 
@@ -20,17 +24,19 @@ const router = useRouter()
 const timer = useTimerStore()
 const settings = useSettingsStore()
 const view = useTimerView(1000)
+useSpotlight()
 const palette = ref(false)
 const navOpen = ref(false)
 const aiMounted = ref(false)
 
+// tone 是栏目色（见 tokens.css 的 --tone-*）：导航图标、页面标题贴纸和背景极光都按它取色
 const nav = [
-  { to: '/', icon: 'home', label: '今日', short: '今日' },
-  { to: '/schedule', icon: 'schedule', label: '课程表', short: '课表' },
-  { to: '/focus', icon: 'focus', label: '专注', short: '专注' },
-  { to: '/library', icon: 'library', label: '课件库', short: '课件' },
-  { to: '/notes', icon: 'notes', label: '笔记', short: '笔记' },
-  { to: '/snippets', icon: 'snippets', label: '代码库', short: '代码' },
+  { to: '/', icon: 'home', label: '今日', short: '今日', tone: 'today' },
+  { to: '/schedule', icon: 'schedule', label: '课程表', short: '课表', tone: 'schedule' },
+  { to: '/focus', icon: 'focus', label: '专注', short: '专注', tone: 'focus' },
+  { to: '/library', icon: 'library', label: '课件库', short: '课件', tone: 'library' },
+  { to: '/notes', icon: 'notes', label: '笔记', short: '笔记', tone: 'notes' },
+  { to: '/snippets', icon: 'snippets', label: '代码库', short: '代码', tone: 'snippets' },
 ]
 const tabs = nav.filter((item) => item.to !== '/snippets')
 function isActive(to: string) {
@@ -38,12 +44,17 @@ function isActive(to: string) {
   if (to === '/library' && route.path.startsWith('/reader')) return true
   return route.path === to || route.path.startsWith(to + '/')
 }
+const section = computed(() => {
+  if (route.path === '/') return 'today'
+  return nav.find((item) => item.to !== '/' && isActive(item.to))?.tone ?? 'settings'
+})
 const status = computed(() => aiStatus(settings.ai))
 const statusText = computed(() => aiLabel(settings.ai))
 const themeIcon = computed(() =>
   settings.theme === 'dark' ? 'moon' : settings.theme === 'light' ? 'sun' : 'monitor',
 )
 const immersive = computed(() => route.meta.immersive === true)
+const userCount = listUsers().length
 
 function aiEntry() {
   navOpen.value = false
@@ -84,15 +95,17 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', check)
   window.removeEventListener('keydown', onKey)
 })
+const logo = import.meta.env.BASE_URL + 'icon.svg'
 </script>
 <template>
-  <div class="shell" :class="{ immersive }">
+  <div class="shell" :class="{ immersive }" :data-section="section">
+    <div class="desk" aria-hidden="true"><div class="aurora" /></div>
     <aside class="sidebar" :class="{ open: navOpen }" aria-label="主导航">
-      <RouterLink to="/" class="brand" aria-label="知台 首页">
-        <img src="/icon.svg" alt="" width="34" height="34" />
+      <RouterLink to="/" class="brand" aria-label="MindGap 首页">
+        <img :src="logo" alt="" width="34" height="34" />
         <span>
-          <b>知台</b>
-          <small>StudyDock</small>
+          <b>MindGap</b>
+          <small>学习书桌</small>
         </span>
       </RouterLink>
       <nav>
@@ -105,7 +118,9 @@ onBeforeUnmount(() => {
           :aria-current="isActive(item.to) ? 'page' : undefined"
           :title="item.label"
         >
-          <StudyIcon :name="item.icon" />
+          <span class="nav-tile" :data-tone="item.tone">
+            <StudyIcon :name="item.icon" :size="18" />
+          </span>
           <span class="nav-label">{{ item.label }}</span>
           <span
             v-if="item.to === '/focus' && view.active.value"
@@ -132,7 +147,9 @@ onBeforeUnmount(() => {
           :class="{ active: isActive('/settings') }"
           title="设置"
         >
-          <StudyIcon name="settings" />
+          <span class="nav-tile" data-tone="settings">
+            <StudyIcon name="settings" :size="18" />
+          </span>
           <span class="nav-label">设置</span>
         </RouterLink>
       </div>
@@ -172,6 +189,37 @@ onBeforeUnmount(() => {
         <button class="btn ghost icon mobile-search" aria-label="搜索" @click="palette = true">
           <StudyIcon name="search" />
         </button>
+        <PopMenu v-if="currentUser" width="15rem">
+          <template #trigger="{ toggle, open }">
+            <button
+              class="user-chip"
+              aria-haspopup="menu"
+              :aria-expanded="open"
+              :aria-label="'当前用户：' + currentUser.name"
+              @click="toggle"
+            >
+              <UserAvatar :name="currentUser.name" :tone="currentUser.tone" :size="30" />
+              <span class="user-name ellipsis">{{ currentUser.name }}</span>
+            </button>
+          </template>
+          <div class="menu-user">
+            <UserAvatar :name="currentUser.name" :tone="currentUser.tone" :size="38" />
+            <span>
+              <b class="ellipsis">{{ currentUser.name }}</b>
+              <small>
+                {{ userCount > 1 ? '这台电脑共 ' + userCount + ' 个用户' : '只有你一个用户' }}
+              </small>
+            </span>
+          </div>
+          <button role="menuitem" @click="router.push('/settings?section=user')">
+            <StudyIcon name="user" :size="16" />
+            用户设置
+          </button>
+          <button role="menuitem" @click="leaveUser()">
+            <StudyIcon name="swap" :size="16" />
+            切换用户
+          </button>
+        </PopMenu>
       </header>
       <RouterView />
     </div>
@@ -182,6 +230,7 @@ onBeforeUnmount(() => {
         :key="item.to"
         :to="item.to"
         :class="{ active: isActive(item.to) }"
+        :data-tone="item.tone"
       >
         <StudyIcon :name="item.icon" :size="21" />
         <span>{{ item.short }}</span>
@@ -190,7 +239,7 @@ onBeforeUnmount(() => {
 
     <button
       v-if="!aiOpen && !immersive && !route.meta.noFab"
-      class="ai-fab"
+      class="ai-fab beam"
       :aria-label="status === 'off' ? '连接 AI 服务' : '打开 AI 助手'"
       @click="aiEntry"
     >

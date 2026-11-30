@@ -15,7 +15,7 @@ function validFile(file: StudyFile): boolean {
 }
 
 function metadata(context: common.UIAbilityContext): preferences.Preferences {
-  const options: preferences.Options = { name: 'studydock_reader' }
+  const options: preferences.Options = { name: 'mindgap_reader' }
   return preferences.getPreferencesSync(context, options)
 }
 
@@ -38,10 +38,10 @@ export class FileService {
   static async list(context: common.UIAbilityContext): Promise<StudyFile[]> {
     const bytes = await context.resourceManager.getRawFileContent('seed.json')
     const seed = JSON.parse(util.TextDecoder.create('utf-8').decodeToString(bytes)) as StudySeed
-    if (!seed || !Array.isArray(seed.files)) throw new Error('演示数据缺少 files 数组')
+    if (!seed || !Array.isArray(seed.files)) throw new Error('初始数据缺少 files 数组')
     const files: StudyFile[] = []
     for (const sample of seed.files) {
-      if (!validFile(sample)) throw new Error('演示课件元数据无效')
+      if (!validFile(sample)) throw new Error('初始课件元数据无效')
       files.push(readSaved(context, sample.id) ?? sample)
     }
     const folder = context.filesDir + '/files'
@@ -103,8 +103,6 @@ export class FileService {
   }
 
   static setContent(context: common.UIAbilityContext, file: StudyFile, response: WebResourceResponse): void {
-    if (file.id === 'demo-pdf') { response.setResponseData($rawfile('files/structures.pdf')); return }
-    if (file.id === 'demo-pptx') { response.setResponseData($rawfile('files/networks.pptx')); return }
     const handle = fs.openSync(sandboxFile(context, file), fs.OpenMode.READ_ONLY)
     try {
       // ArkWeb 接管成功设置的 FD。提前 close 会让内核在异步读取时遇到坏句柄。

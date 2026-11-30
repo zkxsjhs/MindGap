@@ -103,20 +103,6 @@ async function upload() {
           : undefined,
     })
 }
-async function samples() {
-  busy.value = true
-  try {
-    const added = await library.addSamples()
-    toast(added ? '已导入 ' + added + ' 份示例课件' : '示例课件已经在课件库里了', {
-      tone: 'success',
-    })
-    importing.value = false
-  } catch (e) {
-    toast(e instanceof Error ? e.message : '示例课件导入失败', { tone: 'error' })
-  } finally {
-    busy.value = false
-  }
-}
 // 整页拖放：把文件拖到页面任意位置即可导入
 function dragEnter(event: DragEvent) {
   if (!event.dataTransfer?.types.includes('Files')) return
@@ -325,15 +311,36 @@ onBeforeUnmount(() => {
     <div v-else class="empty big-drop" :class="{ over: dragging }">
       <span class="empty-icon"><StudyIcon name="library" :size="26" /></span>
       <h2>课件库还是空的</h2>
-      <p>
-        把 PDF 或 PPTX
-        拖到这里，或者点击按钮选择文件。导入的课件只保存在这台电脑上，阅读时可以在页旁记笔记、让 AI
-        讲解。
-      </p>
+      <p>把 PDF 或 PPTX 拖到这里，或者点下面的按钮。课件只保存在这台电脑上。</p>
       <div class="toolbar">
-        <button class="btn primary" @click="openImport">选择课件</button>
-        <button class="btn" :disabled="busy" @click="samples">先看看示例课件</button>
+        <button class="btn primary" @click="openImport">
+          <StudyIcon name="upload" :size="16" />
+          选择课件
+        </button>
       </div>
+      <ul class="after-import" aria-label="导入以后可以">
+        <li data-tone="notes">
+          <StudyIcon name="pin" :size="16" />
+          <span>
+            <b>页旁记笔记</b>
+            笔记钉在这一页，点一下就回来
+          </span>
+        </li>
+        <li data-tone="library">
+          <StudyIcon name="ai" :size="16" />
+          <span>
+            <b>AI 讲这一页</b>
+            解释、出题、整理成笔记
+          </span>
+        </li>
+        <li data-tone="schedule">
+          <StudyIcon name="history" :size="16" />
+          <span>
+            <b>接着上次读</b>
+            记住每份课件读到第几页
+          </span>
+        </li>
+      </ul>
     </div>
 
     <div v-if="dragging" class="drop-overlay" aria-hidden="true">
@@ -392,9 +399,6 @@ onBeforeUnmount(() => {
         <p v-for="e in errors" :key="e" role="alert">{{ e }}</p>
       </div>
       <template #footer>
-        <button class="link-btn small sample" :disabled="busy" @click="samples">
-          导入示例课件
-        </button>
         <button class="btn" :disabled="busy" @click="importing = false">取消</button>
         <button class="btn primary" :disabled="busy || !pending.length" @click="upload">
           {{
@@ -458,6 +462,7 @@ onBeforeUnmount(() => {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
   gap: 1rem;
 }
+/* 课件卡片：一叠讲义，悬停时最上面一张微微抬起 */
 .file {
   position: relative;
   display: grid;
@@ -465,13 +470,30 @@ onBeforeUnmount(() => {
   border-radius: var(--r-lg);
   background: var(--surface);
   overflow: hidden;
+  box-shadow:
+    var(--sheet-edge),
+    var(--shadow-sheet),
+    5px 5px 0 -1px var(--surface-2),
+    5px 5px 0 0 var(--line);
   transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
+    border-color 0.25s,
+    box-shadow 0.35s var(--ease),
+    transform 0.35s var(--ease);
 }
 .file:hover {
-  border-color: var(--line-strong);
-  box-shadow: var(--shadow-2);
+  border-color: color-mix(in srgb, var(--pine) 30%, var(--line));
+  box-shadow:
+    var(--sheet-edge),
+    var(--shadow-lift),
+    8px 8px 0 -1px var(--surface-2),
+    8px 8px 0 0 var(--line);
+  transform: translate(-2px, -4px);
+}
+.file :deep(.cover img) {
+  transition: transform 0.5s var(--ease);
+}
+.file:hover :deep(.cover img) {
+  transform: scale(1.025);
 }
 .open {
   display: block;
@@ -525,6 +547,48 @@ onBeforeUnmount(() => {
 .file:hover .more,
 .more:focus-visible {
   opacity: 1;
+}
+.after-import {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 13rem));
+  gap: 0.75rem;
+  margin: 1.1rem 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.after-import li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.75rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--tone) 22%, var(--line));
+  border-radius: var(--r-md);
+  background: linear-gradient(160deg, var(--surface), var(--tone-soft));
+  box-shadow: var(--sheet-edge);
+  color: var(--tone);
+}
+.after-import li:nth-child(1) {
+  transform: rotate(-1.2deg);
+}
+.after-import li:nth-child(3) {
+  transform: rotate(1deg);
+}
+.after-import span {
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.after-import b {
+  font-size: 0.86rem;
+  color: var(--ink);
+}
+@media (max-width: 639px) {
+  .after-import {
+    grid-template-columns: 1fr;
+    width: min(100%, 18rem);
+  }
 }
 .big-drop.over,
 .drop:hover {
@@ -590,8 +654,5 @@ onBeforeUnmount(() => {
 }
 .pending .ellipsis {
   flex: 1;
-}
-.sample {
-  margin-right: auto;
 }
 </style>

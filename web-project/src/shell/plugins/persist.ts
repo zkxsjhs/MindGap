@@ -1,12 +1,15 @@
 // 以版本号区分旧快照，先迁移再补齐字段。损坏的数据保留原文，方便用户恢复。
+// 数据保存在当前本机用户名下（见 services/users.ts），不同用户互不影响。
 import type { PiniaPluginContext } from 'pinia'
 import { toRaw } from 'vue'
 import { toast } from '../services/toast'
 import { timerSync } from '../../timeline/plugins/timerSync'
 import { readSnapshot, restore as restoreFields, SNAPSHOT_VERSION } from './snapshot'
 import { migrate } from './migrate'
+import { userStorageKey } from '../services/users'
 
-export const storageKey = (id: string) => 'studydock:' + id
+/** 每个 store 在当前用户名下的存储键 */
+export const storageKey = (id: string) => userStorageKey(id)
 
 export function persist({ store }: PiniaPluginContext) {
   const key = storageKey(store.$id)

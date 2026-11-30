@@ -59,5 +59,5 @@ export const router = createRouter({
   },
 })
 router.afterEach((to) => {
-  document.title = String(to.meta.title) + ' · 知台 StudyDock'
+  document.title = String(to.meta.title) + ' · MindGap'
 })

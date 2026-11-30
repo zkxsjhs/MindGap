@@ -35,9 +35,12 @@ function main() {
 }
 </script>
 <template>
-  <section class="card focus-card">
+  <section class="card focus-card tape right" data-tone="focus">
     <div class="card-head">
-      <h2>番茄专注</h2>
+      <h2>
+        <span class="tile"><StudyIcon name="focus" :size="17" /></span>
+        番茄专注
+      </h2>
       <RouterLink to="/focus">专注页</RouterLink>
     </div>
     <div class="body">
@@ -52,15 +55,15 @@ function main() {
           {{ action }}
         </button>
         <dl class="stats">
-          <div>
+          <div data-tone="focus">
             <dt>今天</dt>
             <dd class="num">{{ formatMinutes(stats.todayMinutes) }}</dd>
           </div>
-          <div>
+          <div data-tone="today">
             <dt>完成番茄</dt>
             <dd class="num">{{ stats.todayCount }} 个</dd>
           </div>
-          <div>
+          <div data-tone="snippets">
             <dt>连续专注</dt>
             <dd class="num">{{ stats.streakDays }} 天</dd>
           </div>
@@ -109,10 +112,22 @@ function main() {
   font-size: 0.84rem;
 }
 .stats dt {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   color: var(--muted);
+}
+.stats dt::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--tone);
+  transform: rotate(45deg);
 }
 .stats dd {
   margin: 0;
   font-weight: 650;
+  color: color-mix(in srgb, var(--tone) 70%, var(--ink));
 }
 </style>

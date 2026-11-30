@@ -369,8 +369,12 @@ li:has(+ li .active) {
   text-decoration: none;
 }
 .snippet-item.active {
-  background: var(--pine-soft);
-  box-shadow: inset 3px 0 0 var(--pine);
+  background: linear-gradient(
+    90deg,
+    var(--tone-soft),
+    color-mix(in srgb, var(--tone-soft) 35%, var(--surface))
+  );
+  box-shadow: inset 3px 0 0 var(--tone);
 }
 .item-top {
   display: flex;

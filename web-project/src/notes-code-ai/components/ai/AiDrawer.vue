@@ -274,7 +274,7 @@ onBeforeUnmount(() => {
     <aside v-show="aiOpen" class="ai-drawer" aria-label="AI 助手">
       <header class="head">
         <div class="title">
-          <StudyIcon name="ai" :size="19" />
+          <span class="tile ai"><StudyIcon name="ai" :size="17" /></span>
           <h2>AI 助手</h2>
           <RouterLink
             to="/settings?section=ai"
@@ -504,7 +504,8 @@ onBeforeUnmount(() => {
   width: min(440px, 100vw);
   display: flex;
   flex-direction: column;
-  background: var(--surface);
+  background: var(--glass-strong);
+  backdrop-filter: blur(22px) saturate(1.5);
   border-left: 1px solid var(--line);
   box-shadow: var(--shadow-3);
 }
@@ -524,6 +525,7 @@ onBeforeUnmount(() => {
   min-height: var(--topbar-h);
   padding: 0 0.75rem 0 1rem;
   border-bottom: 1px solid var(--line);
+  background: linear-gradient(110deg, var(--tone-ai-soft), transparent 75%);
 }
 .title {
   display: flex;
@@ -654,6 +656,7 @@ onBeforeUnmount(() => {
 .quick:hover {
   border-color: var(--pine);
   color: var(--pine-ink);
+  transform: translateY(-1px);
 }
 .quick svg {
   color: var(--pine);
@@ -669,8 +672,9 @@ onBeforeUnmount(() => {
 .bubble {
   max-width: 85%;
   padding: 0.55rem 0.85rem;
-  border-radius: 14px 14px 4px 14px;
-  background: var(--pine);
+  border-radius: 16px 16px 4px 16px;
+  background: var(--grad-pine);
+  box-shadow: var(--glow-pine);
   color: var(--on-pine);
   white-space: pre-wrap;
   overflow-wrap: anywhere;

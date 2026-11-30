@@ -85,19 +85,19 @@ function remove(id: string) {
     <FocusStage :course-id="query('courseId')" :file-id="query('fileId')" :title="query('title')" />
 
     <div class="stats-strip">
-      <div>
+      <div data-tone="focus">
         <span>今天</span>
         <b class="num">{{ formatMinutes(stats.todayMinutes) }}</b>
       </div>
-      <div>
+      <div data-tone="today">
         <span>今天完成</span>
         <b class="num">{{ stats.todayCount }} 个番茄</b>
       </div>
-      <div>
+      <div data-tone="schedule">
         <span>最近 7 天</span>
         <b class="num">{{ formatMinutes(stats.weekMinutes) }}</b>
       </div>
-      <div>
+      <div data-tone="snippets">
         <span>连续专注</span>
         <b class="num">{{ stats.streakDays }} 天</b>
       </div>
@@ -107,7 +107,10 @@ function remove(id: string) {
       <div class="col">
         <section class="card">
           <div class="card-head">
-            <h2>专注记录</h2>
+            <h2>
+              <span class="tile"><StudyIcon name="history" :size="16" /></span>
+              专注记录
+            </h2>
             <span class="small muted">只记录 1 分钟以上的专注</span>
           </div>
           <div class="filters">
@@ -183,7 +186,12 @@ function remove(id: string) {
       <div class="col">
         <FocusChart :sessions="store.sessions" />
         <section v-if="distribution.length" class="card">
-          <div class="card-head"><h2>按课程</h2></div>
+          <div class="card-head">
+            <h2>
+              <span class="tile" data-tone="library"><StudyIcon name="tag" :size="16" /></span>
+              按课程
+            </h2>
+          </div>
           <ul class="dist">
             <li v-for="d in distribution" :key="d.courseId">
               <span class="name ellipsis">
@@ -214,21 +222,44 @@ function remove(id: string) {
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   background: var(--surface);
+  box-shadow: var(--sheet-edge), var(--shadow-sheet);
+  overflow: hidden;
 }
 .stats-strip div {
   display: grid;
   gap: 0.1rem;
   padding: 0.85rem 1.1rem;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--tone-soft) 85%, transparent),
+    transparent 75%
+  );
 }
 .stats-strip div + div {
   border-left: 1px solid var(--line);
 }
 .stats-strip span {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   font-size: 0.8rem;
   color: var(--muted);
 }
+.stats-strip span::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--tone);
+  transform: rotate(45deg);
+}
 .stats-strip b {
-  font-size: 1.25rem;
+  color: color-mix(in srgb, var(--tone) 72%, var(--ink));
+  font-family: var(--font-num);
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 .grid {
   display: grid;

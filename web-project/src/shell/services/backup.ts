@@ -5,6 +5,7 @@ import { readFile, writeFile, clearFiles } from '../../courseware/services/fileS
 import { restore } from '../plugins/snapshot'
 import { migrate } from '../plugins/migrate'
 import { storageKey } from '../plugins/persist'
+import { activeUserKeys } from './users'
 import { useScheduleStore } from '../../timeline/stores/schedule'
 import { useTimerStore } from '../../timeline/stores/timer'
 import { useFilesStore } from '../../courseware/stores/files'
@@ -22,7 +23,7 @@ interface BackupFile {
 }
 
 export interface Backup {
-  app: 'studydock'
+  app: 'mindgap'
   version: number
   exportedAt: number
   stores: Record<string, Fields>
@@ -57,7 +58,7 @@ function fromBase64(data: string, mime: string) {
 }
 
 export async function createBackup(options: { includeFiles: boolean; includeKey: boolean }) {
-  const backup: Backup = { app: 'studydock', version: 2, exportedAt: Date.now(), stores: {} }
+  const backup: Backup = { app: 'mindgap', version: 2, exportedAt: Date.now(), stores: {} }
   for (const store of stores())
     backup.stores[store.$id] = structuredClone(toRaw(store.$state)) as Fields
   const settings = backup.stores.settings as {
@@ -97,8 +98,8 @@ export function inspectBackup(text: string): Backup {
     throw new Error('这个文件不是有效的 JSON 备份。')
   }
   const backup = value as Partial<Backup>
-  if (backup?.app !== 'studydock' || typeof backup.stores !== 'object' || !backup.stores)
-    throw new Error('这不是知台导出的备份文件。')
+  if (backup?.app !== 'mindgap' || typeof backup.stores !== 'object' || !backup.stores)
+    throw new Error('这不是 MindGap 导出的备份文件。')
   return backup as Backup
 }
 
@@ -144,8 +145,8 @@ export async function clearAllData() {
   const ids = list.map((store) => store.$id)
   list.forEach((store) => store.$dispose())
   for (const id of ids) localStorage.removeItem(storageKey(id))
-  for (const key of Object.keys(localStorage))
-    if (key.startsWith('studydock:')) localStorage.removeItem(key)
+  // 只清空当前用户名下的数据，其他用户不受影响
+  for (const key of activeUserKeys()) localStorage.removeItem(key)
   await clearFiles()
   location.reload()
 }

@@ -70,7 +70,7 @@ onBeforeUnmount(() => {
   border-radius: var(--r-xl);
   background: var(--surface);
   color: var(--ink);
-  box-shadow: var(--shadow-3);
+  box-shadow: var(--sheet-edge), var(--shadow-3);
   width: min(36rem, calc(100% - 2rem));
   max-height: min(88dvh, 52rem);
   overflow: hidden;
@@ -82,11 +82,11 @@ onBeforeUnmount(() => {
   width: min(52rem, calc(100% - 2rem));
 }
 .modal[open] {
-  animation: pop 0.18s var(--ease);
+  animation: pop 0.26s var(--ease-spring);
 }
 .modal::backdrop {
   background: var(--scrim);
-  backdrop-filter: blur(2px);
+  backdrop-filter: blur(6px);
 }
 .modal-body {
   display: flex;

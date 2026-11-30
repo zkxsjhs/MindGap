@@ -32,10 +32,23 @@ onMounted(async () => {
   display: grid;
   place-items: center;
   overflow: hidden;
+  /* 封面底色按文件类型染色：PDF 紫罗兰、PPT 晨光橙，右下角再透一点青色 */
+  --cover-tone: var(--tone-library);
   background:
+    radial-gradient(
+      90% 80% at 15% 0%,
+      color-mix(in srgb, var(--cover-tone) 24%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      70% 70% at 100% 100%,
+      color-mix(in srgb, var(--tone-snippets) 14%, transparent),
+      transparent 70%
+    ),
     linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 100% 14px,
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 14px 100%,
     var(--surface-3);
+  border-bottom: 1px solid var(--line);
 }
 img {
   width: 86%;
@@ -65,6 +78,10 @@ img {
   font: 700 0.68rem var(--font-num);
   background: var(--pine);
   color: var(--on-pine);
+  box-shadow: 0 4px 10px -4px var(--pine);
+}
+.cover.pptx {
+  --cover-tone: var(--tone-today);
 }
 .pptx .type {
   background: var(--file-pptx);

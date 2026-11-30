@@ -21,7 +21,7 @@ it('逐周生成事件、稳定 UID、UTC DTSTAMP 与提醒', () => {
   expect(calendar).toContain('BEGIN:VTIMEZONE\r\nTZID:Asia/Shanghai')
   expect(calendar).toContain('DTSTART;TZID=Asia/Shanghai:' + sample.firstStart)
   expect(calendar).toContain('DTSTART;TZID=Asia/Shanghai:' + sample.secondStart)
-  for (const week of sample.weeks) expect(calendar).toContain('UID:cs-ds-0-' + week + '@studydock')
+  for (const week of sample.weeks) expect(calendar).toContain('UID:cs-ds-0-' + week + '@mindgap')
   expect(calendar).toContain('DTSTAMP:20260831T000000Z')
   expect(calendar).toContain('TRIGGER:-PT10M')
   expect(calendar).toContain('SUMMARY:网络\\,实验\\;讨论\\\\课\\n实践')

@@ -8,8 +8,8 @@ const files = new Map([
   ['/viewer.html', ['text/html', '../dist-reader/viewer.html']],
   ['/study-reader.js', ['text/javascript', '../dist-reader/study-reader.js']],
   ['/pdf.worker.min.mjs', ['text/javascript', '../dist-reader/pdf.worker.min.mjs']],
-  ['/file/structures', ['application/octet-stream', '../../shared/mock/files/structures.pdf']],
-  ['/file/networks', ['application/octet-stream', '../../shared/mock/files/networks.pptx']],
+  ['/file/structures', ['application/octet-stream', '../tests/fixtures/structures.pdf']],
+  ['/file/networks', ['application/octet-stream', '../tests/fixtures/networks.pptx']],
   ['/file/cjk', ['application/octet-stream', '../src/courseware/tests/fixtures/cjk-cmap.pdf']],
 ])
 const resourceRequests = []

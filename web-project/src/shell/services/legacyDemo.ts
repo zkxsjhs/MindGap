@@ -1,4 +1,5 @@
-// 旧版本首次打开时自动写入的演示记录 id。升级后据此从本机数据中移除，用户自己创建的内容不受影响。
+// MindGap 最早的版本（快照版本 1）首次打开时会自动写入一套演示课程和资料，下面是这些演示记录的 id。
+// 用过那个版本的浏览器升级后，据此从本机数据中移除演示记录，用户自己创建的内容不受影响。
 export const legacyDemoIds: ReadonlySet<string> = new Set([
   'cs-ds',
   'math-discrete',

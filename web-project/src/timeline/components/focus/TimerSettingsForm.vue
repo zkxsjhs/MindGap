@@ -3,6 +3,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useTimerStore } from '../../stores/timer'
 import { toast } from '../../../shell/services/toast'
+import StudyIcon from '../../../shell/components/base/StudyIcon.vue'
 import { prepareChime, requestNotifications } from '../../services/notify'
 const store = useTimerStore()
 const draft = reactive({ ...store.settings })
@@ -55,7 +56,10 @@ async function save() {
 <template>
   <section class="card">
     <div class="card-head">
-      <h2>计时设置</h2>
+      <h2>
+        <span class="tile" data-tone="settings"><StudyIcon name="settings" :size="16" /></span>
+        计时设置
+      </h2>
       <span v-if="locked" class="badge">本轮结束后可修改</span>
     </div>
     <form @submit.prevent="save" @input="touched = true">

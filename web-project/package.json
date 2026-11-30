@@ -16,7 +16,8 @@
     "format": "prettier --write src tests server scripts",
     "format:check": "prettier --check src tests server scripts",
     "typecheck": "vue-tsc --noEmit",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
+    "check:conventions": "node scripts/check-conventions.mjs",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run check:conventions",
     "build:reader": "vite build --config vite.reader.config.ts",
     "sync:harmony": "node scripts/reader-sync.mjs"
   },

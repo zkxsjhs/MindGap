@@ -67,7 +67,7 @@ MindGap/
 
 ## 检查、构建与部署
 
-在 `web-project/` 执行 `npm run check`（便携包双击 `4-提交前检查.cmd`）：依次检查格式、ESLint、类型和单元测试。只测某一部分可以用 `npx vitest run src/<文件夹名>`。
+在 `web-project/` 执行 `npm run check`（便携包双击 `4-提交前检查.cmd`），检查格式、ESLint、类型、单元测试和项目规范。只测某一部分可以用 `npx vitest run src/<文件夹名>`。分工与提交流程见 [GitHub 协作流程](docs/GitHub协作流程.md)。
 
 `npm run build` 生成 `dist/`，整个目录放到任意静态站点即可，hash 路由支持子目录。独立阅读器用 `npm run build:reader` 构建、`npm run sync:harmony` 同步到鸿蒙 rawfile。详细步骤见 [RUN.md](docs/RUN.md)，鸿蒙接入见 [harmony-project/README.md](harmony-project/README.md) 和[阅读器与鸿蒙接入](docs/阅读器与鸿蒙接入.md)。
 

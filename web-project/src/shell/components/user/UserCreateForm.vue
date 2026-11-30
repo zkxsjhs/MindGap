@@ -156,7 +156,7 @@ onMounted(() => nameInput.value?.focus())
   justify-content: flex-end;
   gap: 0.6rem;
 }
-@media (max-width: 520px) {
+@media (max-width: 639px) {
   .create-head {
     align-items: flex-start;
   }

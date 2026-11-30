@@ -1,17 +1,23 @@
-<!-- 标签输入：回车或逗号添加，退格删除最后一个；可以从已有标签中点选。 -->
+<!-- 标签输入：回车或逗号添加，退格删除最后一个，方向键或鼠标选择候选。 -->
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import StudyIcon from './StudyIcon.vue'
 
 const props = defineProps<{ suggestions?: string[]; placeholder?: string; label?: string }>()
 const tags = defineModel<string[]>({ required: true })
 const text = ref('')
 const focused = ref(false)
+const dismissed = ref(false)
+const listId = useId()
+const highlighted = ref('')
 const options = computed(() =>
-  (props.suggestions ?? [])
+  [...new Set(props.suggestions)]
     .filter((t) => !tags.value.includes(t) && (!text.value || t.includes(text.value.trim())))
     .slice(0, 8),
 )
+const activeIndex = computed(() => options.value.indexOf(highlighted.value))
+const expanded = computed(() => focused.value && !dismissed.value && options.value.length > 0)
+
 function add(value = text.value) {
   const parts = value
     .split(/[,，、\s]+/)
@@ -21,11 +27,30 @@ function add(value = text.value) {
   for (const part of parts) if (!next.includes(part)) next.push(part)
   if (next.length !== tags.value.length) tags.value = next.slice(0, 12)
   text.value = ''
+  highlighted.value = ''
 }
 function key(event: KeyboardEvent) {
-  if ((event.key === 'Enter' || event.key === ',' || event.key === '，') && !event.isComposing) {
+  if (event.isComposing) return
+  if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && options.value.length) {
     event.preventDefault()
-    add()
+    dismissed.value = false
+    const count = options.value.length
+    const next =
+      event.key === 'ArrowDown'
+        ? (activeIndex.value + 1) % count
+        : (activeIndex.value <= 0 ? count : activeIndex.value) - 1
+    highlighted.value = options.value[next] ?? ''
+  } else if (event.key === 'Enter' || event.key === ',' || event.key === '，') {
+    event.preventDefault()
+    const candidate =
+      event.key === 'Enter' && expanded.value ? options.value[activeIndex.value] : undefined
+    if (candidate === undefined) add()
+    else choose(candidate)
+  } else if (event.key === 'Escape' && expanded.value) {
+    event.preventDefault()
+    event.stopPropagation()
+    dismissed.value = true
+    highlighted.value = ''
   } else if (event.key === 'Backspace' && !text.value && tags.value.length) {
     tags.value = tags.value.slice(0, -1)
   }
@@ -35,7 +60,18 @@ function remove(tag: string) {
 }
 function blur() {
   if (text.value.trim()) add()
-  setTimeout(() => (focused.value = false), 150)
+  focused.value = false
+  dismissed.value = false
+  highlighted.value = ''
+}
+function updateSuggestions() {
+  highlighted.value = ''
+  dismissed.value = false
+}
+function choose(tag: string) {
+  if (tags.value.length < 12 && !tags.value.includes(tag)) tags.value = [...tags.value, tag]
+  text.value = ''
+  highlighted.value = ''
 }
 </script>
 <template>
@@ -48,17 +84,32 @@ function blur() {
     </span>
     <input
       v-model="text"
+      role="combobox"
+      aria-autocomplete="list"
+      :aria-expanded="expanded"
+      :aria-controls="expanded ? listId : undefined"
+      :aria-activedescendant="expanded && activeIndex >= 0 ? listId + '-' + activeIndex : undefined"
       :aria-label="label || '添加标签'"
       :placeholder="tags.length ? '' : placeholder || '添加标签，回车确认'"
       @keydown="key"
+      @input="updateSuggestions"
       @focus="focused = true"
       @blur="blur"
     />
-    <div v-if="focused && options.length" class="options">
-      <button v-for="o in options" :key="o" type="button" class="chip" @mousedown.prevent="add(o)">
-        #{{ o }}
-      </button>
-    </div>
+    <ul v-if="expanded" :id="listId" class="options" role="listbox" aria-label="候选标签">
+      <li
+        v-for="(option, index) in options"
+        :id="listId + '-' + index"
+        :key="option"
+        role="option"
+        :aria-selected="index === activeIndex"
+        class="chip"
+        @mousedown.prevent
+        @click="choose(option)"
+      >
+        #{{ option }}
+      </li>
+    </ul>
   </div>
 </template>
 <style scoped>
@@ -94,14 +145,14 @@ function blur() {
 .tag button:hover {
   background: var(--line);
 }
-input {
+.tag-input input {
   flex: 1;
   min-width: 6rem;
-  border: 0 !important;
-  box-shadow: none !important;
-  min-height: 28px !important;
-  padding: 0.1rem 0.2rem !important;
-  background: transparent !important;
+  border: 0;
+  box-shadow: none;
+  min-height: 28px;
+  padding: 0.1rem 0.2rem;
+  background: transparent;
   font-size: 0.86rem;
 }
 .options {
@@ -113,7 +164,9 @@ input {
   flex-wrap: wrap;
   gap: 0.3rem;
   max-width: 22rem;
+  margin: 0;
   padding: 0.5rem;
+  list-style: none;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--surface);
@@ -122,5 +175,10 @@ input {
 .options .chip {
   min-height: 26px;
   font-size: 0.8rem;
+  cursor: pointer;
+}
+.options .chip[aria-selected='true'] {
+  background: var(--pine-soft);
+  color: var(--pine-ink);
 }
 </style>

@@ -1,6 +1,7 @@
 // 数据备份：所有内容只存在本机浏览器里，换电脑或清理浏览器前可以导出一份 JSON，之后再导入恢复。
 import type { Store } from 'pinia'
 import { toRaw } from 'vue'
+import { summarizeStorage } from '../core/storageUsage'
 import { readFile, writeFile, clearFiles } from '../../courseware/services/fileStore'
 import { restore } from '../plugins/snapshot'
 import { migrate } from '../plugins/migrate'
@@ -30,16 +31,37 @@ export interface Backup {
   files?: BackupFile[]
 }
 
+const storeDefinitions = [
+  useScheduleStore,
+  useTimerStore,
+  useFilesStore,
+  useNotesStore,
+  useSnippetsStore,
+  useAiStore,
+  useSettingsStore,
+]
+
 function stores(): Store[] {
-  return [
-    useScheduleStore(),
-    useTimerStore(),
-    useFilesStore(),
-    useNotesStore(),
-    useSnippetsStore(),
-    useAiStore(),
-    useSettingsStore(),
-  ] as unknown as Store[]
+  return storeDefinitions.map((useStore) => useStore()) as unknown as Store[]
+}
+
+export function readStorageUsage() {
+  try {
+    const ownKeys = new Set(activeUserKeys())
+    const categories = new Map(storeDefinitions.map(({ $id }) => [storageKey($id), $id]))
+    const entries = []
+    for (let index = 0; index < localStorage.length; index++) {
+      const key = localStorage.key(index)
+      if (key === null) continue
+      const value = localStorage.getItem(key)
+      if (value === null) continue
+      const category = ownKeys.has(key) ? (categories.get(key) ?? 'other') : undefined
+      entries.push({ key, value, category })
+    }
+    return summarizeStorage(entries)
+  } catch {
+    return undefined
+  }
 }
 
 async function toBase64(blob: Blob) {

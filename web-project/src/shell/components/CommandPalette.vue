@@ -266,12 +266,12 @@ onMounted(() => input.value?.focus())
   color: var(--muted);
 }
 .search input {
-  border: 0 !important;
-  box-shadow: none !important;
-  padding: 1rem 0 !important;
-  min-height: 56px !important;
+  border: 0;
+  box-shadow: none;
+  padding: 1rem 0;
+  min-height: 56px;
   font-size: 1rem;
-  background: transparent !important;
+  background: transparent;
 }
 .results {
   max-height: min(55vh, 26rem);

@@ -221,7 +221,7 @@ function lastUsed(user: LocalUser) {
   justify-items: start;
   max-width: 30rem;
 }
-@media (max-width: 520px) {
+@media (max-width: 639px) {
   .profiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

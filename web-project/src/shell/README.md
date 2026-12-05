@@ -21,4 +21,26 @@
 
 每个用户的数据存在自己名下：其他模块要在 localStorage 里存东西时，用 `userStorageKey(名称)` 取键（或者放进 store 交给 persist 保存），课件数据库名用 `userFilesDbName()`。不要直接写 `mindgap:` 开头的固定键，否则会在用户之间串数据。
 
-只运行本模块的测试：在 web-project 执行 `npx vitest run src/shell`。
+## 公共列表组件
+
+`ListPane` 提供 `actions`、`search`、`filters` 和默认内容插槽。`count` 是未筛选条数，`pagination` 接收 `queryList` 的 `page`、`pageCount` 和 `total`，`page-change` 发出目标页。调用方提供空状态和列表项，以保留各页面自己的筛选与选择行为。
+
+```vue
+<ListPane
+  title="笔记"
+  label="笔记列表"
+  :count="notes.length"
+  :pagination="rows"
+  unit="篇"
+  @page-change="page = $event"
+>
+  <template #search>
+    <SearchBox v-model="keyword" label="搜索笔记" placeholder="搜索标题、正文、标签" />
+  </template>
+  <!-- 在默认插槽放列表或空状态。 -->
+</ListPane>
+
+<AiMenuButton label="AI 整理" :items="[{ id: 'outlineNote', label: '生成提纲' }]" @select="ask" />
+```
+
+只运行本模块的测试可在 `web-project/` 执行 `npx vitest run src/shell`。

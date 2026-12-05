@@ -1,0 +1,13 @@
+# 外壳与公共部分由仓库维护者审核。
+/web-project/src/shell/ @zkxsjhs
+/web-project/src/main.ts @zkxsjhs
+/web-project/package.json @zkxsjhs
+/web-project/package-lock.json @zkxsjhs
+/web-project/scripts/check-conventions.mjs @zkxsjhs
+/web-project/tests/ @zkxsjhs
+/portable/ @zkxsjhs
+/shared/data-contract.md @zkxsjhs
+/docs/ @zkxsjhs
+/README.md @zkxsjhs
+/AGENTS.md @zkxsjhs
+/.github/ @zkxsjhs

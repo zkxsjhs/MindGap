@@ -209,8 +209,23 @@ async function checkAiDrafts() {
   assert.match(await page.locator('.code-block code').textContent(), /已复核/)
 
   await visit('notes/' + noteId)
-  await page.getByRole('button', { name: 'AI 整理' }).click()
-  await page.getByRole('menuitem', { name: /润色改写/ }).click()
+  const noteMenu = page.getByRole('button', { name: 'AI 整理' })
+  await noteMenu.press('Enter')
+  await page.getByRole('menu').waitFor()
+  assert.equal(await page.locator(':focus').getAttribute('role'), 'menuitem')
+  await page.keyboard.press('Escape')
+  assert.equal(await noteMenu.evaluate((button) => button === document.activeElement), true)
+  await page.keyboard.press('Enter')
+  const polish = page.getByRole('menuitem', { name: /润色改写/ })
+  await polish.waitFor()
+  await page.keyboard.press('Home')
+  const steps = await page
+    .getByRole('menuitem')
+    .evaluateAll((items) => items.findIndex((item) => item.textContent.includes('润色改写')))
+  assert.ok(steps >= 0)
+  for (let index = 0; index < steps; index++) await page.keyboard.press('ArrowDown')
+  assert.equal(await polish.evaluate((item) => item === document.activeElement), true)
+  await page.keyboard.press('Enter')
   await page.getByLabel('笔记正文', { exact: true }).waitFor({ timeout: 15000 })
   await page.getByRole('button', { name: '放弃草稿' }).click()
   await page.getByRole('button', { name: '关闭 AI 助手' }).click()
@@ -301,12 +316,27 @@ async function checkWidths() {
     ]) {
       await visit(path, heading)
       await page.waitForTimeout(150)
+      assert.equal(await page.locator('.topbar .menu-btn').isVisible(), width === 375)
+      assert.equal(await page.locator('.topbar .mobile-search').isVisible(), width === 375)
       assert.ok(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         (path || 'home') + ' 横向溢出，宽度 ' + width,
       )
     }
   }
+}
+
+async function checkStorageUsage() {
+  await visit('settings?section=data', '设置')
+  const usage = page.locator('#section-data').getByText('本机数据占用', { exact: true })
+  await usage.waitFor()
+  await page.getByText(/当前书桌的文本数据约占/).waitFor()
+  const schedule = await page
+    .locator('dl > div')
+    .filter({ hasText: '课程表' })
+    .locator('dd')
+    .textContent()
+  assert.ok(Number.parseFloat(schedule) > 0, '已有课表应计入当前书桌用量')
 }
 
 async function checkUsers() {
@@ -342,6 +372,7 @@ try {
   await checkEditAndUndo()
   await checkTimer()
   await checkWidths()
+  await checkStorageUsage()
   await checkSharedTimer()
   await checkUsers()
   assert.deepEqual(errors, [])

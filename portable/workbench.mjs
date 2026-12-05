@@ -7,7 +7,7 @@ import { web, root, autoOpen, portFor } from './options.mjs'
 const modules = path.join(web, 'node_modules')
 const vite = 'vite/bin/vite.js'
 const tsc = 'vue-tsc/bin/vue-tsc.js'
-// 提交前检查与 npm run check 相同：格式、ESLint、类型、单元测试
+// 提交前检查与 npm run check 相同：格式、ESLint、类型、单元测试和项目规范
 const checks = [
   ['格式', 'prettier/bin/prettier.cjs', ['--check', 'src', 'tests', 'server', 'scripts']],
   ['ESLint', 'eslint/bin/eslint.js', ['src', 'tests', 'server', 'scripts']],
@@ -74,6 +74,9 @@ async function main() {
       try { await execute(process.execPath, [path.join(modules, file), ...args]) }
       catch { failed.push(name) }
     }
+    process.stdout.write('\n== 项目规范 ==\n')
+    try { await execute(process.execPath, ['scripts/check-conventions.mjs']) }
+    catch { failed.push('项目规范') }
     if (failed.length) throw new Error('未通过：' + failed.join('、') + '。格式问题可在 web-project 运行 ..\\portable\\node.exe node_modules/prettier/bin/prettier.cjs --write src tests server scripts 自动修正。')
     process.stdout.write('\n全部检查通过，可以提交。\n')
     return

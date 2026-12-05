@@ -1,0 +1,55 @@
+name: MindGap Web
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web-project
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: web-project/.nvmrc
+          cache: npm
+          cache-dependency-path: web-project/package-lock.json
+      - run: npm ci
+      - name: 规范与测试
+        run: npm run check
+      - name: 双端共享逻辑对照
+        run: node scripts/harmony-core-check.mjs
+      - run: npm run build
+      - run: npm run build:reader
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: web
+    defaults:
+      run:
+        working-directory: web-project
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: web-project/.nvmrc
+          cache: npm
+          cache-dependency-path: web-project/package-lock.json
+      - run: npm ci
+      - name: 安装测试浏览器
+        run: npx playwright-core install --with-deps chromium
+      - name: 书桌流程
+        run: node tests/desk.browser.mjs
+        env:
+          BROWSER_CHANNEL: chromium
+      - run: npm run build
+      - name: 课件流程
+        run: node tests/workspace.browser.mjs
+        env:
+          BROWSER_CHANNEL: chromium

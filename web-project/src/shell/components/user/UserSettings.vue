@@ -247,7 +247,7 @@ async function removeMe() {
 .pw-form > .toolbar {
   grid-column: 1 / -1;
 }
-@media (max-width: 560px) {
+@media (max-width: 639px) {
   .row {
     flex-direction: column;
     align-items: flex-start;

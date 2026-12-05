@@ -1,12 +1,13 @@
-<!-- 备份导出、备份恢复和清空数据。恢复前先展示备份内容并确认。 -->
+<!-- 查看本机数据用量，导出、恢复或清空当前书桌的数据。 -->
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import {
   createBackup,
   inspectBackup,
   summarize,
   applyBackup,
   clearAllData,
+  readStorageUsage,
   type Backup,
 } from '../services/backup'
 import { storageUsage } from '../../courseware/services/fileStore'
@@ -18,16 +19,28 @@ import StudyIcon from './base/StudyIcon.vue'
 const includeFiles = ref(true)
 const includeKey = ref(false)
 const busy = ref(false)
-const usage = ref('')
+const browserUsage = ref<number>()
+const savedUsage = ref<ReturnType<typeof readStorageUsage>>()
 const picker = ref<HTMLInputElement>()
+const usageLabels = [
+  ['schedule', '课程表'],
+  ['timer', '专注记录'],
+  ['files', '课件索引'],
+  ['notes', '笔记'],
+  ['snippets', '代码片段'],
+  ['ai', 'AI 对话'],
+  ['settings', '设置'],
+  ['other', '其他本机数据'],
+] as const
 
 function size(bytes: number) {
-  if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + ' KB'
+  if (bytes < 1024) return bytes + ' B'
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'
   return (bytes / 1024 / 1024).toFixed(1) + ' MB'
 }
 async function refreshUsage() {
-  const value = await storageUsage()
-  usage.value = value ? '已使用 ' + size(value.usage) : ''
+  savedUsage.value = readStorageUsage()
+  browserUsage.value = (await storageUsage())?.usage
 }
 async function exportBackup() {
   busy.value = true
@@ -99,16 +112,40 @@ async function clearAll() {
   })
   if (ok) await clearAllData()
 }
-onMounted(refreshUsage)
+onMounted(() => {
+  void refreshUsage()
+  window.addEventListener('storage', refreshUsage)
+})
+onBeforeUnmount(() => window.removeEventListener('storage', refreshUsage))
 </script>
 <template>
   <div class="stack">
+    <div class="block storage-block">
+      <div>
+        <h3>本机数据占用</h3>
+        <template v-if="savedUsage">
+          <p class="small muted">当前书桌的文本数据约占 {{ size(savedUsage.currentBytes) }}。</p>
+          <dl class="usage-list small">
+            <div v-for="[id, label] in usageLabels" :key="id">
+              <dt>{{ label }}</dt>
+              <dd class="num">{{ size(savedUsage.categories.get(id) ?? 0) }}</dd>
+            </div>
+          </dl>
+          <p class="small muted">同一站点的文本数据约占 {{ size(savedUsage.originBytes) }}。</p>
+          <p v-if="savedUsage.nearLimit" class="small error-text" role="status">
+            文本存储接近浏览器的常见上限。请先导出备份，或清理旧的 AI 对话。
+          </p>
+        </template>
+        <p v-else class="small muted">暂时无法读取本机文本存储用量。</p>
+        <p v-if="browserUsage !== undefined" class="small muted">
+          浏览器报告的站点用量约为 {{ size(browserUsage) }}，包含课件与离线缓存。
+        </p>
+      </div>
+    </div>
     <div class="block">
       <div>
         <h3>导出备份</h3>
-        <p class="small muted">
-          生成一个 JSON 文件，保存全部课程、笔记、代码片段和专注记录。{{ usage }}
-        </p>
+        <p class="small muted">生成一个 JSON 文件，保存全部课程、笔记、代码片段和专注记录。</p>
       </div>
       <div class="stack tight">
         <label class="check small">
@@ -173,7 +210,24 @@ onMounted(refreshUsage)
 .block h3 {
   margin-bottom: 0.15rem;
 }
-@media (max-width: 640px) {
+.storage-block {
+  grid-template-columns: minmax(0, 1fr);
+}
+.usage-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.25rem 1.25rem;
+  margin: 0.45rem 0;
+}
+.usage-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.usage-list dd {
+  margin: 0;
+}
+@media (max-width: 639px) {
   .block {
     grid-template-columns: 1fr;
   }

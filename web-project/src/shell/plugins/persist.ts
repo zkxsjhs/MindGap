@@ -49,8 +49,12 @@ export function persist({ store }: PiniaPluginContext) {
       const raw = JSON.stringify({ version: SNAPSHOT_VERSION, data })
       localStorage.setItem(key, raw)
       lastRaw = raw
-    } catch {
-      toast('本机存储空间不足或不可用，本次修改尚未保存。', { tone: 'warning' })
+    } catch (error) {
+      const message =
+        error instanceof DOMException && error.name === 'QuotaExceededError'
+          ? '本机存储已满，本次修改尚未保存。请从设置导出备份，再清理不需要的数据。'
+          : '本机存储暂不可用，本次修改尚未保存。请从设置导出备份。'
+      toast(message, { tone: 'warning' })
     }
   }
   restore()

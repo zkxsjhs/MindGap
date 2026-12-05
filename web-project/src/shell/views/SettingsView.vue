@@ -281,7 +281,7 @@ onMounted(() => {
   color: var(--ink-2);
   font-size: 0.9rem;
 }
-@media (max-width: 900px) {
+@media (max-width: 899px) {
   .layout {
     grid-template-columns: 1fr;
   }

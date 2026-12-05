@@ -1,4 +1,4 @@
-/* 应用外壳布局：≥1024px 完整侧栏；640–1023px 图标侧栏；<640px 顶栏 + 底部浮动导航 + 抽屉导航。
+/* 应用外壳布局：>1099px 完整侧栏，640–1099px 图标侧栏，≤639px 顶栏 + 底部浮动导航 + 抽屉导航。
    侧栏是一块立在桌边的磨砂板；每个栏目的图标垫一张自己颜色的小贴片，当前栏目的贴片变成实心，左侧划一道同色标记。 */
 .shell {
   display: grid;
@@ -15,7 +15,7 @@
   padding: 1.1rem 0.85rem 0.9rem;
   z-index: 30;
 }
-@media (min-width: 640px) {
+@media (width > 639px) {
   .sidebar {
     top: 12px;
     height: calc(100dvh - 24px);
@@ -33,7 +33,7 @@
   gap: 0.6rem;
   padding: 0.35rem 0.55rem 1.25rem;
   color: var(--ink);
-  text-decoration: none !important;
+  text-decoration: none;
 }
 .brand img {
   border-radius: 10px;
@@ -71,7 +71,7 @@
   border-radius: var(--r-md);
   color: var(--ink-2);
   font-weight: 550;
-  text-decoration: none !important;
+  text-decoration: none;
   transition:
     background 0.2s,
     color 0.2s,
@@ -330,7 +330,7 @@
   color: var(--marker-ink);
   font-weight: 650;
   box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--marker) 90%, transparent);
-  text-decoration: none !important;
+  text-decoration: none;
 }
 .timer-chip .num {
   font-size: 1.02rem;
@@ -372,9 +372,9 @@
     opacity: 0.35;
   }
 }
-.menu-btn,
-.mobile-search {
-  display: none !important;
+.topbar .menu-btn,
+.topbar .mobile-search {
+  display: none;
 }
 
 /* 悬浮的「问 AI」：靛紫到青的渐变，一圈缓慢绕行的流动描边（Aceternity 的 Moving Border 思路） */
@@ -421,7 +421,7 @@
   max-width: none;
 }
 
-@media (min-width: 640px) and (max-width: 1023px) {
+@media (width > 639px) and (max-width: 1099px) {
   .shell {
     grid-template-columns: 84px minmax(0, 1fr);
   }
@@ -491,9 +491,9 @@
     z-index: 45;
     background: var(--scrim);
   }
-  .menu-btn,
-  .mobile-search {
-    display: inline-flex !important;
+  .topbar .menu-btn,
+  .topbar .mobile-search {
+    display: inline-flex;
   }
   .search-trigger {
     display: none;
@@ -528,7 +528,7 @@
     color: var(--muted);
     font-size: 0.7rem;
     font-weight: 550;
-    text-decoration: none !important;
+    text-decoration: none;
     transition:
       background 0.2s,
       color 0.2s;

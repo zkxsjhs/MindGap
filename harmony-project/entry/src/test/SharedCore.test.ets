@@ -1,10 +1,11 @@
 // 在原 Stage 工程的本地测试入口调用 sharedCoreTest，运行真实 Hypium 用例。
+import { cardData, remainingTime, clockText, focusMinutes, validateSemester, validateCourse, sessionWeeks, findNotes, findSnippets, aiEndpoint, parsePeriodsText, parseSessionsText } from '../main/ets/core/NativeStudy'
 import { describe, it, expect } from '@ohos/hypium'
-import { Course, CourseSession } from '../main/ets/model/Models'
+import { Course, CourseSession, SemesterConfig, StudySeed, Note, Snippet } from '../main/ets/model/Models'
 import { detectConflicts, getWeekIndex, getCoursesOn, nextCourse, parseWeeks, parseTimetableText } from '../main/ets/core/Schedule'
 import { buildIcs, foldIcsLine, IcsOptions } from '../main/ets/core/Ics'
 import { buildCsv } from '../main/ets/core/Csv'
-import { idleTimer, timerReducer, TimerEvent } from '../main/ets/core/Timer'
+import { idleTimer, timerReducer, TimerEvent, defaultTimerSettings } from '../main/ets/core/Timer'
 import { queryList, QueryOptions } from '../main/ets/core/Query'
 import { buildContext, AiPayload } from '../main/ets/core/AiContext'
 import { extractJson, referenceLabel } from '../main/ets/core/Validators'
@@ -140,5 +141,99 @@ export default function sharedCoreTest(): void {
     listTests()
     timerTests()
     materialTests()
+    nativeTests()
+  })
+}
+
+function nativeSeed(): StudySeed {
+  return {
+    semester: { startDate: '', totalWeeks: 18, periods: [] }, courses: [],
+    timerSettings: defaultTimerSettings, timerState: idleTimer(), sessions: [], files: [], notes: [], snippets: [], conversations: [],
+    aiSettings: { useMock: false, preset: '', baseUrl: '', model: '', apiKey: '', temperature: 0.7, connectMode: 'direct',
+      verifiedAt: 0, profiles: [], prefs: { grade: '', major: '', style: 'concise', guided: true } }
+  }
+}
+
+function nativeTests(): void {
+  it('native_empty_card', 0, () => {
+    const card = cardData(nativeSeed(), 0)
+    expect(card.empty).assertTrue()
+    expect(card.timerText).assertEqual('开始专注')
+    expect(card.nextName).assertEqual('暂无下一节课')
+  })
+  it('native_card_next_course_and_semester_end', 0, () => {
+    const seed = nativeSeed()
+    seed.semester = { startDate: '2026-09-01', totalWeeks: 1, periods: parsePeriodsText('1,08:00,08:45') }
+    const course = demoCourse('课程', 2, 1, 1, [1])
+    course.location = 'A301'
+    seed.courses = [course]
+    const before = cardData(seed, Date.parse('2026-09-01T07:59:00+08:00'))
+    expect(before.nextName).assertEqual('课程')
+    expect(before.nextLocation).assertEqual('A301')
+    expect(before.nextTime).assertEqual('2026-09-01 08:00–08:45')
+    expect(cardData(seed, Date.parse('2026-09-08T07:59:00+08:00')).empty).assertTrue()
+  })
+  it('native_countdown_pause_and_expiry', 0, () => {
+    const seed = nativeSeed()
+    seed.timerState = timerReducer(seed.timerState, { type: 'start', title: '阅读' }, 1000).state
+    expect(cardData(seed, 61000).remainingMs).assertEqual(1440000)
+    expect(cardData(seed, 61000).running).assertTrue()
+    seed.timerState = timerReducer(seed.timerState, { type: 'pause' }, 61000).state
+    expect(remainingTime(seed.timerState, 999000)).assertEqual(1440000)
+    expect(cardData(seed, 999000).running).assertEqual(false)
+    seed.timerState = timerReducer(seed.timerState, { type: 'resume' }, 1000000).state
+    expect(cardData(seed, 2440000).timerText).assertEqual('05:00')
+  })
+  it('native_clock_rounding', 0, () => {
+    expect(clockText(1001)).assertEqual('00:02')
+    expect(clockText(-1)).assertEqual('00:00')
+    expect(clockText(3600000)).assertEqual('60:00')
+  })
+  it('native_today_uses_beijing_day', 0, () => {
+    const seed = nativeSeed()
+    seed.sessions = [
+      { id: 'a', title: '', plannedMinutes: 25, actualSeconds: 61, startedAt: 0,
+        endedAt: Date.parse('2026-12-16T00:01:00+08:00'), status: 'abandoned' },
+      { id: 'b', title: '', plannedMinutes: 25, actualSeconds: 60, startedAt: 0,
+        endedAt: Date.parse('2026-12-15T23:59:00+08:00'), status: 'completed' }
+    ]
+    expect(focusMinutes(seed, Date.parse('2026-12-16T12:00:00+08:00'))).assertEqual(1)
+  })
+  it('native_term_and_multi_session_validation', 0, () => {
+    const term: SemesterConfig = { startDate: '2026-09-01', totalWeeks: 18, periods: parsePeriodsText('1,08:00,08:45\n2,08:55,09:40') }
+    validateSemester(term)
+    const course = demoCourse('native', 1, 1, 2, [1, 3])
+    course.sessions = parseSessionsText('1;1;2;1-3单\n3;1;2;2,4', 18)
+    validateCourse(course, term, [])
+    expect(course.sessions.length).assertEqual(2)
+    expect(course.sessions[0].weeks.join(',')).assertEqual('1,3')
+  })
+  it('native_reject_invalid_term_course_and_weeks', 0, () => {
+    let failures = 0
+    try { validateSemester({ startDate: '2026-02-30', totalWeeks: 18, periods: [] }) } catch { failures++ }
+    try { sessionWeeks('1-19', 18) } catch { failures++ }
+    try { parseSessionsText('1,1,2,1-18', 18) } catch { failures++ }
+    const term: SemesterConfig = { startDate: '2026-09-01', totalWeeks: 18, periods: parsePeriodsText('1,08:00,08:45') }
+    const course = demoCourse('one', 1, 1, 1, [1])
+    try { validateCourse(demoCourse('two', 1, 1, 1, [1]), term, [course]) } catch { failures++ }
+    expect(failures).assertEqual(4)
+  })
+  it('native_search_and_pinned_order', 0, () => {
+    const first: Note = { id: 'a', title: 'TypeScript', content: '', tags: [], pinned: false, createdAt: 0, updatedAt: 2 }
+    const second: Note = { id: 'b', title: 'typescript', content: '', tags: [], pinned: true, createdAt: 0, updatedAt: 1 }
+    expect(findNotes([first, second], 'TYPESCRIPT')[0].id).assertEqual('b')
+    const snippet: Snippet = { id: 'c', title: '计时器', code: 'setTimeout()', language: 'typescript', description: '',
+      tags: ['学习'], starred: false, useCount: 0, createdAt: 0, updatedAt: 0 }
+    expect(findSnippets([snippet], '学习').length).assertEqual(1)
+    expect(findSnippets([snippet], 'python').length).assertEqual(0)
+  })
+  it('native_ai_endpoint_normalization_and_rejection', 0, () => {
+    expect(aiEndpoint('https://api.example.com/v1/', '/models')).assertEqual('https://api.example.com/v1/models')
+    expect(aiEndpoint('http://127.0.0.1:1234', '/models')).assertEqual('http://127.0.0.1:1234/v1/models')
+    let failures = 0
+    for (const url of ['http://api.example.com', 'https://user:secret@api.example.com', 'https://api.example.com?key=secret']) {
+      try { aiEndpoint(url, '/models') } catch { failures++ }
+    }
+    expect(failures).assertEqual(3)
   })
 }

@@ -35,6 +35,14 @@ function sandboxFile(context: common.UIAbilityContext, file: StudyFile): string 
 }
 
 export class FileService {
+  static async remove(context: common.UIAbilityContext, file: StudyFile): Promise<void> {
+    const path = sandboxFile(context, file)
+    if (fs.accessSync(path)) await fs.unlink(path)
+    const store = metadata(context)
+    store.deleteSync(file.id)
+    await store.flush()
+  }
+
   static async list(context: common.UIAbilityContext): Promise<StudyFile[]> {
     const bytes = await context.resourceManager.getRawFileContent('seed.json')
     const seed = JSON.parse(util.TextDecoder.create('utf-8').decodeToString(bytes)) as StudySeed

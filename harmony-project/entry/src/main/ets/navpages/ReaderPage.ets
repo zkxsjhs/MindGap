@@ -2,6 +2,7 @@
 import { common } from '@kit.AbilityKit'
 import { webview } from '@kit.ArkWeb'
 import { StudyFile } from '../model/Models'
+import { NoteRoute } from '../pages/NotesPage'
 import { FileService } from '../service/FileService'
 import { FILE_BASE, interceptFile, ReaderBridge, ReaderEvents } from '../service/ReaderBridge'
 
@@ -28,6 +29,7 @@ export struct ReaderPage {
   @State private picking: boolean = false
   @State private initialized: boolean = false
   private route: ReaderRoute = {}
+  private stack?: NavPathStack
 
   private context(): common.UIAbilityContext {
     return this.getUIContext().getHostContext() as common.UIAbilityContext
@@ -166,26 +168,26 @@ export struct ReaderPage {
   private controls() {
     Row({ space: 8 }) {
       if (this.files.length > 0) {
-        Select(this.choices())
+        Select(this.choices()).fontSize($r('app.float.font_body')).fontColor($r('app.color.ink'))
           .selected(this.files.findIndex((file: StudyFile) => file.id === this.activeId))
           .value(this.current()?.name ?? '选择课件')
           .onSelect((index: number) => {
             const file = this.files[index]
             if (file) this.selectFile(file, file.lastPage)
-          })
+          }).fontSize($r('app.float.font_body')).fontColor($r('app.color.ink'))
           .layoutWeight(1).height(44)
       }
-      Button(this.picking ? '导入中…' : '导入课件').height(44).enabled(!this.picking)
+      Button(this.picking ? '导入中…' : '导入课件').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).height(44).enabled(!this.picking)
         .onClick(() => { this.importDocument() })
     }.width('100%')
-    if (this.loading) { Text('正在读取课件…').fontSize(14) }
+    if (this.loading) { Text('正在读取课件…').fontSize($r('app.float.font_body')) }
     if (this.error.length > 0) {
       Row({ space: 8 }) {
-        Text(this.error).layoutWeight(1).fontSize(14).fontColor('#8c342c')
-        Button('重试').height(40).onClick(() => { this.retry() })
+        Text(this.error).layoutWeight(1).fontSize($r('app.float.font_body')).fontColor($r('app.color.danger'))
+        Button('重试').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).height(40).onClick(() => { this.retry() })
       }.width('100%')
     } else if (this.initialized && this.files.length === 0) {
-      Text('尚无课件，请导入第一份 PDF 或 PPTX。').fontSize(14)
+      Text('尚无课件，请导入第一份 PDF 或 PPTX。').fontSize($r('app.float.font_body'))
     }
   }
 
@@ -214,16 +216,21 @@ export struct ReaderPage {
         this.controls()
         this.viewer()
         Row({ space: 10 }) {
-          Button('上一页').height(40).enabled(this.page > 1 && !this.loading).onClick(() => { this.move(-1) })
-          Text('第 ' + this.page + ' / ' + this.count + ' 页').fontSize(14)
-          Button('下一页').height(40).enabled(this.page < this.count && !this.loading).onClick(() => { this.move(1) })
+          Button('上一页').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).height(40).enabled(this.page > 1 && !this.loading).onClick(() => { this.move(-1) })
+          Text('第 ' + this.page + ' / ' + this.count + ' 页').fontSize($r('app.float.font_body'))
+          Button('下一页').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).height(40).enabled(this.page < this.count && !this.loading).onClick(() => { this.move(1) })
         }
         if (this.count > 0) {
+          Button('记录本页笔记').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => {
+            const route: NoteRoute = { fileId: this.activeId, page: this.page, text: this.text }
+            this.stack?.pushPathByName('NotePage', route)
+          })
           Text(this.text.length > 0 ? this.text : '此页没有可提取的文字。')
-            .fontSize(14).maxLines(3).textOverflow({ overflow: TextOverflow.Ellipsis }).width('100%')
+            .fontSize($r('app.float.font_body')).maxLines(3).textOverflow({ overflow: TextOverflow.Ellipsis }).width('100%')
         }
       }.height('100%').width('100%').padding(12)
-    }.title('课件阅读').onReady((context: NavDestinationContext) => {
+    }.backgroundColor($r('app.color.bg')).title('课件阅读').onReady((context: NavDestinationContext) => {
+      this.stack = context.pathStack
       const param = context.pathInfo.param as ReaderRoute
       if (param) this.route = param
       this.initialize()

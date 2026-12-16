@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "focus_card_name",
+      "value": "专注与下一节课"
+    },
+    {
+      "name": "focus_card_description",
+      "value": "查看专注倒计时和下一节课，点击继续学习。"
+    }
+  ]
+}

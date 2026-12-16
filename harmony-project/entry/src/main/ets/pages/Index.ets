@@ -1,6 +1,7 @@
 // 七个原生栏目与阅读、笔记、AI 的统一导航根。
 import { common } from '@kit.AbilityKit'
 import { StudyStore } from '../service/StudyStore'
+import { WidgetService } from '../service/WidgetService'
 import { HomePage } from './HomePage'
 import { SchedulePage } from './SchedulePage'
 import { FocusPage } from './FocusPage'
@@ -26,6 +27,10 @@ struct Index {
     try {
       const context = this.getUIContext().getHostContext() as common.UIAbilityContext
       const store = new StudyStore(context)
+      store.onChanged = () => {
+        WidgetService.refresh(context).then(() => { store.cardError = '' })
+          .catch((error: Error) => { store.cardError = '卡片更新失败：' + error.message })
+      }
       this.store = store
       store.settle()
       store.onChanged()

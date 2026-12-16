@@ -68,3 +68,33 @@ localStorage 中每个仓库（键名见上一节）保存为 `{ "version": 2, "
 ## 两端对照
 
 ArkTS 对应声明在 [Models.ets](../harmony-project/entry/src/main/ets/model/Models.ets)。`node scripts/harmony-fixtures.mjs` 从 Web 工程目录执行，校验模型声明以及生成的 Hypium 向量都与当前仓库数据一致。`node scripts/harmony-core-check.mjs` 在 Node 上执行纯计算断言。SDK 编译与实际运行需要在 DevEco 中验证。
+
+## 鸿蒙 FocusCard
+
+`entry/src/main/ets/core/NativeStudy.ets` 中的 FocusCardData 是鸿蒙动态卡片的传输结构。它是原生宿主的视图数据，没有更改 Models.ets 或 Web 的 WidgetSnapshot。两端仍使用相同课程、TimerState 和 FocusSession 模型。
+
+| 字段 | 类型 | 含义 |
+| --- | --- | --- |
+| title | string | 专注任务名，附暂停或休息状态，空闲时为开始提示 |
+| timerText | string | 暂停、等待休息或空闲时的显示文本 |
+| remainingMs | number | 从 Timer 核心状态得到的剩余毫秒，最低为零 |
+| running | boolean | 是否存在尚未到期的活动阶段 |
+| nextName | string | Schedule.nextCourse 返回的课程名，空值显示暂无下一节课 |
+| nextTime | string | 北京时间日期与开始、结束时间 |
+| nextLocation | string | 下一节课地点，可为空 |
+| todayMinutes | number | 北京时间当日结束的学习记录实际秒数之和，向下取整为分钟 |
+| empty | boolean | 无活动阶段且无下一节课 |
+| updatedAt | number | 快照生成时的毫秒时间戳 |
+
+页面与卡片均由 core/Schedule 的 nextCourse 查找下一节课。剩余时间先经 core/Timer 的 tick 和原状态字段生成。卡片不写入学习记录，应用恢复时由 Store 结算并持久化，避免两个进程重复记账。
+
+卡片 ID 保存在 mindgap_forms 私有 preferences。扩展添加、移除卡片时更新 ID。主界面每次推送前重读缓存后的持久化 ID，使用 formProvider.updateForm 更新已注册卡片。新建卡片和系统 onUpdateForm 均直接读取同一份应用沙箱快照。
+
+以下时机主动刷新。
+
+- 应用初始化、前台页面显示。
+- 开始、暂停、继续、结束，以及应用内发现计时到期。
+- 保存或删除课程、修改学期。
+- 其他已成功保存的学习数据变更。
+
+动态 2×4 卡片用 TextTimer 在宿主内显示倒计时，暂停时显示固定余量。updateDuration 设为 1，由系统按服务卡片预算调度，通常最短约 30 分钟。没有申请后台每秒执行权限。应用关闭期间的到期阶段及下一节课变化需等待系统刷新或重新打开应用，桌面实际更新节奏仍需设备验证。卡片以 router 动作打开 EntryAbility 并传入 route=focus，同时支持冷启动和 onNewWant 热启动。

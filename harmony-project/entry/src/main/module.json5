@@ -36,6 +36,23 @@
       {
         "name": "ohos.permission.INTERNET"
       }
+    ],
+    "extensionAbilities": [
+      {
+        "name": "FocusFormAbility",
+        "srcEntry": "./ets/widget/FocusFormAbility.ets",
+        "type": "form",
+        "label": "$string:focus_card_name",
+        "description": "$string:focus_card_description",
+        "icon": "$media:mindgap",
+        "exported": true,
+        "metadata": [
+          {
+            "name": "ohos.extension.form",
+            "resource": "$profile:form_config"
+          }
+        ]
+      }
     ]
   }
 }

@@ -24,6 +24,12 @@ struct Index {
   private ticker: number = -1
 
   aboutToAppear(): void {
+    this.initialize()
+    this.ticker = setInterval(() => { this.now = Date.now(); this.store?.settle() }, 1000)
+  }
+
+  private initialize(): void {
+    this.failure = ''
     try {
       const context = this.getUIContext().getHostContext() as common.UIAbilityContext
       const store = new StudyStore(context)
@@ -36,7 +42,6 @@ struct Index {
       store.onChanged()
       store.refreshFiles()
       this.followRoute()
-      this.ticker = setInterval(() => { this.now = Date.now(); this.store?.settle() }, 1000)
     } catch (error) { this.failure = (error as Error).message }
   }
 
@@ -47,11 +52,12 @@ struct Index {
   onPageShow(): void {
     this.store?.settle()
     this.store?.onChanged()
+    this.store?.refreshFiles()
   }
 
   private followRoute(): void {
     if (this.route.startsWith('focus')) {
-      this.stack.popToIndex(0)
+      this.stack.clear()
       this.tab = 2
     }
   }
@@ -96,9 +102,15 @@ struct Index {
           }.barMode(BarMode.Scrollable).barHeight(52).layoutWeight(1).onChange((index: number) => { this.tab = index })
         }.width('100%').height('100%')
       } else {
-        Text('无法打开本机数据：' + this.failure).fontSize($r('app.float.font_body')).fontColor($r('app.color.danger')).padding(20)
+        Column({ space: 16 }) {
+          Text(this.failure).fontSize($r('app.float.font_body')).fontColor($r('app.color.danger'))
+          Button('重新读取').fontSize($r('app.float.font_body')).fontColor($r('app.color.pine'))
+            .backgroundColor($r('app.color.pine_soft')).onClick(() => { this.initialize() })
+        }.padding(20)
       }
     }.title('MindGap').mode(NavigationMode.Stack).navDestination(this.destination)
-      .backgroundColor($r('app.color.bg'))
+      .backgroundColor($r('app.color.bg')).onNavBarStateChange((visible: boolean) => {
+        if (visible) { this.store?.refreshFiles(); this.store?.settle(); this.store?.onChanged() }
+      })
   }
 }

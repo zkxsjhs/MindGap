@@ -1,34 +1,34 @@
 // 使用原生 HTTP 调用 OpenAI 兼容服务，密钥仅放在请求头中。
 import { http } from '@kit.NetworkKit'
-import { aiEndpoint } from '../core/NativeStudy'
+import { aiEndpoint, requiresAiKey } from '../core/NativeStudy'
+import { parseModelList, parseAiReply } from '../core/NativeAi'
 import { AiSettings } from '../model/Models'
 
 interface RequestMessage { role: string; content: string }
 interface ChatRequest { model: string; temperature: number; stream: boolean; messages: RequestMessage[] }
-interface ReplyMessage { content: string }
-interface ReplyChoice { message: ReplyMessage }
-interface ReplyBody { choices: ReplyChoice[] }
-interface ModelItem { id: string }
-interface ModelBody { data: ModelItem[] }
+interface RequestHeaders { 'Content-Type': string; Authorization?: string }
 
 export class AiService {
   private request?: http.HttpRequest
 
   cancel(): void {
-    this.request?.destroy()
+    const request = this.request
     this.request = undefined
+    try { request?.destroy() } catch { console.warn('网络请求取消未完成') }
   }
 
   private async send(settings: AiSettings, path: string, body?: ChatRequest): Promise<string> {
-    if (!settings.apiKey.trim()) throw new Error('请先保存 API Key')
+    if (requiresAiKey(settings.baseUrl) && !settings.apiKey.trim()) throw new Error('请先保存 API Key')
     const url = aiEndpoint(settings.baseUrl, path)
     this.cancel()
     const request = http.createHttp()
     this.request = request
     try {
+      const headers: RequestHeaders = { 'Content-Type': 'application/json' }
+      if (settings.apiKey.trim()) headers.Authorization = 'Bearer ' + settings.apiKey.trim()
       const response = await request.request(url, {
         method: body ? http.RequestMethod.POST : http.RequestMethod.GET,
-        header: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + settings.apiKey.trim() },
+        header: headers,
         extraData: body ? JSON.stringify(body) : '',
         expectDataType: http.HttpDataType.STRING,
         connectTimeout: 15000,
@@ -40,15 +40,15 @@ export class AiService {
       if (typeof response.result !== 'string') throw new Error('服务未返回文本 JSON')
       return response.result
     } finally {
-      request.destroy()
-      if (this.request === request) this.request = undefined
+      if (this.request === request) {
+        this.request = undefined
+        request.destroy()
+      }
     }
   }
 
   async test(settings: AiSettings): Promise<string[]> {
-    const parsed = JSON.parse(await this.send(settings, '/models')) as ModelBody
-    if (!parsed || !Array.isArray(parsed.data)) throw new Error('模型列表格式不符合 OpenAI 接口')
-    return parsed.data.filter(row => typeof row.id === 'string').map(row => row.id)
+    return parseModelList(await this.send(settings, '/models'))
   }
 
   async chat(settings: AiSettings, messages: RequestMessage[]): Promise<string> {
@@ -56,9 +56,6 @@ export class AiService {
     const body: ChatRequest = {
       model: settings.model.trim(), temperature: settings.temperature, stream: false, messages: messages
     }
-    const parsed = JSON.parse(await this.send(settings, '/chat/completions', body)) as ReplyBody
-    const content = parsed?.choices?.[0]?.message?.content
-    if (typeof content !== 'string' || !content.trim()) throw new Error('服务没有返回回答内容')
-    return content
+    return parseAiReply(await this.send(settings, '/chat/completions', body))
   }
 }

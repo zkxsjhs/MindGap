@@ -78,6 +78,7 @@ ArkTS 对应声明在 [Models.ets](../harmony-project/entry/src/main/ets/model/M
 | title | string | 专注任务名，附暂停或休息状态，空闲时为开始提示 |
 | timerText | string | 暂停、等待休息或空闲时的显示文本 |
 | remainingMs | number | 从 Timer 核心状态得到的剩余毫秒，最低为零 |
+| endAt | number | 当前实际运行阶段的毫秒截止时间，暂停、等待或未落盘的到期阶段为零 |
 | running | boolean | 是否存在尚未到期的活动阶段 |
 | nextName | string | Schedule.nextCourse 返回的课程名，空值显示暂无下一节课 |
 | nextTime | string | 北京时间日期与开始、结束时间 |
@@ -88,7 +89,7 @@ ArkTS 对应声明在 [Models.ets](../harmony-project/entry/src/main/ets/model/M
 
 页面与卡片均由 core/Schedule 的 nextCourse 查找下一节课。剩余时间先经 core/Timer 的 tick 和原状态字段生成。卡片不写入学习记录，应用恢复时由 Store 结算并持久化，避免两个进程重复记账。
 
-卡片 ID 保存在 mindgap_forms 私有 preferences。扩展添加、移除卡片时更新 ID。主界面每次推送前重读缓存后的持久化 ID，使用 formProvider.updateForm 更新已注册卡片。新建卡片和系统 onUpdateForm 均直接读取同一份应用沙箱快照。
+卡片 ID 保存在 mindgap_forms 私有 preferences。扩展添加、移除卡片时更新 ID。卡片 ID 变更与推送在各自进程中串行执行，单次失败不会阻塞后续操作。主界面每次推送前重读缓存后的持久化 ID，使用 formProvider.updateForm 更新已注册卡片。新建卡片和系统 onUpdateForm 均直接读取同一份应用沙箱快照。
 
 以下时机主动刷新。
 
@@ -97,6 +98,6 @@ ArkTS 对应声明在 [Models.ets](../harmony-project/entry/src/main/ets/model/M
 - 保存或删除课程、修改学期。
 - 其他已成功保存的学习数据变更。
 
-动态 2×4 卡片用 TextTimer 在宿主内显示倒计时，暂停时显示固定余量。updateDuration 设为 1，由系统按服务卡片预算调度，通常最短约 30 分钟。没有申请后台每秒执行权限。应用关闭期间的到期阶段及下一节课变化需等待系统刷新或重新打开应用，桌面实际更新节奏仍需设备验证。卡片以 router 动作打开 EntryAbility 并传入 route=focus，同时支持冷启动和 onNewWant 热启动。
+动态 2×4 卡片用 TextTimer 在宿主内显示倒计时，新快照按 endAt 和当前时间抵消传输与宿主重建延迟，暂停时显示固定余量。宿主可见且 onTimer 回调发现到期时，通过 message 动作请求扩展重新读取快照。锁屏或后台可能不触发该回调，仍依赖系统调度或应用前台刷新。updateDuration 设为 1，由系统按服务卡片预算调度，通常最短约 30 分钟。没有申请后台每秒执行权限。应用关闭且宿主不执行计时回调期间的到期阶段，以及下一节课变化，需等待系统刷新或重新打开应用，桌面实际更新节奏仍需设备验证。卡片以 router 动作打开 EntryAbility 并传入 route=focus，同时支持冷启动和 onNewWant 热启动。
 
 刷新周期依据见[华为卡片更新文档](https://developer.huawei.com/consumer/en/doc/HarmonyOS-Guides/form-refresh-and-data-interaction/)。

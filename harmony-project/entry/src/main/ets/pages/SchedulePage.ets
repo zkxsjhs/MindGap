@@ -20,7 +20,23 @@ export struct SchedulePage {
   @State private times: string = ''
   @State private message: string = ''
 
+  private cleanDraft: string = ''
+
+  private fingerprint(): string {
+    return JSON.stringify([this.editing, this.name, this.teacher, this.location, this.times])
+  }
+
+  private confirmDiscard(action: () => void): void {
+    if (this.fingerprint() === this.cleanDraft) { action(); return }
+    this.getUIContext().showAlertDialog({
+      title: '放弃未保存的课程修改？', message: '当前课程编辑内容还没有保存。',
+      primaryButton: { value: '继续编辑', action: () => { console.debug('保留课程修改') } },
+      secondaryButton: { value: '放弃修改', action: action }
+    })
+  }
+
   aboutToAppear(): void {
+    if (!this.cleanDraft) this.cleanDraft = this.fingerprint()
     this.start = this.store.data.semester.startDate
     this.weeks = this.store.data.semester.totalWeeks.toString()
     this.periods = this.store.data.semester.periods.map(period =>
@@ -43,6 +59,7 @@ export struct SchedulePage {
     this.teacher = ''
     this.location = ''
     this.times = ''
+    this.cleanDraft = this.fingerprint()
   }
 
   private edit(course: Course): void {
@@ -52,6 +69,7 @@ export struct SchedulePage {
     this.location = course.location
     this.times = course.sessions.map(session => session.dayOfWeek + ';' + session.startPeriod + ';' +
       session.endPeriod + ';' + session.weeks.join(',')).join('\n')
+    this.cleanDraft = this.fingerprint()
   }
 
   private saveCourse(): void {
@@ -120,14 +138,14 @@ export struct SchedulePage {
           .onChange(value => { this.times = value })
         Row({ space: 12 }) {
           Button('保存课程').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => { this.saveCourse() })
-          Button('清空编辑').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => { this.reset() })
+          Button('清空编辑').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => { this.confirmDiscard(() => { this.reset() }) })
         }
         Text(this.message).fontSize($r('app.float.font_caption')).fontColor($r('app.color.success'))
         SectionTitle({ title: '全部课程' })
         ForEach(this.store.data.courses, (course: Course) => {
           Row({ space: 8 }) {
             Text(course.name).layoutWeight(1).fontSize($r('app.float.font_body')).fontColor($r('app.color.ink'))
-            Button('编辑').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => { this.edit(course) })
+            Button('编辑').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => { this.confirmDiscard(() => { this.edit(course) }) })
             Button('删除').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).fontColor($r('app.color.danger')).onClick(() => { this.remove(course) })
           }.width('100%')
         }, (course: Course) => course.id)

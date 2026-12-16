@@ -13,7 +13,7 @@ export default class FocusFormAbility extends FormExtensionAbility {
     catch (error) {
       console.error('读取卡片数据失败：' + (error as Error).message)
       return formBindingData.createFormBindingData({ title: '请打开 MindGap', timerText: '读取失败',
-        remainingMs: 0, running: false, nextName: '应用数据暂不可用', nextTime: '', nextLocation: '',
+        remainingMs: 0, endAt: 0, running: false, nextName: '应用数据暂不可用', nextTime: '', nextLocation: '',
         todayMinutes: 0, empty: true, updatedAt: Date.now() })
     }
   }
@@ -24,9 +24,18 @@ export default class FocusFormAbility extends FormExtensionAbility {
     })
   }
 
+  onFormEvent(formId: string, message: string): void {
+    try {
+      const event = JSON.parse(message) as RefreshMessage
+      if (event && event.action === 'refresh') this.onUpdateForm(formId)
+    } catch { console.warn('忽略无效的卡片刷新请求') }
+  }
+
   onRemoveForm(formId: string): void {
     WidgetService.remove(this.context, formId).catch((error: Error) => {
       console.error('移除卡片标识失败：' + error.message)
     })
   }
 }
+
+interface RefreshMessage { action: string }

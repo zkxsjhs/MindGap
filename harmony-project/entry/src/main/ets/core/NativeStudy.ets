@@ -3,11 +3,13 @@ import { StudySeed, SemesterConfig, Course, Note, Snippet, TimerState, PeriodTim
 import { dateKey, dayNumber } from './Dates'
 import { nextCourse, detectConflicts, parseWeeks } from './Schedule'
 import { timerReducer } from './Timer'
+import { queryList, QueryOptions } from './Query'
 
 export interface FocusCardData {
   title: string
   timerText: string
   remainingMs: number
+  endAt: number
   running: boolean
   nextName: string
   nextTime: string
@@ -18,7 +20,11 @@ export interface FocusCardData {
 }
 
 export function remainingTime(state: TimerState, now: number): number {
-  return Math.max(0, state.endAt > 0 ? state.endAt - now : state.remainingMs)
+  return countdownMs(state.endAt, state.remainingMs, now)
+}
+
+export function countdownMs(endAt: number, remainingMs: number, now: number): number {
+  return Math.max(0, endAt > 0 ? endAt - now : remainingMs)
 }
 
 export function clockText(ms: number): string {
@@ -34,6 +40,8 @@ export function focusMinutes(seed: StudySeed, now: number): number {
 
 export function cardData(seed: StudySeed, now: number): FocusCardData {
   const state = timerReducer(seed.timerState, { type: 'tick' }, now, seed.timerSettings).state
+  const expired = seed.timerState.endAt > 0 && now >= seed.timerState.endAt
+  const running = !expired && state.endAt > now && state.phase !== 'paused'
   const next = seed.semester.startDate ? nextCourse(now, seed.semester, seed.courses) : null
   const remaining = remainingTime(state, now)
   return {
@@ -41,7 +49,8 @@ export function cardData(seed: StudySeed, now: number): FocusCardData {
       (state.phase === 'paused' ? ' · 已暂停' : state.phase === 'focusing' ? '' : ' · 休息'),
     timerText: state.phase === 'idle' ? '开始专注' : clockText(remaining),
     remainingMs: remaining,
-    running: state.endAt > now && state.phase !== 'paused',
+    endAt: running ? state.endAt : 0,
+    running: running,
     nextName: next?.course.name ?? '暂无下一节课',
     nextTime: next ? next.date + ' ' + next.startTime + '–' + next.endTime : '',
     nextLocation: next?.course.location ?? '',
@@ -57,10 +66,15 @@ export function validateSemester(semester: SemesterConfig): void {
     throw new Error('学期周数应为 1–53')
   }
   if (!semester.periods.length) throw new Error('请设置节次时间')
+  validatePeriods(semester.periods)
+}
+
+export function validatePeriods(periods: PeriodTime[]): void {
   const ids: number[] = []
   let last = ''
-  semester.periods.forEach(period => {
-    if (!Number.isInteger(period.index) || period.index < 1 || ids.includes(period.index) ||
+  periods.forEach(period => {
+    if (!period || !Number.isInteger(period.index) || period.index < 1 ||
+      (ids.length > 0 && period.index <= ids[ids.length - 1]) ||
       !/^([01]\d|2[0-3]):[0-5]\d$/.test(period.start) ||
       !/^([01]\d|2[0-3]):[0-5]\d$/.test(period.end) ||
       period.start >= period.end || (last.length > 0 && period.start < last)) {
@@ -71,7 +85,8 @@ export function validateSemester(semester: SemesterConfig): void {
   })
 }
 
-export function validateCourse(course: Course, semester: SemesterConfig, courses: Course[]): void {
+export function validateCourse(course: Course, semester: SemesterConfig, courses: Course[],
+  checkConflicts: boolean = true): void {
   validateSemester(semester)
   if (!course.name.trim() || !course.sessions.length) throw new Error('请填写课名和至少一个上课时段')
   course.sessions.forEach(session => {
@@ -83,7 +98,7 @@ export function validateCourse(course: Course, semester: SemesterConfig, courses
       throw new Error('星期、节次或周次超出当前学期范围')
     }
   })
-  if (detectConflicts(courses.filter(row => row.id !== course.id).concat(course)).length) {
+  if (checkConflicts && detectConflicts(courses.filter(row => row.id !== course.id).concat(course)).length) {
     throw new Error('存在课程时间冲突，请调整周次或时段')
   }
 }
@@ -95,24 +110,42 @@ export function sessionWeeks(text: string, total: number): number[] {
 }
 
 export function findNotes(notes: Note[], keyword: string): Note[] {
-  const key = keyword.trim().toLocaleLowerCase()
-  return notes.filter(note => (note.title + ' ' + note.content + ' ' + note.tags.join(' '))
-    .toLocaleLowerCase().includes(key)).sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.updatedAt - a.updatedAt)
+  const options: QueryOptions<Note> = {
+    keyword: keyword, fields: (note: Note): string[] => [note.title, note.content, note.tags.join(' ')],
+    pageSize: Math.max(1, notes.length)
+  }
+  return queryList(notes, options).list
+    .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.updatedAt - a.updatedAt)
 }
 
 export function findSnippets(snippets: Snippet[], keyword: string): Snippet[] {
-  const key = keyword.trim().toLocaleLowerCase()
-  return snippets.filter(row => (row.title + ' ' + row.code + ' ' + row.language + ' ' + row.tags.join(' '))
-    .toLocaleLowerCase().includes(key)).sort((a, b) => Number(b.starred) - Number(a.starred) || b.updatedAt - a.updatedAt)
+  const options: QueryOptions<Snippet> = {
+    keyword: keyword, fields: (row: Snippet): string[] => [row.title, row.code, row.language, row.tags.join(' ')],
+    pageSize: Math.max(1, snippets.length)
+  }
+  return queryList(snippets, options).list
+    .sort((a, b) => Number(b.starred) - Number(a.starred) || b.updatedAt - a.updatedAt)
+}
+
+interface AiAddress { base: string; local: boolean }
+
+function aiAddress(value: string): AiAddress {
+  const base = value.trim().replace(/\/chat\/completions\/?$/i, '').replace(/\/+$/, '')
+  const match = /^(https?):\/\/(\[[0-9a-f:.]+\]|[^:/\s?#@]+)(?::(\d+))?(\/[^\s?#]*)?$/i.exec(base)
+  if (!match || (match[3] && Number(match[3]) > 65535)) {
+    throw new Error('请输入完整的 HTTPS 服务地址，本机调试可使用 localhost')
+  }
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(match[2].toLowerCase())
+  if (match[1].toLowerCase() !== 'https' && !local) throw new Error('远程服务请使用 HTTPS 地址')
+  return { base: base, local: local }
 }
 
 export function aiEndpoint(base: string, path: string): string {
-  const url = base.trim().replace(/\/+$/, '')
-  if (!/^https:\/\/[^\s/?#@]+(?::\d+)?(?:\/[^\s?#]*)?$/.test(url) &&
-    !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/[^\s?#]*)?$/.test(url)) {
-    throw new Error('请输入 HTTPS 服务地址，本机调试可使用 localhost')
-  }
-  return url + (url.endsWith('/v1') ? '' : '/v1') + path
+  return aiAddress(base).base + path
+}
+
+export function requiresAiKey(base: string): boolean {
+  return !aiAddress(base).local
 }
 
 export function parsePeriodsText(text: string): PeriodTime[] {

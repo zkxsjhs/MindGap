@@ -1,6 +1,6 @@
 // 专注控制和学习记录，所有状态转移由 Timer 核心处理。
 import { StudyStore } from '../service/StudyStore'
-import { FocusSession, Course } from '../model/Models'
+import { FocusSession, Course, TimerSettings } from '../model/Models'
 import { clockText, remainingTime, focusMinutes } from '../core/NativeStudy'
 import { SectionTitle, EmptyState } from '../components/StudyUi'
 
@@ -12,6 +12,13 @@ export struct FocusPage {
   @State private minutes: string = '25'
   @State private rest: string = '5'
   @State private courseId: string = ''
+
+  aboutToAppear(): void {
+    this.minutes = this.store.data.timerSettings.focusMinutes.toString()
+    this.rest = this.store.data.timerSettings.shortBreakMinutes.toString()
+    this.title = this.store.data.timerState.title
+    this.courseId = this.store.data.timerState.courseId ?? ''
+  }
 
   private choices(): SelectOption[] {
     const options: SelectOption[] = [{ value: '不关联课程' }]
@@ -28,10 +35,13 @@ export struct FocusPage {
       this.store.error = '专注时长应为 1–180 分钟，休息为 1–60 分钟'
       return
     }
-    if (this.store.update(seed => {
-      seed.timerSettings.focusMinutes = focus
-      seed.timerSettings.shortBreakMinutes = rest
-    })) this.store.dispatch({ type: 'start', title: this.title, courseId: this.courseId || undefined })
+    const old = this.store.data.timerSettings
+    const settings: TimerSettings = {
+      focusMinutes: focus, shortBreakMinutes: rest, longBreakMinutes: old.longBreakMinutes,
+      longBreakEvery: old.longBreakEvery, autoStartNext: old.autoStartNext, soundOn: old.soundOn
+    }
+    const courseId = this.store.data.courses.some(course => course.id === this.courseId) ? this.courseId : undefined
+    this.store.dispatch({ type: 'start', title: this.title, courseId: courseId }, settings)
   }
 
   private finish(): void {
@@ -54,12 +64,12 @@ export struct FocusPage {
           .fontSize($r('app.float.font_clock')).fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.pine')).fontFamily('monospace')
         if (this.store.data.timerState.phase === 'idle') {
-          TextInput({ text: this.title, placeholder: '这次想完成什么？' }).backgroundColor($r('app.color.surface_2')).onChange(value => { this.title = value })
+          TextInput({ text: this.title, placeholder: '这次想完成什么？' }).fontSize($r('app.float.font_body')).fontColor($r('app.color.ink')).backgroundColor($r('app.color.surface_2')).onChange(value => { this.title = value })
           Text('专注 / 休息（分钟）').fontSize($r('app.float.font_caption')).fontColor($r('app.color.muted'))
           Row({ space: 10 }) {
-            TextInput({ text: this.minutes, placeholder: '专注分钟' }).backgroundColor($r('app.color.surface_2')).type(InputType.Number)
+            TextInput({ text: this.minutes, placeholder: '专注分钟' }).fontSize($r('app.float.font_body')).fontColor($r('app.color.ink')).backgroundColor($r('app.color.surface_2')).type(InputType.Number)
               .onChange(value => { this.minutes = value }).layoutWeight(1)
-            TextInput({ text: this.rest, placeholder: '休息分钟' }).backgroundColor($r('app.color.surface_2')).type(InputType.Number)
+            TextInput({ text: this.rest, placeholder: '休息分钟' }).fontSize($r('app.float.font_body')).fontColor($r('app.color.ink')).backgroundColor($r('app.color.surface_2')).type(InputType.Number)
               .onChange(value => { this.rest = value }).layoutWeight(1)
           }
           Select(this.choices()).font({ size: $r('app.float.font_body') })

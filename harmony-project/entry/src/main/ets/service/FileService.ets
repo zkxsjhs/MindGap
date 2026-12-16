@@ -3,15 +3,15 @@ import { common } from '@kit.AbilityKit'
 import { preferences } from '@kit.ArkData'
 import { util } from '@kit.ArkTS'
 import { fileIo as fs, fileUri, picker } from '@kit.CoreFileKit'
+import { validateStudyFile } from '../core/NativeSnapshot'
+import { SerialQueue } from './SerialQueue'
 import { StudyFile, StudySeed } from '../model/Models'
 
 const LOCAL_ID = /^u-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function validFile(file: StudyFile): boolean {
-  return !!file && typeof file.id === 'string' && typeof file.name === 'string' &&
-    (file.type === 'pdf' || file.type === 'pptx') && Number.isFinite(file.size) && file.size > 0 &&
-    Number.isInteger(file.lastPage) && file.lastPage > 0 && Number.isInteger(file.pageCount) &&
-    file.pageCount >= 0 && Number.isFinite(file.lastOpenedAt) && Number.isFinite(file.createdAt)
+  try { validateStudyFile(file); return true }
+  catch { return false }
 }
 
 function metadata(context: common.UIAbilityContext): preferences.Preferences {
@@ -35,7 +35,13 @@ function sandboxFile(context: common.UIAbilityContext, file: StudyFile): string 
 }
 
 export class FileService {
-  static async remove(context: common.UIAbilityContext, file: StudyFile): Promise<void> {
+  private static metadataWrites: SerialQueue = new SerialQueue()
+
+  static remove(context: common.UIAbilityContext, file: StudyFile): Promise<void> {
+    return FileService.metadataWrites.run(() => FileService.removeNow(context, file))
+  }
+
+  private static async removeNow(context: common.UIAbilityContext, file: StudyFile): Promise<void> {
     const path = sandboxFile(context, file)
     if (fs.accessSync(path)) await fs.unlink(path)
     const store = metadata(context)
@@ -67,9 +73,20 @@ export class FileService {
 
   static async save(context: common.UIAbilityContext, file: StudyFile): Promise<void> {
     if (!validFile(file)) throw new Error('课件元数据无效')
+    const saved = JSON.parse(JSON.stringify(file)) as StudyFile
+    return FileService.metadataWrites.run(() => FileService.saveNow(context, saved))
+  }
+
+  private static async saveNow(context: common.UIAbilityContext, file: StudyFile): Promise<void> {
     const store = metadata(context)
+    const previous = store.getSync(file.id, '')
     store.putSync(file.id, JSON.stringify(file))
-    await store.flush()
+    try { await store.flush() }
+    catch {
+      if (typeof previous === 'string' && previous.length) store.putSync(file.id, previous)
+      else store.deleteSync(file.id)
+      throw new Error('阅读位置未能保存，请检查可用存储空间后重试')
+    }
   }
 
   static async pick(context: common.UIAbilityContext): Promise<StudyFile | undefined> {

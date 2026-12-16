@@ -1,4 +1,4 @@
-// 在 Node 上执行纯计算的对照断言。DevEco 的 ArkTS 编译、Hypium 运行需另行验证。
+// 在 Node 执行纯计算对照和原生服务边界回归。ArkTS 编译与设备 Hypium 需另外验证。
 import './harmony-fixtures.mjs'
 import { strict as assert } from 'node:assert'
 import { readdir, readFile } from 'node:fs/promises'
@@ -111,3 +111,5 @@ load('test/SharedCore.test.js').default()
 process.stdout.write(
   'Node 纯逻辑对照通过 ' + count + ' 项。DevEco 编译与 Hypium 原生运行仍待验证。\n',
 )
+
+await import('../../harmony-project/scripts/check-services.mjs')

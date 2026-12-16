@@ -19,7 +19,27 @@ export struct NotesPage {
   @State private keyword: string = ''
   @State private anchor: NoteAnchor | undefined = undefined
 
+  private initialized: boolean = false
+  private cleanDraft: string = ''
+
+  private fingerprint(): string {
+    return JSON.stringify([this.editingId, this.title, this.content, this.tags,
+      this.anchor?.fileId ?? '', (this.anchor?.page ?? 0).toString()])
+  }
+
+  private confirmDiscard(action: () => void): void {
+    if (this.fingerprint() === this.cleanDraft) { action(); return }
+    this.getUIContext().showAlertDialog({
+      title: '放弃未保存的修改？', message: '当前编辑内容还没有保存。',
+      primaryButton: { value: '继续编辑', action: () => { console.debug('保留编辑内容') } },
+      secondaryButton: { value: '放弃修改', action: action }
+    })
+  }
+
   aboutToAppear(): void {
+    if (this.initialized) return
+    this.initialized = true
+    this.cleanDraft = this.fingerprint()
     if (this.route.fileId) {
       this.anchor = { fileId: this.route.fileId, page: this.route.page ?? 1 }
       this.title = '第 ' + (this.route.page ?? 1) + ' 页笔记'
@@ -33,6 +53,7 @@ export struct NotesPage {
     this.content = ''
     this.tags = ''
     this.anchor = undefined
+    this.cleanDraft = this.fingerprint()
   }
 
   private edit(note: Note): void {
@@ -41,6 +62,7 @@ export struct NotesPage {
     this.content = note.content
     this.tags = note.tags.join(',')
     this.anchor = note.anchor
+    this.cleanDraft = this.fingerprint()
   }
 
   private save(): void {
@@ -80,7 +102,7 @@ export struct NotesPage {
         }
         Row({ space: 10 }) {
           Button('保存笔记').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => { this.save() })
-          Button('清空编辑').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => { this.reset() })
+          Button('清空编辑').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => { this.confirmDiscard(() => { this.reset() }) })
         }
         SectionTitle({ title: '我的笔记' })
         TextInput({ text: this.keyword, placeholder: '搜索标题、正文或标签' }).fontSize($r('app.float.font_body')).fontColor($r('app.color.ink')).backgroundColor($r('app.color.surface_2')).onChange(value => { this.keyword = value })
@@ -93,7 +115,7 @@ export struct NotesPage {
               .fontColor($r('app.color.ink')).width('100%')
             Text(note.content).maxLines(3).fontSize($r('app.float.font_body')).fontColor($r('app.color.ink_2')).width('100%')
             Row({ space: 8 }) {
-              Button('编辑').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => { this.edit(note) })
+              Button('编辑').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => { this.confirmDiscard(() => { this.edit(note) }) })
               Button(note.pinned ? '取消置顶' : '置顶').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => {
                 this.store.update(seed => {
                   const row = seed.notes.find(item => item.id === note.id)

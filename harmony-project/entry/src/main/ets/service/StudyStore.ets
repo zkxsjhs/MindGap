@@ -1,7 +1,7 @@
 // 原生界面的响应式数据入口，持久化成功后再发布新状态。
 import { common } from '@kit.AbilityKit'
 import { util } from '@kit.ArkTS'
-import { StudySeed, StudyFile, AiSettings } from '../model/Models'
+import { StudySeed, StudyFile, AiSettings, TimerSettings } from '../model/Models'
 import { timerReducer, TimerEvent } from '../core/Timer'
 import { StudyStorage, cloneSeed } from './StudyStorage'
 import { FileService } from './FileService'
@@ -13,11 +13,12 @@ export class StudyStore {
   error: string = ''
   cardError: string = ''
   private context: common.UIAbilityContext
+  private filesRequest: number = 0
   onChanged: () => void = () => { console.debug('学习数据已更新') }
 
   constructor(context: common.UIAbilityContext) {
     this.context = context
-    this.data = StudyStorage.load(context)
+    this.data = StudyStorage.load(context, true, (message: string) => { this.error = message })
   }
 
   update(change: (data: StudySeed) => void): boolean {
@@ -35,8 +36,9 @@ export class StudyStore {
     }
   }
 
-  dispatch(event: TimerEvent): void {
+  dispatch(event: TimerEvent, settings?: TimerSettings): void {
     this.update(seed => {
+      if (settings) seed.timerSettings = settings
       const result = timerReducer(seed.timerState, event, Date.now(), seed.timerSettings)
       seed.timerState = result.state
       if (result.record && !seed.sessions.some(row => row.id === result.record?.id)) {
@@ -55,10 +57,12 @@ export class StudyStore {
   }
 
   async refreshFiles(): Promise<void> {
+    const request = ++this.filesRequest
     try {
-      this.files = await FileService.list(this.context)
+      const files = await FileService.list(this.context)
+      if (request === this.filesRequest) this.files = files
     } catch (error) {
-      this.error = '读取课件失败：' + (error as Error).message
+      if (request === this.filesRequest) this.error = '读取课件失败：' + (error as Error).message
     }
   }
 
@@ -74,16 +78,20 @@ export class StudyStore {
   async deleteFile(file: StudyFile): Promise<void> {
     try {
       await FileService.remove(this.context, file)
-      await this.refreshFiles()
     } catch (error) {
       this.error = '删除课件失败：' + (error as Error).message
-    }
+    } finally { await this.refreshFiles() }
   }
 
   async saveAi(settings: AiSettings): Promise<boolean> {
     try {
       await StudyStorage.saveAi(this.context, settings)
-      return this.update(seed => { seed.aiSettings = settings })
+      // 等待凭据落盘后再读取最新界面状态，保留等待期间新增的笔记等数据。
+      const next = cloneSeed(this.data)
+      next.aiSettings = JSON.parse(JSON.stringify(settings)) as AiSettings
+      this.data = next
+      this.error = ''
+      return true
     } catch (error) {
       this.error = '保存连接失败：' + (error as Error).message
       return false

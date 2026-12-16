@@ -17,12 +17,46 @@ export struct SnippetsPage {
   @State private keyword: string = ''
   @State private status: string = ''
 
+  private cleanDraft: string = ''
+
+  private initialized: boolean = false
+
+  aboutToAppear(): void {
+    if (this.initialized) return
+    this.initialized = true
+    this.cleanDraft = this.fingerprint()
+  }
+
+  private fingerprint(): string {
+    return JSON.stringify([this.editingId, this.title, this.language, this.code, this.description, this.tags])
+  }
+
+  private confirmDiscard(action: () => void): void {
+    if (this.fingerprint() === this.cleanDraft) { action(); return }
+    this.getUIContext().showAlertDialog({
+      title: '放弃未保存的修改？', message: '当前编辑内容还没有保存。',
+      primaryButton: { value: '继续编辑', action: () => { console.debug('保留编辑内容') } },
+      secondaryButton: { value: '放弃修改', action: action }
+    })
+  }
+
+  private edit(snippet: Snippet): void {
+    this.editingId = snippet.id
+    this.title = snippet.title
+    this.language = snippet.language
+    this.code = snippet.code
+    this.description = snippet.description
+    this.tags = snippet.tags.join(',')
+    this.cleanDraft = this.fingerprint()
+  }
+
   private reset(): void {
     this.editingId = ''
     this.title = ''
     this.code = ''
     this.description = ''
     this.tags = ''
+    this.cleanDraft = this.fingerprint()
   }
 
   private save(): void {
@@ -77,7 +111,7 @@ export struct SnippetsPage {
         TextInput({ text: this.tags, placeholder: '标签，用逗号分隔' }).fontSize($r('app.float.font_body')).fontColor($r('app.color.ink')).backgroundColor($r('app.color.surface_2')).onChange(value => { this.tags = value })
         Row({ space: 10 }) {
           Button('保存片段').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => { this.save() })
-          Button('清空编辑').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => { this.reset() })
+          Button('清空编辑').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => { this.confirmDiscard(() => { this.reset() }) })
         }
         Text(this.status).fontSize($r('app.float.font_caption')).fontColor($r('app.color.muted'))
         SectionTitle({ title: '我的代码库' })
@@ -93,12 +127,7 @@ export struct SnippetsPage {
               .fontColor($r('app.color.ink_2')).width('100%')
             Row({ space: 8 }) {
               Button('编辑').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => {
-                this.editingId = snippet.id
-                this.title = snippet.title
-                this.language = snippet.language
-                this.code = snippet.code
-                this.description = snippet.description
-                this.tags = snippet.tags.join(',')
+                this.confirmDiscard(() => { this.edit(snippet) })
               })
               Button('复制').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => { this.copy(snippet) })
               Button(snippet.starred ? '取消收藏' : '收藏').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => {

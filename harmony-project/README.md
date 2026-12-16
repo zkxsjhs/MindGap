@@ -12,7 +12,7 @@
 | entry/src/main/ets/service | 原子持久化、文件、AI 请求和卡片数据 |
 | entry/src/main/ets/widget | 卡片扩展、桌面布局 |
 | entry/src/main/resources | 离线阅读内核、空白数据、深浅主题令牌 |
-| entry/src/test、ohosTest | 56 项共享及原生纯逻辑用例、Hypium 设备测试入口 |
+| entry/src/test、ohosTest | 68 项共享及原生纯逻辑用例、Hypium 设备测试入口 |
 
 构建与验收细节见 [VALIDATION.md](VALIDATION.md)。两个目标均已通过命令行实际编译打包。当前产物未签名，尚未完成模拟器、桌面卡片、设备端 Hypium 或真实 AI 服务验收。
 
@@ -27,6 +27,7 @@ ohpm install
 hvigorw --mode module -p module=entry@default -p product=default assembleHap --no-daemon
 hvigorw --mode module -p module=entry@ohosTest -p product=default assembleHap --no-daemon
 node scripts/verify-resources.mjs
+node scripts/check-services.mjs
 ```
 
 在 Web 工程目录复核共享模型和纯逻辑。
@@ -39,13 +40,17 @@ npm run check
 
 ## 数据和交互
 
-业务快照位于应用私有 filesDir/study.json，通过临时文件写入、fsync 和重命名提交。AI 配置和 Key 单独保存于私有 preferences，不进入业务快照。课件由系统选择器授权后复制进沙箱，原文档保持原状。删除操作均先确认，删除课件或课程保留笔记和学习记录。
+业务快照位于应用私有 filesDir/study.json，在读写边界校验字段和引用格式，通过临时文件写入、完整字节数检查、fsync 和重命名提交。损坏文件保留原样，读取失败可以重试。AI 配置和 Key 单独保存于私有 preferences，不进入业务快照。AI 配置损坏时仍可打开其他学习数据，并在设置中重新保存连接。课件由系统选择器授权后复制进沙箱，原文档保持原状。删除操作均先确认，删除课件或课程保留笔记和学习记录。
 
 课程支持多上课时段、单双周、冲突检查和自定义节次。专注采用现有 Timer 状态机，以 endAt 计算剩余时间，暂停保存剩余毫秒。后台恢复只结算实际到期的阶段，不补记无人参与的一串番茄。
 
-笔记保存 Markdown 原文，支持标签、置顶、搜索和课件页回跳。代码支持编辑、搜索、收藏与复制。AI 使用原生 HTTP 调用 OpenAI 兼容服务，支持模型列表测试、取消、错误重试和历史查看。回答经确认才能另存为笔记。原生版采用一次性 JSON 回答，尚无 Web 版的流式显示和 Markdown 渲染预览。
+笔记保存 Markdown 原文，支持标签、置顶、搜索和课件页回跳。笔记、代码和课程在清空编辑或切换编辑对象前确认未保存的修改。代码支持编辑、搜索、收藏与复制。AI 使用原生 HTTP 调用 OpenAI 兼容服务，支持模型列表测试、取消、错误重试和历史查看。回答经确认才能另存为笔记。原生版采用一次性 JSON 回答，尚无 Web 版的流式显示和 Markdown 渲染预览。
 
-卡片使用同一份课表与计时数据。点击卡片进入专注页。刷新时机和桌面系统限制见 [数据契约](../shared/data-contract.md)。浅色及深色令牌取值对齐 Web，界面颜色和字号统一引用资源。
+AI 地址与 Web 保持一致，不自动追加版本路径，保留 /v1、/v4 等服务商地址，本机模型可不填 Key。编辑连接保留已有服务商配置、回答风格和引导偏好。
+
+卡片使用同一份课表与计时数据，以绝对截止时间抵消快照传输和宿主重建的延迟。点击卡片清理旧页面栈并进入专注页。卡片写入与推送串行执行，读取数据不访问 AI 私有凭据。刷新时机和桌面系统限制见 [数据契约](../shared/data-contract.md)。浅色及深色令牌取值对齐 Web，界面颜色和字号统一引用资源。
+
+在 Web 目录运行 harmony-core-check.mjs 会同时执行 68 项纯逻辑对照和 17 项服务边界回归。后者执行真实原生服务源码，使用文件、preferences、网络和卡片 API 替身，不访问真实网络或用户数据。它不能替代设备测试。
 
 ## 测试记录
 

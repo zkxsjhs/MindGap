@@ -46,3 +46,11 @@
 6. 在设置中输入个人 Key 和可用模型，验证连接测试、回答、取消、失败重试和另存笔记。此次没有用户真实 Key，未发送真实付费模型请求。
 
 本记录不把 Web 浏览器结果当作鸿蒙界面结果。SDK 构建成功也不能代替 ArkWeb、系统选择器及桌面宿主的运行验证。
+
+## 公共 PR 规范工作流
+
+GitHub 自 2026-12-02 起默认阻止受影响公共仓库中的 pull_request_target 工作流。本分支补充将 PR 规范工作流改为 pull_request。检查仍从基准分支 SHA 检出脚本，persist-credentials 为 false，保留标题、关联任务、AI 使用和模块标签检查，没有修改仓库的事件安全策略。
+
+Web 和端到端检查在推送、PR 两组事件均已通过。规范检查的新触发器需要在远端观察结果。由于 main 仍保留旧工作流，旧 pull_request_target 事件的启动失败记录在合并前仍可能出现。本分支和草稿 PR 保持未合并。
+
+策略说明见[GitHub 官方公告](https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/)。

@@ -18,7 +18,8 @@
       "defaultDimension": "2*4",
       "supportDimensions": [
         "2*4"
-      ]
+      ],
+      "colorMode": "auto"
     }
   ]
 }

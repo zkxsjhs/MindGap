@@ -98,3 +98,5 @@ ArkTS 对应声明在 [Models.ets](../harmony-project/entry/src/main/ets/model/M
 - 其他已成功保存的学习数据变更。
 
 动态 2×4 卡片用 TextTimer 在宿主内显示倒计时，暂停时显示固定余量。updateDuration 设为 1，由系统按服务卡片预算调度，通常最短约 30 分钟。没有申请后台每秒执行权限。应用关闭期间的到期阶段及下一节课变化需等待系统刷新或重新打开应用，桌面实际更新节奏仍需设备验证。卡片以 router 动作打开 EntryAbility 并传入 route=focus，同时支持冷启动和 onNewWant 热启动。
+
+刷新周期依据见[华为卡片更新文档](https://developer.huawei.com/consumer/en/doc/HarmonyOS-Guides/form-refresh-and-data-interaction/)。

@@ -54,16 +54,17 @@ export struct FocusPage {
           .fontSize($r('app.float.font_clock')).fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.pine')).fontFamily('monospace')
         if (this.store.data.timerState.phase === 'idle') {
-          TextInput({ text: this.title, placeholder: '这次想完成什么？' }).fontSize($r('app.float.font_body')).fontColor($r('app.color.ink')).backgroundColor($r('app.color.surface_2')).onChange(value => { this.title = value })
+          TextInput({ text: this.title, placeholder: '这次想完成什么？' }).backgroundColor($r('app.color.surface_2')).onChange(value => { this.title = value })
           Text('专注 / 休息（分钟）').fontSize($r('app.float.font_caption')).fontColor($r('app.color.muted'))
           Row({ space: 10 }) {
-            TextInput({ text: this.minutes, placeholder: '专注分钟' }).fontSize($r('app.float.font_body')).fontColor($r('app.color.ink')).backgroundColor($r('app.color.surface_2')).type(InputType.Number)
+            TextInput({ text: this.minutes, placeholder: '专注分钟' }).backgroundColor($r('app.color.surface_2')).type(InputType.Number)
               .onChange(value => { this.minutes = value }).layoutWeight(1)
-            TextInput({ text: this.rest, placeholder: '休息分钟' }).fontSize($r('app.float.font_body')).fontColor($r('app.color.ink')).backgroundColor($r('app.color.surface_2')).type(InputType.Number)
+            TextInput({ text: this.rest, placeholder: '休息分钟' }).backgroundColor($r('app.color.surface_2')).type(InputType.Number)
               .onChange(value => { this.rest = value }).layoutWeight(1)
           }
-          Select(this.choices()).fontSize($r('app.float.font_body')).fontColor($r('app.color.ink')).value(this.store.data.courses.find(c => c.id === this.courseId)?.name ?? '不关联课程')
-            .onSelect((index: number) => { this.courseId = this.store.data.courses[index - 1]?.id ?? '' }).fontSize($r('app.float.font_body')).fontColor($r('app.color.ink'))
+          Select(this.choices()).font({ size: $r('app.float.font_body') })
+          .optionFont({ size: $r('app.float.font_body') }).selectedOptionFont({ size: $r('app.float.font_body') }).fontColor($r('app.color.ink')).value(this.store.data.courses.find(c => c.id === this.courseId)?.name ?? '不关联课程')
+            .onSelect((index: number) => { this.courseId = this.store.data.courses[index - 1]?.id ?? '' })
           Button('开始专注').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => { this.begin() })
             .backgroundColor($r('app.color.pine')).fontColor($r('app.color.on_pine'))
         } else {

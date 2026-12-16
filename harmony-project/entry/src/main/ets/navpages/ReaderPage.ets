@@ -168,13 +168,14 @@ export struct ReaderPage {
   private controls() {
     Row({ space: 8 }) {
       if (this.files.length > 0) {
-        Select(this.choices()).fontSize($r('app.float.font_body')).fontColor($r('app.color.ink'))
+        Select(this.choices()).font({ size: $r('app.float.font_body') })
+          .optionFont({ size: $r('app.float.font_body') }).selectedOptionFont({ size: $r('app.float.font_body') }).fontColor($r('app.color.ink'))
           .selected(this.files.findIndex((file: StudyFile) => file.id === this.activeId))
           .value(this.current()?.name ?? '选择课件')
           .onSelect((index: number) => {
             const file = this.files[index]
             if (file) this.selectFile(file, file.lastPage)
-          }).fontSize($r('app.float.font_body')).fontColor($r('app.color.ink'))
+          })
           .layoutWeight(1).height(44)
       }
       Button(this.picking ? '导入中…' : '导入课件').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).height(44).enabled(!this.picking)

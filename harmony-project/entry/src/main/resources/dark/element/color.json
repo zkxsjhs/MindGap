@@ -1,0 +1,96 @@
+{
+  "color": [
+    {
+      "name": "bg",
+      "value": "#0a110e"
+    },
+    {
+      "name": "surface",
+      "value": "#111a16"
+    },
+    {
+      "name": "surface_2",
+      "value": "#16211c"
+    },
+    {
+      "name": "surface_3",
+      "value": "#1d2b25"
+    },
+    {
+      "name": "line",
+      "value": "#22322b"
+    },
+    {
+      "name": "line_strong",
+      "value": "#33473e"
+    },
+    {
+      "name": "ink",
+      "value": "#e5eee9"
+    },
+    {
+      "name": "ink_2",
+      "value": "#bccac3"
+    },
+    {
+      "name": "muted",
+      "value": "#8c9d95"
+    },
+    {
+      "name": "pine",
+      "value": "#5fbd9a"
+    },
+    {
+      "name": "pine_strong",
+      "value": "#7fd0b1"
+    },
+    {
+      "name": "pine_soft",
+      "value": "#183a2e"
+    },
+    {
+      "name": "pine_ink",
+      "value": "#a9e4cc"
+    },
+    {
+      "name": "on_pine",
+      "value": "#06201a"
+    },
+    {
+      "name": "marker",
+      "value": "#e7c24c"
+    },
+    {
+      "name": "marker_soft",
+      "value": "#3a3217"
+    },
+    {
+      "name": "marker_ink",
+      "value": "#f4dd8e"
+    },
+    {
+      "name": "danger",
+      "value": "#f08470"
+    },
+    {
+      "name": "danger_soft",
+      "value": "#3b1f1a"
+    },
+    {
+      "name": "warning",
+      "value": "#e9b25c"
+    },
+    {
+      "name": "warning_soft",
+      "value": "#3a2c14"
+    },
+    {
+      "name": "success",
+      "value": "#6fcf98"
+    },
+    {
+      "name": "success_soft",
+      "value": "#16352a"
+    }
+  ]
+}

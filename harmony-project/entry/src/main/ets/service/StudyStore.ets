@@ -28,17 +28,19 @@ export class StudyStore {
       StudyStorage.save(this.context, next)
       this.data = next
       this.error = ''
-      this.onChanged()
-      return true
     } catch (error) {
       this.error = '保存失败：' + (error as Error).message
       return false
     }
+    // 数据已经提交，刷新失败不能让调用方误以为需要再次保存。
+    try { this.onChanged() }
+    catch { this.cardError = '数据已保存，卡片刷新未完成，请稍后重试' }
+    return true
   }
 
   dispatch(event: TimerEvent, settings?: TimerSettings): void {
     this.update(seed => {
-      if (settings) seed.timerSettings = settings
+      if (settings) seed.timerSettings = JSON.parse(JSON.stringify(settings)) as TimerSettings
       const result = timerReducer(seed.timerState, event, Date.now(), seed.timerSettings)
       seed.timerState = result.state
       if (result.record && !seed.sessions.some(row => row.id === result.record?.id)) {
@@ -85,10 +87,11 @@ export class StudyStore {
 
   async saveAi(settings: AiSettings): Promise<boolean> {
     try {
-      await StudyStorage.saveAi(this.context, settings)
+      const submitted = JSON.parse(JSON.stringify(settings)) as AiSettings
+      await StudyStorage.saveAi(this.context, submitted)
       // 等待凭据落盘后再读取最新界面状态，保留等待期间新增的笔记等数据。
       const next = cloneSeed(this.data)
-      next.aiSettings = JSON.parse(JSON.stringify(settings)) as AiSettings
+      next.aiSettings = submitted
       this.data = next
       this.error = ''
       return true

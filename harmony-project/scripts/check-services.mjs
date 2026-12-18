@@ -570,6 +570,59 @@ await check("课件校验失败通过 Promise 返回给阅读页", async (env) =
   assert.equal(env.durablePreferences.size, 0);
 });
 
+await check("持久化后的刷新异常不会被报告为保存失败", async (env) => {
+  const { StudyStore } = env.module("StudyStore");
+  const { StudyStorage } = env.module("StudyStorage");
+  const store = new StudyStore(env.context);
+  store.onChanged = () => {
+    throw new Error("observer failed");
+  };
+  const saved = store.update((seed) => {
+    seed.notes.push({
+      id: "committed",
+      title: "已保存",
+      content: "",
+      tags: [],
+      createdAt: 0,
+      updatedAt: 0,
+    });
+  });
+  assert.equal(saved, true);
+  assert.equal(store.error, "");
+  assert.match(store.cardError, /已保存/);
+  assert.equal(StudyStorage.load(env.context, false).notes[0].id, "committed");
+});
+
+await check("保存 AI 时调用方后续修改不会造成内存与磁盘不一致", async (env) => {
+  const { StudyStore } = env.module("StudyStore");
+  const { StudyStorage } = env.module("StudyStorage");
+  const store = new StudyStore(env.context);
+  const settings = structuredClone(store.data.aiSettings);
+  settings.model = "submitted";
+  const hold = env.holdNextFlush();
+  const pending = store.saveAi(settings);
+  await hold.ready;
+  settings.model = "later-mutation";
+  hold.release();
+  assert.equal(await pending, true);
+  assert.equal(store.data.aiSettings.model, "submitted");
+  assert.equal(StudyStorage.load(env.context).aiSettings.model, "submitted");
+});
+
+await check("专注设置不保留调用方可变对象的引用", async (env) => {
+  const { StudyStore } = env.module("StudyStore");
+  const { StudyStorage } = env.module("StudyStorage");
+  const store = new StudyStore(env.context);
+  const settings = { ...store.data.timerSettings, focusMinutes: 45 };
+  store.dispatch({ type: "start", title: "学习" }, settings);
+  settings.focusMinutes = 99;
+  assert.equal(store.data.timerSettings.focusMinutes, 45);
+  assert.equal(
+    StudyStorage.load(env.context, false).timerSettings.focusMinutes,
+    45,
+  );
+});
+
 console.log(
   "原生服务边界回归通过 " +
     passed +

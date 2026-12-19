@@ -6,7 +6,8 @@ import { HomePage } from './HomePage'
 import { SchedulePage } from './SchedulePage'
 import { FocusPage } from './FocusPage'
 import { LibraryPage } from './LibraryPage'
-import { NotesPage, NoteRoute } from './NotesPage'
+import { NotesPage } from './NotesPage'
+import { NoteRoute } from '../model/Routes'
 import { SnippetsPage } from './SnippetsPage'
 import { SettingsPage } from './SettingsPage'
 import { AiPage } from './AiPage'
@@ -25,7 +26,10 @@ struct Index {
 
   aboutToAppear(): void {
     this.initialize()
-    this.ticker = setInterval(() => { this.now = Date.now(); this.store?.settle() }, 1000)
+    this.ticker = setInterval(() => {
+      this.now = Date.now()
+      this.store?.settle()
+    }, 1000)
   }
 
   private initialize(): void {
@@ -34,15 +38,22 @@ struct Index {
       const context = this.getUIContext().getHostContext() as common.UIAbilityContext
       const store = new StudyStore(context)
       store.onChanged = () => {
-        WidgetService.refresh(context).then(() => { store.cardError = '' })
-          .catch((error: Error) => { store.cardError = '卡片更新失败：' + error.message })
+        WidgetService.refresh(context)
+          .then(() => {
+            store.cardError = ''
+          })
+          .catch((error: Error) => {
+            store.cardError = '卡片更新失败：' + error.message
+          })
       }
       this.store = store
       store.settle()
       store.onChanged()
       store.refreshFiles()
       this.followRoute()
-    } catch (error) { this.failure = (error as Error).message }
+    } catch (error) {
+      this.failure = (error as Error).message
+    }
   }
 
   aboutToDisappear(): void {
@@ -78,7 +89,8 @@ struct Index {
         NotesPage({ store: this.store, stack: this.stack, route: param as NoteRoute })
       }.title('课件笔记').backgroundColor($r('app.color.bg'))
     } else if (name === 'AiPage' && this.store) {
-      NavDestination() { AiPage({ store: this.store }) }.title('学习助手').backgroundColor($r('app.color.bg'))
+      NavDestination() { AiPage({ store: this.store }) }.title('学习助手')
+        .backgroundColor($r('app.color.bg'))
     }
   }
 
@@ -99,7 +111,9 @@ struct Index {
             TabContent() { NotesPage({ store: this.store, stack: this.stack }) }.tabBar(this.tabLabel('笔记', 4))
             TabContent() { SnippetsPage({ store: this.store }) }.tabBar(this.tabLabel('代码', 5))
             TabContent() { SettingsPage({ store: this.store, stack: this.stack }) }.tabBar(this.tabLabel('设置', 6))
-          }.barMode(BarMode.Scrollable).barHeight(52).layoutWeight(1).onChange((index: number) => { this.tab = index })
+          }.barMode(BarMode.Scrollable).barHeight(52)
+            .layoutWeight(1)
+            .onChange((index: number) => { this.tab = index })
         }.width('100%').height('100%')
       } else {
         Column({ space: 16 }) {

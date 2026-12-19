@@ -3,6 +3,8 @@ import { StudyStore } from '../service/StudyStore'
 import { AiService } from '../service/AiService'
 import { ChatMessage, Conversation, Note } from '../model/Models'
 import { SectionTitle, EmptyState } from '../components/StudyUi'
+import { confirmAction } from '../components/StudyDialogs'
+import { studyButtonStyle, studyAreaStyle } from '../components/StudyStyles'
 
 @Component
 export struct AiPage {
@@ -16,6 +18,10 @@ export struct AiPage {
   private generation: number = 0
 
   aboutToDisappear(): void {
+    this.cancel()
+  }
+
+  private cancel(): void {
     this.generation += 1
     this.service.cancel()
     if (this.busy) this.status = '已取消，可重新发送'
@@ -33,37 +39,67 @@ export struct AiPage {
     try {
       const settings = this.store.data.aiSettings
       const text = await this.service.chat(settings, [
-        { role: 'system', content: '你是学习助手。用简洁中文帮助学生理解问题，先解释思路。学生年级：' +
-          settings.prefs.grade + '；专业：' + settings.prefs.major },
-        { role: 'user', content: prompt }
+        {
+          role: 'system',
+          content:
+            '你是学习助手。用简洁中文帮助学生理解问题，先解释思路。学生年级：' +
+            settings.prefs.grade +
+            '；专业：' +
+            settings.prefs.major,
+        },
+        { role: 'user', content: prompt },
       ])
       if (this.generation !== generation) return
       const now = Date.now()
       const messages: ChatMessage[] = [
         { id: StudyStore.id(), role: 'user', content: prompt, createdAt: now },
-        { id: StudyStore.id(), role: 'assistant', content: text, createdAt: now }
+        { id: StudyStore.id(), role: 'assistant', content: text, createdAt: now },
       ]
-      const conversation: Conversation = { id: StudyStore.id(), title: prompt.slice(0, 32), messages: messages, updatedAt: now }
+      const conversation: Conversation = {
+        id: StudyStore.id(),
+        title: prompt.slice(0, 32),
+        messages: messages,
+        updatedAt: now,
+      }
       this.answer = text
       this.answerQuestion = prompt
-      this.status = this.store.update(seed => { seed.conversations.push(conversation) }) ? '回答已保存' : '回答已收到，保存失败'
+      this.status = this.store.update((seed) => {
+        seed.conversations.push(conversation)
+      })
+        ? '回答已保存'
+        : '回答已收到，保存失败'
     } catch (error) {
       if (this.generation === generation) this.status = '请求失败：' + (error as Error).message
-    } finally { if (this.generation === generation) this.busy = false }
+    } finally {
+      if (this.generation === generation) this.busy = false
+    }
   }
 
   private saveNote(): void {
     const title = this.answerQuestion.slice(0, 60) || 'AI 学习笔记'
     const answer = this.answer
-    this.getUIContext().showAlertDialog({
-      title: '另存为笔记？', message: '请核对 AI 内容，确认后新增笔记。',
-      primaryButton: { value: '继续核对', action: () => { console.debug('核对回答') } },
-      secondaryButton: { value: '保存', action: () => {
+    confirmAction(this.getUIContext(), {
+      title: '另存为笔记？',
+      message: '请核对 AI 内容，确认后新增笔记。',
+      confirmLabel: '保存',
+      cancelLabel: '继续核对',
+      onConfirm: () => {
         const now = Date.now()
-        const note: Note = { id: StudyStore.id(), title: title,
-          content: answer, tags: ['AI'], createdAt: now, updatedAt: now }
-        if (this.store.update(seed => { seed.notes.push(note) })) this.status = '已保存到笔记'
-      } }
+        const note: Note = {
+          id: StudyStore.id(),
+          title: title,
+          content: answer,
+          tags: ['AI'],
+          createdAt: now,
+          updatedAt: now,
+        }
+        if (
+          this.store.update((seed) => {
+            seed.notes.push(note)
+          })
+        )
+          this.status = '已保存到笔记'
+      },
     })
   }
 
@@ -71,16 +107,18 @@ export struct AiPage {
     Scroll() {
       Column({ space: 14 }) {
         SectionTitle({ title: '学习助手' })
-        TextArea({ text: this.question, placeholder: '输入学习问题，或粘贴需要理解的材料' }).fontSize($r('app.float.font_body')).fontColor($r('app.color.ink')).backgroundColor($r('app.color.surface_2')).height(140)
+        TextArea({ text: this.question, placeholder: '输入学习问题，或粘贴需要理解的材料' })
+          .attributeModifier(studyAreaStyle)
+          .height(140)
           .enabled(!this.busy).onChange(value => { this.question = value })
         Row({ space: 12 }) {
-          Button(this.busy ? '回答中…' : '发送').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).enabled(!this.busy && !!this.question.trim()).onClick(() => { this.send() })
+          Button(this.busy ? '回答中…' : '发送')
+            .attributeModifier(studyButtonStyle)
+            .enabled(!this.busy && !!this.question.trim())
+            .onClick(() => { this.send() })
           if (this.busy) {
-            Button('取消').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => {
-              this.generation += 1
-              this.service.cancel()
-              this.busy = false
-              this.status = '已取消，可重新发送'
+            Button('取消').attributeModifier(studyButtonStyle).onClick(() => {
+              this.cancel()
             })
           }
         }
@@ -88,14 +126,14 @@ export struct AiPage {
         if (this.answer) {
           Text(this.answer).copyOption(CopyOptions.InApp).fontSize($r('app.float.font_body'))
             .fontColor($r('app.color.ink')).width('100%')
-          Button('另存笔记').fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => { this.saveNote() })
+          Button('另存笔记').attributeModifier(studyButtonStyle).onClick(() => { this.saveNote() })
         }
         SectionTitle({ title: '历史对话' })
         if (!this.store.data.conversations.length) {
           EmptyState({ title: '还没有对话', detail: '在设置里保存服务地址、模型和 Key 后即可提问。' })
         }
         ForEach(this.store.data.conversations.slice().reverse(), (row: Conversation) => {
-          Button(row.title).enabled(!this.busy).fontSize($r('app.float.font_body')).backgroundColor($r('app.color.pine_soft')).fontColor($r('app.color.pine')).onClick(() => {
+          Button(row.title).enabled(!this.busy).attributeModifier(studyButtonStyle).onClick(() => {
             this.question = row.messages.find(message => message.role === 'user')?.content ?? ''
             this.answerQuestion = this.question
             this.answer = row.messages.find(message => message.role === 'assistant')?.content ?? ''

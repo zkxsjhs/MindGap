@@ -1,6 +1,6 @@
 # MindGap 鸿蒙端
 
-这是可独立构建的 Stage 工程。用户确认尚无原工程后，本分支补建了配置、EntryAbility、Navigation 根和 FocusCard。SDK 选择按本次实际可用工具链确定，兼容 API 12，编译和目标为 HarmonyOS 6.1.1 / API 24。
+这是可独立构建的 Stage 工程，包含 EntryAbility、Navigation 根和 FocusCard。兼容 API 12，编译和目标为 HarmonyOS 6.1.1 / API 24。
 
 原生栏目包括今日、课程表、专注、课件、笔记、代码和设置，设置内可进入 AI 助手。初始数据沿用空白 seed.json。
 
@@ -8,6 +8,8 @@
 | --- | --- |
 | entry/src/main/ets/pages | 七个原生栏目和 AI 助手 |
 | entry/src/main/ets/navpages/ReaderPage.ets | ArkWeb 阅读器和按页笔记入口 |
+| entry/src/main/ets/components | 公共展示组件、按钮与输入框主题样式、确认弹窗 |
+| entry/src/main/ets/model/Routes.ets | 阅读页与笔记页的导航参数 |
 | entry/src/main/ets/model、core | 双端模型、共享算法和原生校验汇总 |
 | entry/src/main/ets/service | 原子持久化、文件、AI 请求和卡片数据 |
 | entry/src/main/ets/widget | 卡片扩展、桌面布局 |
@@ -50,7 +52,14 @@ AI 地址与 Web 保持一致，不自动追加版本路径，保留 /v1、/v4 �
 
 卡片使用同一份课表与计时数据，以绝对截止时间抵消快照传输和宿主重建的延迟。点击卡片清理旧页面栈并进入专注页。卡片写入与推送串行执行，读取数据不访问 AI 私有凭据。刷新时机和桌面系统限制见 [数据契约](../shared/data-contract.md)。浅色及深色令牌取值对齐 Web，界面颜色和字号统一引用资源。
 
-在 Web 目录运行 harmony-core-check.mjs 会同时执行 68 项纯逻辑对照和 20 项服务边界回归。后者执行真实原生服务源码，使用文件、preferences、网络和卡片 API 替身，不访问真实网络或用户数据。它不能替代设备测试。
+在 Web 目录运行 harmony-core-check.mjs 会同时执行 68 项纯逻辑对照和 23 项服务及确认交互边界回归。后者执行真实原生源码，使用文件、preferences、网络、卡片和弹窗 API 替身，不访问真实网络或用户数据。它不能替代设备测试。
+
+## 维护入口
+
+- 页面保留布局、表单状态和业务操作；按钮、单行与多行输入框的公共样式在 `components/StudyStyles.ets` 修改。
+- 删除、放弃编辑、结束专注和另存 AI 回答的确认交互使用 `components/StudyDialogs.ets`，业务操作放在确认回调中。
+- 页面间只共享 `model/Routes.ets` 中的导航参数，避免为导入参数类型而相互引用页面。
+- 业务计算、持久化和平台操作继续分别放在 `core/` 与 `service/`；共享模型、原有双端核心和初始数据保持一致。
 
 ## 测试记录
 

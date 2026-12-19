@@ -14,7 +14,7 @@ export class StudyStore {
   cardError: string = ''
   private context: common.UIAbilityContext
   private filesRequest: number = 0
-  onChanged: () => void = () => { console.debug('学习数据已更新') }
+  onChanged: () => void = () => {}
 
   constructor(context: common.UIAbilityContext) {
     this.context = context

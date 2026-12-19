@@ -1,8 +1,8 @@
-# 使用目标分支的检查脚本核对 PR 标题、关联任务和 AI 使用记录。
+# 使用 pull_request 事件，继续运行基准分支脚本，核对 PR 信息并添加模块标签。
 name: PR 规范
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened, ready_for_review]
 
 permissions:

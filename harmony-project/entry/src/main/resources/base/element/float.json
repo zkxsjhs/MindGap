@@ -1,0 +1,28 @@
+{
+  "float": [
+    {
+      "name": "font_caption",
+      "value": "13fp"
+    },
+    {
+      "name": "font_body",
+      "value": "14fp"
+    },
+    {
+      "name": "font_title",
+      "value": "18fp"
+    },
+    {
+      "name": "font_heading",
+      "value": "24fp"
+    },
+    {
+      "name": "font_clock",
+      "value": "56fp"
+    },
+    {
+      "name": "font_card_clock",
+      "value": "28fp"
+    }
+  ]
+}

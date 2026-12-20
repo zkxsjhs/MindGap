@@ -205,7 +205,8 @@ defineExpose({
   background: var(--danger-soft);
   color: var(--danger);
 }
-@media (max-width: 760px) {
+/* 缩略图栏按全局三档断点收起：≤899 平板档隐藏，与阅读页侧栏/工具栏的断点一致 */
+@media (max-width: 899px) {
   .viewer {
     grid-template-columns: minmax(0, 1fr);
   }

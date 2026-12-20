@@ -3,7 +3,7 @@
   "version": 1,
   "files": {
     "pdf.worker.min.mjs": "bd88805178a26c729db8c0107a5b630cb900ec070f4d8c7529a3e45530afd41d",
-    "reader-resources/THIRD_PARTY_NOTICES.txt": "2ce2719c96614d6e88bef8b7ab57d50a4453803a1cd7b2e69eae9610262fd196",
+    "reader-resources/THIRD_PARTY_NOTICES.txt": "3b5092e12e889ea51904d4667eb49564659136f5700fc4dc762d88651fb2271e",
     "reader-resources/cmaps/78-EUC-H.bcmap": "d92a261336dc18b8c03a46eb4d462382d33f4338fa195d303256b2031434c874",
     "reader-resources/cmaps/78-EUC-V.bcmap": "61670bebc4e4827b67230c054fd0d820d6e30c3584d02e386804e62bbedc032a",
     "reader-resources/cmaps/78-H.bcmap": "ece6415b853d61e1b2560165151407d35cf16e6556932b85a13ea75276b77402",
@@ -189,7 +189,7 @@
     "reader-resources/standard_fonts/LiberationSans-BoldItalic.ttf": "a224075ac17495ad0a3af3bc0a419ac0704a8b3fd1095456201fb9b095fc281d",
     "reader-resources/standard_fonts/LiberationSans-Italic.ttf": "832b4406dbef23628800d3aaad21048534ac84d7e3ad955be83b8172ed8ef512",
     "reader-resources/standard_fonts/LiberationSans-Regular.ttf": "f8ace1f892b2bd9dc1792ba7f097fa7588f84fed48321480e04de5390828221f",
-    "study-reader.js": "3b8e47b80c67d99a9a9cb2e6d55ad7d534f70db762cc9ded2a0d02a3cd067b2d",
+    "study-reader.js": "5a652a0cab9c97d2a75e44dd02cd9d904e5cfa3e7c69e281c0050bfddd1a70c4",
     "viewer.html": "a990bb5cb249868af43cb4b495b156b5a24e7ced81c2ffecf4b0006289eb4d2c"
   }
 }

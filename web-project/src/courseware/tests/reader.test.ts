@@ -31,6 +31,43 @@ describe('阅读器契约', () => {
     expect(await searchPages(engine, ' vue ')).toEqual([1, 3])
     expect(await searchPages(engine, '  ')).toEqual([])
   })
+  it('逐页回调进度：已搜索页数、总数与已命中的页码，空关键字不回调', async () => {
+    const engine = {
+      pageCount: 5,
+      getPageText: async (i: number) => (i % 2 ? '目标' + i : '无关内容'),
+    } as ReaderEngine
+    const marks: string[] = []
+    const hits = await searchPages(engine, '目标', {
+      onProgress: (p) => marks.push(p.searched + '/' + p.total + ':' + p.hits.join(',')),
+    })
+    expect(hits).toEqual([1, 3, 5])
+    expect(marks[0]).toBe('0/5:')
+    expect(marks).toContain('3/5:1,3')
+    expect(marks[marks.length - 1]).toBe('5/5:1,3,5')
+    expect(marks).toHaveLength(6)
+    expect(await searchPages(engine, '  ', { onProgress: () => marks.push('空') })).toEqual([])
+    expect(marks).toHaveLength(6)
+  })
+  it('取消后立刻停止，不再读取后续页，已搜到的命中通过进度保留', async () => {
+    const read: number[] = []
+    const engine = {
+      pageCount: 200,
+      getPageText: async (i: number) => {
+        read.push(i)
+        return '第' + i + '页正文'
+      },
+    } as ReaderEngine
+    const controller = new AbortController()
+    const seen: number[] = []
+    const run = searchPages(engine, '第2页', {
+      signal: controller.signal,
+      onProgress: (p) => seen.push(...p.hits),
+    })
+    controller.abort()
+    await expect(run).rejects.toThrow()
+    expect(read.length).toBeLessThan(200)
+    expect(read[0]).toBe(1)
+  })
   it('访问过的页排在末尾，超过八页先释放最旧画布', () => {
     const released: number[] = []
     const pages = new Lru<number, number>(8, (page) => released.push(page))

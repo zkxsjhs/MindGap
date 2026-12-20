@@ -3,7 +3,7 @@
 <script setup lang="ts">
 import { ref, shallowRef, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { ReaderController } from '../reader-core/controller'
-import type { ReaderEngine, ReaderSource, ReaderType } from '../reader-core/engine'
+import type { ReaderEngine, ReaderSource, ReaderType, SearchOptions } from '../reader-core/engine'
 import ReaderThumbnails from './ReaderThumbnails.vue'
 
 const props = defineProps<{
@@ -124,7 +124,8 @@ defineExpose({
   goTo,
   reload: open,
   getPageText: async (n: number) => (await engine.value?.getPageText(n)) ?? '',
-  search: async (keyword: string) => (await engine.value?.search(keyword)) ?? [],
+  // 走 controller：切换课件或重新搜索时由内核自动取消上一次
+  search: (keyword: string, options?: SearchOptions) => controller.search(keyword, options),
 })
 </script>
 <template>

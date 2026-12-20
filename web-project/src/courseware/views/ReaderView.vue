@@ -50,12 +50,13 @@ const fullscreen = ref(false)
 let loadId = 0,
   actionId = 0
 
-const { searchOpen, keyword, hits, searched, find, jumpHit } = useReaderSearch({
-  viewer: () => viewer.value,
-  page: () => page.value,
-  count: () => count.value,
-  go,
-})
+const { searchOpen, keyword, hits, searched, searching, progress, find, cancel, jumpHit } =
+  useReaderSearch({
+    viewer: () => viewer.value,
+    page: () => page.value,
+    count: () => count.value,
+    go,
+  })
 const { draft, pageNotes, fileNotes, saveNote, removeNote } = usePageNotes({
   file: () => file.value,
   page: () => page.value,
@@ -63,6 +64,8 @@ const { draft, pageNotes, fileNotes, saveNote, removeNote } = usePageNotes({
 
 async function open() {
   const id = ++loadId
+  // 切换课件时自动取消进行中的搜索
+  cancel()
   source.value = undefined
   count.value = 0
   error.value = ''
@@ -201,8 +204,11 @@ onBeforeUnmount(() => {
       v-model:keyword="keyword"
       :hits="hits"
       :searched="searched"
+      :searching="searching"
+      :progress="progress"
       :page="page"
       @find="find"
+      @cancel="cancel"
       @go="go"
       @jump="jumpHit"
       @close="searchOpen = false"

@@ -1,4 +1,4 @@
-<!-- 阅读搜索条：在整份课件中查找文字，展示命中页并支持上一处 / 下一处与直接跳转。 -->
+<!-- 阅读搜索条：在整份课件中查找文字，显示“已搜索 N / 总页数”，可取消；展示命中页并支持上一处 / 下一处与直接跳转。 -->
 <script setup lang="ts">
 import StudyIcon from '../../shell/components/base/StudyIcon.vue'
 
@@ -6,10 +6,13 @@ const keyword = defineModel<string>('keyword', { required: true })
 defineProps<{
   hits: number[]
   searched: boolean
+  searching: boolean
+  progress: { searched: number; total: number }
   page: number
 }>()
 const emit = defineEmits<{
   find: []
+  cancel: []
   go: [page: number]
   jump: [step: number]
   close: []
@@ -25,9 +28,13 @@ const emit = defineEmits<{
         type="search"
         placeholder="搜索整份课件中的文字"
       />
-      <button class="btn sm" :disabled="!keyword.trim()">查找</button>
+      <button v-if="searching" class="btn sm" type="button" @click="emit('cancel')">取消</button>
+      <button v-else class="btn sm" :disabled="!keyword.trim()">查找</button>
     </form>
-    <template v-if="hits.length">
+    <span v-if="searching" class="small muted" role="status">
+      已搜索 {{ progress.searched }} / {{ progress.total }} 页
+    </span>
+    <template v-else-if="hits.length">
       <span class="small">在 {{ hits.length }} 页找到：</span>
       <div class="hits">
         <button

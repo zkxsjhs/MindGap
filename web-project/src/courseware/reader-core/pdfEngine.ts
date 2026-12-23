@@ -9,6 +9,7 @@ import {
   searchPages,
   type ReaderEngine,
   type ReaderSource,
+  type SearchOptions,
 } from './engine'
 import { Lru } from './lru'
 
@@ -23,6 +24,8 @@ export class PdfEngine implements ReaderEngine {
   private cache = new Lru<string, HTMLCanvasElement>(8, (canvas) => {
     canvas.width = canvas.height = 0
   })
+  // 每页文字占用很小，缓存后连续搜索和 AI 逐页取词不再重复解析
+  private readonly texts = new Lru<number, string>(400, () => {})
 
   get pageCount(): number {
     return this.document?.numPages ?? 0
@@ -90,19 +93,24 @@ export class PdfEngine implements ReaderEngine {
 
   async getPageText(page: number): Promise<string> {
     checkPage(page, this.pageCount)
+    const cached = this.texts.get(page)
+    if (cached !== undefined) return cached
     const content = await (await this.document!.getPage(page)).getTextContent()
-    return content.items
+    const text = content.items
       .map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : '') : ''))
       .join(' ')
+    this.texts.set(page, text)
+    return text
   }
 
-  search(keyword: string): Promise<number[]> {
-    return searchPages(this, keyword)
+  search(keyword: string, options?: SearchOptions): Promise<number[]> {
+    return searchPages(this, keyword, options)
   }
 
   async destroy(): Promise<void> {
     this.abort.abort()
     this.cache.clear()
+    this.texts.clear()
     await this.loading?.destroy()
     this.document = undefined
   }

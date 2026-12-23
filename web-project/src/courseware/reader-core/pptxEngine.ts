@@ -8,12 +8,16 @@ import {
   searchPages,
   type ReaderEngine,
   type ReaderSource,
+  type SearchOptions,
 } from './engine'
 import { renderSlide, slideText } from './slideRenderer'
+import { Lru } from './lru'
 
 export class PptxEngine implements ReaderEngine {
   private deck?: Awaited<ReturnType<typeof parse>>
   private abort = new AbortController()
+  // 幻灯文字在内存里，缓存后重复搜索不再逐页重新拼字符串
+  private readonly texts = new Lru<number, string>(400, () => {})
 
   get pageCount(): number {
     return this.deck?.slides.length ?? 0
@@ -64,14 +68,19 @@ export class PptxEngine implements ReaderEngine {
 
   async getPageText(page: number): Promise<string> {
     checkPage(page, this.pageCount)
-    return slideText(this.deck!.slides[page - 1]!)
+    const cached = this.texts.get(page)
+    if (cached !== undefined) return cached
+    const text = slideText(this.deck!.slides[page - 1]!)
+    this.texts.set(page, text)
+    return text
   }
 
-  search(keyword: string): Promise<number[]> {
-    return searchPages(this, keyword)
+  search(keyword: string, options?: SearchOptions): Promise<number[]> {
+    return searchPages(this, keyword, options)
   }
   async destroy(): Promise<void> {
     this.abort.abort()
+    this.texts.clear()
     this.deck = undefined
   }
 }

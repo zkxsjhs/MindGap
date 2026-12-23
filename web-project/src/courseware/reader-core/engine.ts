@@ -8,8 +8,20 @@ export interface ReaderEngine {
   renderPage(page: number, container: HTMLElement, scale: number): Promise<void>
   renderThumbnail(page: number, canvas: HTMLCanvasElement): Promise<void>
   getPageText(page: number): Promise<string>
-  search(keyword: string): Promise<number[]>
+  search(keyword: string, options?: SearchOptions): Promise<number[]>
   destroy(): Promise<void>
+}
+
+export interface SearchProgress {
+  searched: number
+  total: number
+  hits: number[]
+}
+
+export interface SearchOptions {
+  // 中断后 searchPages 抛出 AbortError；已搜到的部分命中通过 onProgress 带出，不会丢失
+  signal?: AbortSignal
+  onProgress?(progress: SearchProgress): void
 }
 
 export function checkPage(page: number, count: number): void {
@@ -30,12 +42,21 @@ export async function readSource(source: ReaderSource, signal?: AbortSignal): Pr
   return bytes
 }
 
-export async function searchPages(engine: ReaderEngine, keyword: string): Promise<number[]> {
+export async function searchPages(
+  engine: ReaderEngine,
+  keyword: string,
+  options?: SearchOptions,
+): Promise<number[]> {
   const query = keyword.trim().toLocaleLowerCase()
   const pages: number[] = []
+  const total = engine.pageCount
   if (!query) return pages
-  for (let page = 1; page <= engine.pageCount; page++) {
+  // 开头也报一次，界面能立刻显示总数并进入“已搜索 0 / 总页数”状态
+  options?.onProgress?.({ searched: 0, total, hits: [...pages] })
+  for (let page = 1; page <= total; page++) {
+    options?.signal?.throwIfAborted()
     if ((await engine.getPageText(page)).toLocaleLowerCase().includes(query)) pages.push(page)
+    options?.onProgress?.({ searched: page, total, hits: [...pages] })
   }
   return pages
 }

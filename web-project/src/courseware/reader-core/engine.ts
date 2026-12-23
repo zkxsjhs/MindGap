@@ -2,6 +2,8 @@
 export type ReaderSource = string | Blob | ArrayBuffer
 export type ReaderType = 'pdf' | 'pptx'
 
+import type { UnsupportedStat } from '../core/pptxSupport'
+
 export interface ReaderEngine {
   readonly pageCount: number
   open(source: ReaderSource): Promise<void>
@@ -9,6 +11,8 @@ export interface ReaderEngine {
   renderThumbnail(page: number, canvas: HTMLCanvasElement): Promise<void>
   getPageText(page: number): Promise<string>
   search(keyword: string, options?: SearchOptions): Promise<number[]>
+  // 仅 PPTX 引擎实现：当前页无法完整显示的元素统计（类型与数量）
+  getUnsupported?(page: number): UnsupportedStat[]
   destroy(): Promise<void>
 }
 

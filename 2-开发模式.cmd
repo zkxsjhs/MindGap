@@ -1,7 +1,11 @@
 @echo off
 setlocal DisableDelayedExpansion
 if not exist "%~dp0portable\node.exe" (
-  echo Please extract the entire MindGap ZIP before starting this file.
+  echo This shortcut needs the Windows portable package.
+  echo For GitHub source, install Node.js 24 and run these commands:
+  echo   cd web-project
+  echo   npm ci
+  echo   npm run dev
   if not defined MINDGAP_NO_PAUSE pause
   exit /b 1
 )

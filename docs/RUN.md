@@ -10,11 +10,11 @@
 node --version
 npm --version
 cd web-project
-npm install
+npm ci
 npm run dev
 ```
 
-第一次安装依赖需要网络。按终端输出的 Local 地址打开应用，默认通常是 `http://localhost:5173/`。该终端保持运行，按 Ctrl+C 可停止。Windows 上若 PowerShell 限制运行 npm.ps1，可用 `npm.cmd install` 和 `npm.cmd run dev`。项目内的锁文件固定验收依赖，CI 使用 `npm ci`。
+第一次安装依赖需要网络。按终端输出的 Local 地址打开应用，默认通常是 `http://localhost:5173/`。该终端保持运行，按 Ctrl+C 可停止。Windows 上若 PowerShell 限制运行 npm.ps1，可用 `npm.cmd ci` 和 `npm.cmd run dev`。
 
 首次进入先填一个名字，建立自己的书桌，然后是空白书桌，没有任何预设课程和课件。首页的「开始使用 MindGap」列出四步：在课程表设置开学日期和作息、添加第一门课（也可以点课表里的空格子直接添加）、导入课件、连接 AI。想先熟悉阅读器，可以导入 `web-project/tests/fixtures/` 里的两份测试课件。
 
@@ -30,7 +30,7 @@ npm run build
 npm run preview
 ```
 
-最后一步会打印预览地址，通常是 `http://localhost:4173/`。新建一个用户，在课件库导入 `web-project/tests/fixtures/structures.pdf`，打开后翻到第 2 页。在页旁写一条笔记后去笔记区，点击“回到课件”，再刷新浏览器，应回到同一份课件同一页。将浏览器宽度分别改为 375、768、1280 像素，检查导航、弹窗和翻页。想查看核心函数运行了哪些边界用例，可执行 `npm run test:coverage`。
+最后一步会打印预览地址，通常是 `http://localhost:4173/`。新建一个用户，在课件库导入 `web-project/tests/fixtures/structures.pdf`，打开后翻到第 2 页。在页旁写一条笔记后去笔记区，点笔记里的文件名和页码，再刷新浏览器，应回到同一份课件同一页。将浏览器宽度分别改为 375、768、1280 像素，检查导航、弹窗和翻页。想查看核心函数运行了哪些边界用例，可执行 `npm run test:coverage`。
 
 若页首显示保存失败，先记下提示并在当前页复制重要正文。数据按浏览器来源保存，从开发端口切到预览端口会使用独立数据。每个用户的课件写入各自的 IndexedDB 数据库（`mindgap-files-<用户编号>`），元数据和小型列表写入 localStorage 中带用户编号的键（`mindgap:u:<用户编号>:<仓库名>`），详见[数据契约](../shared/data-contract.md#本机用户与存储位置)。
 
@@ -48,27 +48,36 @@ AI 默认未连接。在「设置 → AI 连接」中：
 
 授权过的页文字、笔记或代码会随请求发送给所选服务，发送前可以在 AI 抽屉里逐项取消。没有 Key 时可以打开「体验模式」，由本机生成示例回答，适合课堂演示；「模拟出错」开关用来演示错误提示。
 
-## 部署 Web
+## 换浏览器或电脑
 
-在干净检出的仓库上已复验 npm 安装、Web 构建、独立阅读器构建与同步，复验只依赖仓库文件和已锁定的 npm 包。在新电脑上按以上步骤执行即可。生产版的离线缓存需要首次联网完成；可用临时浏览器配置执行 `node tests/workspace.browser.mjs` 复验子路径、真实文件导入、断网重载和页锚点。课表、笔记、代码与计时使用 `node tests/desk.browser.mjs` 复验。两者默认使用已安装的 Chrome，设置 BROWSER_CHANNEL 为 msedge 可换 Edge。
+回到原来的网址，打开「设置 → 数据与备份」。勾选「一起打包课件原件」再导出。如果页面列出了没能打包的课件，请另外保存原件。AI 密钥默认留在原设备，勾选后会以明文写进 JSON 文件。
 
-`npm run build` 产出 `web-project/dist/`。将其完整内容部署到静态站点目录即可。资源用相对路径加载，hash 路由将页面位置放在 `#` 后，刷新页面仍会向服务器请求同一入口文档。GitHub Pages、Gitee Pages 等任何静态站点都可以。
+在新设备上建好用户，选择备份文件。确认框会显示要写入的书桌、备份时间、课件总数和原件数。恢复会替换同类数据。如果这张书桌已经有自己的笔记，先导出一份，或新建一个用户试着恢复。
 
-## 在 DevEco 中验证鸿蒙工程
+## 浏览器测试和部署
 
-当前需要小组提供已有的 Stage 工程及 FocusCard。放置完成后应看到 `harmony-project/entry/src/main/module.json5` 和原有工程级配置。保留组员本机 SDK、签名和构建设置。
+在 `web-project/` 运行以下命令。脚本自己启动服务，使用独立的浏览器环境。默认用 Chrome，装了 Edge 的 Windows 电脑可以先在 PowerShell 里运行 `$env:BROWSER_CHANNEL='msedge'`。
 
-1. 组员先用 DevEco 打开 `harmony-project/`，记录 Studio、SDK API、芯片和模拟器镜像信息。在改造前执行 **Build → Build Hap(s)**，保存原始构建结果。
-2. 从 `web-project/` 运行 `npm run build:reader` 和 `npm run sync:harmony`。同步目标是 entry 的 `resources/rawfile/reader/`，包含查看器 HTML、JavaScript 内核、PDF worker。资源目录还收录离线 PDF 字符映射、标准字体和来源说明。仓库已带一份构建产物，阅读器源码发生变更时可再次同步。最后在原工程内验证 ArkWeb 加载与回调。
-3. 接入完成后，组员在 **File → Project Structure → Signing Configs** 选择个人自动签名，执行 **Build → Build Hap(s)**，在目标模拟器运行。签名配置留在本机。
-4. 用两份样本检查翻页、当前页文字和四项桥接回调，再检查专注、页面返回和桌面卡片。记录第一条错误原文、文件及行号、SDK API 和重现操作，发回后才判定该版本能否运行。
+```sh
+node tests/desk.browser.mjs
+npm run build
+node tests/workspace.browser.mjs
+```
 
-x86 模拟器和真机上的表现需要实机验证。
+书桌测试会跑一遍课表、笔记、代码、计时和用户切换，还会用一份 PDF 检查备份。搜索和清空确认框的深浅色截图在 `.playwright/shell/`。课件测试会从子目录打开生产版，检查文件导入、笔记定位和断网重载。
 
-## 鸿蒙共享函数的本地对照
+部署时把 `dist/` 里的文件完整复制到静态站点。首次打开需要联网加载和缓存资源。静态站点没有本机 AI 转发，连接模型时要确认服务端允许浏览器直接访问。
 
-在 `web-project/` 执行 `node scripts/harmony-core-check.mjs`。它先比对两端模型以及从 JSON 生成的测试向量，再用 TypeScript 检查纯计算文件、在 Node 上重放断言。现在已有 `harmony-project/entry/src/main/ets/model`、`core` 和 `entry/src/test` 的代码。未经实际编译。该命令的结果仅覆盖可移植的计算逻辑。
+## 在 DevEco 中打开鸿蒙工程
 
-小组将原有工程与这些新增文件合并时，请保留原模板的测试入口。在该入口已有的测试套件调用处增加一次 `sharedCoreTest()`，对应导入为 `import sharedCoreTest from './SharedCore.test'`。在项目所用的 DevEco 本地单元测试配置运行，核对用例数量、成功状态和错误原文。测试框架的依赖版本以组员原工程为准。若 SDK 报错，优先记录 ArkTS 对 Intl 排序参数、泛型回调、JSON 解析断言的检查结果，以及 Hypium 的导入路径。
+直接打开 [harmony-project](../harmony-project/README.md)，路径尽量用英文。安装 HarmonyOS 6.1.1（API 24）SDK，同步 ohpm 依赖。工程自带阅读器资源，首次编译可以跳过 Web 端的安装步骤。
 
-修改根目录 `shared/test-cases.json` 或测试校历 `shared/test-calendar.json` 后，在 Web 目录执行 `node scripts/harmony-fixtures.mjs --write` 更新强类型测试输入，再运行对照。生成的文件只保存固定业务样本与预期值，不包含本机个人数据。[Hypium 官方说明](https://gitee.com/openharmony/testfwk_arkxtest/blob/master/README_en.md)
+应用包和设备测试包已有[命令行构建记录](../harmony-project/VALIDATION.md)。要装到设备上，在 **File → Project Structure → Signing Configs** 配好个人签名，再构建运行。签名文件只留在本机。
+
+设备上先导入 `structures.pdf`，翻到第 2 页，写一条笔记，再从笔记回到原页。然后换 `networks.pptx` 检查翻页和文字提取。桌面卡片、设备端 Hypium 和真实 AI 请求要分别记录结果。遇到白屏时请附 SDK 版本、设备或模拟器型号、操作步骤和 ArkWeb 第一条报错。
+
+## 改了共享代码之后
+
+- 改了阅读内核，在 `web-project/` 依次执行 `npm run build:reader` 和 `npm run sync:harmony`，再按照[阅读器接入说明](阅读器与鸿蒙接入.md)复测。
+- 改了 `shared/test-cases.json` 或 `shared/test-calendar.json`，先执行 `node scripts/harmony-fixtures.mjs --write` 更新样本。
+- 执行 `node scripts/harmony-core-check.mjs` 对照两端模型和测试结果。这个命令在 Node 上运行，设备端测试要另跑。

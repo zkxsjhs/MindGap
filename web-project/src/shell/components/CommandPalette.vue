@@ -1,6 +1,6 @@
 <!-- 全局搜索与快捷操作（Ctrl/⌘ + K）：同时搜索课程、课件、笔记和代码片段，回车直接打开。 -->
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useScheduleStore } from '../../timeline/stores/schedule'
 import { useFilesStore } from '../../courseware/stores/files'
@@ -22,6 +22,7 @@ const schedule = useScheduleStore(),
 const query = ref('')
 const active = ref(0)
 const input = ref<HTMLInputElement>()
+const closeButton = ref<HTMLButtonElement>()
 const list = ref<HTMLElement>()
 
 interface Item {
@@ -106,10 +107,12 @@ const pages: Item[] = [
 
 const items = computed<Item[]>(() => {
   const q = query.value.trim().toLowerCase()
+  if (!q) return [...actions, ...pages]
+  const words = q.split(/\s+/)
   const match = (...texts: (string | undefined)[]) =>
-    !q || q.split(/\s+/).every((word) => texts.some((t) => t?.toLowerCase().includes(word)))
-  const found: Item[] = [
-    ...schedule.courses
+    words.every((word) => texts.some((t) => t?.toLowerCase().includes(word)))
+  const found: Item[][] = [
+    schedule.courses
       .filter((c) => match(c.name, c.teacher, c.location))
       .map((c) => ({
         id: 'c' + c.id,
@@ -120,7 +123,7 @@ const items = computed<Item[]>(() => {
         color: c.color,
         run: go('/schedule?course=' + c.id),
       })),
-    ...files.files
+    files.files
       .filter((f) => match(f.name))
       .map((f) => ({
         id: 'f' + f.id,
@@ -130,8 +133,8 @@ const items = computed<Item[]>(() => {
         hint: f.pageCount ? '读到第 ' + f.lastPage + ' 页' : '',
         run: go('/reader/' + f.id + '?page=' + f.lastPage),
       })),
-    ...notes.notes
-      .filter((n) => match(n.title, n.content, n.tags.join(' ')))
+    notes.notes
+      .filter((n) => match(n.title, n.content, ...n.tags.map((tag) => '#' + tag)))
       .map((n) => ({
         id: 'n' + n.id,
         group: '笔记',
@@ -140,8 +143,10 @@ const items = computed<Item[]>(() => {
         hint: n.content.replace(/\s+/g, ' ').slice(0, 40),
         run: go('/notes/' + n.id),
       })),
-    ...snippets.snippets
-      .filter((s) => match(s.title, s.description, s.code, s.tags.join(' ')))
+    snippets.snippets
+      .filter((s) =>
+        match(s.title, s.language, s.description, s.code, ...s.tags.map((tag) => '#' + tag)),
+      )
       .map((s) => ({
         id: 's' + s.id,
         group: '代码',
@@ -151,9 +156,19 @@ const items = computed<Item[]>(() => {
         run: go('/snippets/' + s.id),
       })),
   ]
-  const limited = q ? found.slice(0, 30) : found.slice(0, 0)
+  // 各组轮流取一条，再按原来的分组展示，避免同名课件挤掉笔记。
+  const counts = found.map(() => 0)
+  let remaining = 30
+  while (remaining && found.some((group, i) => counts[i] < group.length)) {
+    found.forEach((group, i) => {
+      if (remaining && counts[i] < group.length) {
+        counts[i]++
+        remaining--
+      }
+    })
+  }
   return [
-    ...limited,
+    ...found.flatMap((group, i) => group.slice(0, counts[i])),
     ...actions.filter((a) => match(a.label, a.hint)),
     ...pages.filter((p) => match(p.label)),
   ]
@@ -167,6 +182,7 @@ const groups = computed(() => {
 })
 watch(query, () => {
   active.value = 0
+  if (list.value) list.value.scrollTop = 0
 })
 function run(item?: Item) {
   if (!item) return
@@ -174,6 +190,14 @@ function run(item?: Item) {
   item.run()
 }
 function key(event: KeyboardEvent) {
+  if (event.isComposing || event.keyCode === 229) return
+  if (event.key === 'Tab') {
+    event.preventDefault()
+    if (event.target === input.value) closeButton.value?.focus()
+    else input.value?.focus()
+    return
+  }
+  if (event.target === closeButton.value && event.key !== 'Escape') return
   const count = items.value.length
   if (event.key === 'ArrowDown') active.value = (active.value + 1) % Math.max(1, count)
   else if (event.key === 'ArrowUp') active.value = (active.value - 1 + count) % Math.max(1, count)
@@ -185,32 +209,46 @@ function key(event: KeyboardEvent) {
     list.value?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }),
   )
 }
+const trigger = document.activeElement
 onMounted(() => input.value?.focus())
+onBeforeUnmount(() => {
+  if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true })
+})
 </script>
 <template>
   <div class="palette-scrim" @mousedown.self="emit('close')">
-    <div class="palette" role="dialog" aria-label="搜索与快捷操作">
-      <label class="search">
+    <div class="palette" role="dialog" aria-modal="true" aria-label="搜索与快捷操作" @keydown="key">
+      <div class="search">
         <StudyIcon name="search" :size="19" />
-        <span class="sr-only">搜索</span>
         <input
           ref="input"
           v-model="query"
+          aria-label="搜索"
           placeholder="搜索课程、课件、笔记、代码，或输入操作"
           role="combobox"
           aria-expanded="true"
           aria-controls="palette-list"
-          @keydown="key"
+          :aria-activedescendant="items.length ? 'palette-option-' + active : undefined"
         />
-        <kbd>Esc</kbd>
-      </label>
+        <button
+          ref="closeButton"
+          class="btn ghost icon"
+          aria-label="关闭搜索"
+          @click="emit('close')"
+        >
+          <StudyIcon name="close" :size="18" />
+        </button>
+      </div>
       <div id="palette-list" ref="list" class="results" role="listbox">
         <section v-for="[group, rows] in groups" :key="group">
           <h3>{{ group }}</h3>
           <button
             v-for="{ item, index } in rows"
             :key="item.id"
+            :id="'palette-option-' + index"
             role="option"
+            tabindex="-1"
+            @mousedown.prevent
             :aria-selected="index === active"
             @mousemove="active = index"
             @click="run(item)"
@@ -231,6 +269,8 @@ onMounted(() => input.value?.focus())
         选择
         <kbd>Enter</kbd>
         打开
+        <kbd>Esc</kbd>
+        关闭
       </footer>
     </div>
   </div>
@@ -266,6 +306,7 @@ onMounted(() => input.value?.focus())
   color: var(--muted);
 }
 .search input {
+  min-width: 0;
   border: 0;
   box-shadow: none;
   padding: 1rem 0;

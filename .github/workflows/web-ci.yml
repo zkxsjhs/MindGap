@@ -48,6 +48,13 @@ jobs:
         run: node tests/desk.browser.mjs
         env:
           BROWSER_CHANNEL: chromium
+      - name: 保存书桌测试截图
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: shell-screenshots
+          path: web-project/.playwright/shell/*.png
+          retention-days: 14
       - run: npm run build
       - name: 课件流程
         run: node tests/workspace.browser.mjs

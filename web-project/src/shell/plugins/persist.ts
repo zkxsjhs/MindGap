@@ -11,9 +11,16 @@ import { userStorageKey } from '../services/users'
 /** 每个 store 在当前用户名下的存储键 */
 export const storageKey = (id: string) => userStorageKey(id)
 
+// 导入旧备份时，缺少的字段沿用初始值，避免把当前书桌的密钥带到另一套 AI 配置里。
+const defaults = new WeakMap<object, Record<string, unknown>>()
+export function initialState(store: PiniaPluginContext['store']) {
+  return defaults.get(store) ?? structuredClone(toRaw(store.$state))
+}
+
 export function persist({ store }: PiniaPluginContext) {
   const key = storageKey(store.$id)
   const initial = structuredClone(toRaw(store.$state))
+  defaults.set(store, initial)
   let lastRaw: string | null = null
   let restoring = false
   function restore() {

@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
+import { checkShell } from './shell.browser.mjs'
 const [url] = process.argv.slice(2)
 const server = url
   ? undefined
@@ -368,6 +369,7 @@ try {
   await checkBlankStart()
   await checkSchedule()
   await checkCodeAndNotes()
+  await checkShell(page, visit, download, stored)
   await checkAiDrafts()
   await checkEditAndUndo()
   await checkTimer()
@@ -377,7 +379,7 @@ try {
   await checkUsers()
   assert.deepEqual(errors, [])
   process.stdout.write(
-    '新建用户与空白起步、学期与加课、7 行文字导入、四种导出、代码笔记互引、AI 写回预览、删除撤销、跨标签计时、21 个页面断点及两位用户数据分开检查通过。\n',
+    '新建用户与空白起步、学期与加课、7 行文字导入、四种导出、代码笔记互引、搜索与备份、AI 写回预览、删除撤销、跨标签计时、21 个页面断点及两位用户数据分开检查通过。\n',
   )
 } catch (cause) {
   process.stderr.write(

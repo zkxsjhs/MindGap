@@ -4,6 +4,7 @@
 import { ref, shallowRef, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { ReaderController } from '../reader-core/controller'
 import type { ReaderEngine, ReaderSource, ReaderType, SearchOptions } from '../reader-core/engine'
+import type { UnsupportedStat } from '../core/pptxSupport'
 import ReaderThumbnails from './ReaderThumbnails.vue'
 
 const props = defineProps<{
@@ -18,6 +19,7 @@ const emit = defineEmits<{
   pageChange: [page: number]
   pageText: [text: string]
   error: [message: string]
+  unsupported: [stats: UnsupportedStat[]]
 }>()
 const host = ref<HTMLElement>()
 const paper = ref<HTMLElement>()
@@ -42,6 +44,9 @@ const controller = new ReaderController({
   },
   onPageText(text) {
     emit('pageText', text)
+  },
+  onUnsupported(stats) {
+    emit('unsupported', stats)
   },
   onError(message) {
     error.value = message

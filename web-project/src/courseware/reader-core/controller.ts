@@ -11,12 +11,15 @@ import {
   type SearchOptions,
   type SearchProgress,
 } from './engine'
+import type { UnsupportedStat } from '../core/pptxSupport'
 
 export interface ReaderCallbacks {
   onReady?(count: number): void
   onPageChange?(page: number): void
   onPageText?(text: string): void
   onError?(message: string): void
+  // 仅 PPTX 有值：当前页含无法完整显示的元素时回调，空数组表示全部支持
+  onUnsupported?(stats: UnsupportedStat[]): void
 }
 
 export class ReaderController {
@@ -60,6 +63,8 @@ export class ReaderController {
       container.replaceChildren(...staging.childNodes)
       this.callbacks.onPageChange?.(page)
       this.callbacks.onPageText?.(text)
+      // PPTX 页含占位元素时通知界面显示提示；PDF 引擎没有该方法，不回调
+      if (engine.getUnsupported) this.callbacks.onUnsupported?.(engine.getUnsupported(page))
     } catch (error) {
       if (revision === this.revision) this.report(error)
     }

@@ -18,8 +18,10 @@ import { openAi } from '../../notes-code-ai/services/aiBus'
 import { useTimerView } from '../../timeline/composables/useTimerView'
 import { useReaderSearch } from '../composables/useReaderSearch'
 import { usePageNotes } from '../composables/usePageNotes'
+import { formatUnsupported } from '../core/pptxSupport'
 import type { Task } from '../../notes-code-ai/ai/prompts'
 import type { Note } from '../../shell/types/models'
+import type { UnsupportedStat } from '../core/pptxSupport'
 
 const route = useRoute()
 const router = useRouter()
@@ -45,6 +47,8 @@ const rail = ref(window.innerWidth >= 1100)
 const side = ref<'notes' | ''>(window.innerWidth >= 900 ? 'notes' : '')
 // 用完整编辑器写或改的那条笔记；{} 表示新建
 const noteDialog = ref<{ note?: Note } | null>(null)
+// 当前页无法完整显示的元素统计（来自 PPTX 内核），空数组表示全部支持
+const unsupported = ref<UnsupportedStat[]>([])
 const root = ref<HTMLElement>()
 const fullscreen = ref(false)
 let loadId = 0,
@@ -66,6 +70,7 @@ async function open() {
   const id = ++loadId
   // 切换课件时自动取消进行中的搜索
   cancel()
+  unsupported.value = []
   source.value = undefined
   count.value = 0
   error.value = ''
@@ -249,6 +254,7 @@ onBeforeUnmount(() => {
           }
         "
         @error="pageReady = false"
+        @unsupported="unsupported = $event"
       />
       <div v-else class="state"><div class="skeleton loading-sheet" /></div>
 
@@ -267,6 +273,9 @@ onBeforeUnmount(() => {
         @edit="openEditor"
         @expand="openEditor()"
       />
+    </div>
+    <div v-if="file && !error && unsupported.length" class="unsupported-strip" role="status">
+      本页的 {{ formatUnsupported(unsupported) }}无法完整显示，可改用 PDF 版本
     </div>
     <div
       v-if="count"
@@ -319,6 +328,17 @@ onBeforeUnmount(() => {
 .loading-sheet {
   width: min(52rem, 90%);
   aspect-ratio: 16 / 9;
+}
+.unsupported-strip {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 0.4rem;
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
+  background: var(--warning-soft);
+  color: var(--ink-2);
+  font-size: 0.84rem;
 }
 .read-progress {
   flex-shrink: 0;

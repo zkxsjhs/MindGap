@@ -1,16 +1,12 @@
 # MindGap
 
-面向大学生的本地学习书桌：课程表、番茄钟专注、课件阅读、笔记、代码库和自己连接的 AI 放在同一个页面里，鸿蒙端另有桌面服务卡片。
+MindGap 是我们小组做的学习书桌。上课时，可以在课件旁边记笔记。复习时，点一下笔记里的文件名和页码，课件就翻回了当时那一页。
 
-界面主题是「台灯下的方格本」：内容像一张张纸铺在方格桌面上，台灯光跟着光标走，荧光笔只标出“现在”；每个栏目有自己的颜色，像夹在本子边上的彩色索引贴；深色主题是「夜读」。
+同一张书桌上还可以排课、计时、整理代码。Web 端用 Vue 3、TypeScript 和 Pinia，鸿蒙端用 ArkTS 和 ArkUI。两端共用阅读内核和一部分业务规则，学习数据各自保存在本机。
 
-**当前状态**　Web 端可以运行、测试和构建。鸿蒙端已有共享阅读器、原生阅读页和与 Web 同源的业务逻辑，**还没有实际编译过**，需要合入已建好的 Stage 工程后在 DevEco 和模拟器里验证。
+## 从 GitHub 下载后怎么跑
 
-## 运行
-
-**Windows 便携包**：双击 `1-启动MindGap.cmd`，浏览器打开 http://127.0.0.1:4188/ 。改代码用 `2-开发模式.cmd`（http://127.0.0.1:5188/ ，保存即刷新），改完用 `3-重新构建.cmd` 更新成品，`4-提交前检查.cmd` 检查格式、ESLint、类型和单元测试。便携包自带 Node.js 24.18.0 和全部依赖，不需要联网安装。
-
-**已安装 Node.js 22.12+（22 系列）或 24+ 时**：
+先装 Node.js 24，或 22.12 及以上的 22.x。保留完整仓库，`web-project` 会用到旁边的 `shared` 目录。在仓库根目录打开终端，执行下面三行。
 
 ```sh
 cd web-project
@@ -18,67 +14,44 @@ npm ci
 npm run dev
 ```
 
-首次打开先填一个名字，建立自己的书桌；之后是一张空白书桌：没有预设课程和课件，首页的「开始使用 MindGap」会带你依次设置开学日期和作息、添加课程、导入课件、连接 AI。
+按终端里显示的地址打开网页。第一次安装依赖需要联网。Windows 如果提示无法运行 `npm.ps1`，把上面的 `npm` 换成 `npm.cmd`。
 
-同一台电脑可以有多个用户。每个人的课程、笔记、代码、课件和 API Key 分开保存在当前浏览器里，互相看不到；可以给自己的书桌设一个密码，防止别人误进（密码只拦住入口，数据本身没有加密）。右上角的头像菜单可以切换用户，「设置 → 用户」可以改名、改颜色、设密码或删除用户。
+**拿到 Windows 便携包的同学**，解压整个文件夹后双击 `1-启动MindGap.cmd`。GitHub 的「Download ZIP」只含源码，没带便携版 Node 和编译好的网页。两种启动方式见[先读我](先读我.txt)。
 
-在同一个地址用过旧版本 MindGap 的浏览器，第一个新建的用户会接管之前记下的课程、笔记、代码和课件；最早演示版自动写入的演示课程和资料会被去掉，自己添加的内容保留。
+## 第一次打开，试试这条笔记
 
-## 连接 AI
+1. 填个名字进入书桌。新用户的课表和课件库都是空的。
+2. 在课件库导入 [structures.pdf](web-project/tests/fixtures/structures.pdf)，翻到第 2 页，给这页记一条笔记，比如「数组下标从哪里开始？」。
+3. 离开阅读页，按 `Ctrl + K`（Mac 用 `⌘ + K`）搜「下标」。打开刚才的笔记，点「structures.pdf · 第 2 页」，看看能不能回到刚才的位置。
 
-在「设置 → AI 连接」选择服务商（DeepSeek、通义千问、智谱、Kimi、硅基流动、OpenAI、本机 Ollama 或任何 OpenAI 兼容服务），粘贴自己的 API Key，点「测试并保存」。浏览器直连被跨域拦截时，便携启动器和开发服务器自带的本机转发（[aiProxy.mjs](web-project/server/aiProxy.mjs)）会自动接手，Key 不落盘、不打印。没有 Key 也可以开启「体验模式」，用本机生成的示例回答试用全部 AI 功能。仓库里没有任何密钥，也不要把自己的 Key 写进代码或提交。
+想试幻灯片，可以导入 [networks.pptx](web-project/tests/fixtures/networks.pptx)。复杂图表、动画和媒体暂时不能完整还原。扫描版 PDF 如果只有图片，搜索也找不到图里的字。
 
-## 页面与功能
+## 换电脑前先备份
 
-| 页面或入口 | 代码位置 | 可执行的学习任务 |
-| --- | --- | --- |
-| 今日 | `src/timeline/` | 新手引导、今天的课程时间轴（当前节高亮、距下课剩余时间）、番茄钟、继续阅读、最近笔记 |
-| 专注 | `src/timeline/` | 大号计时环、任务名与课程关联、25+5 / 45+10 等预设、全屏和空格键控制，记录筛选、撤销删除、7/30 天图表与课程分布 |
-| 课程表 | `src/timeline/` | 开学日期与作息模板、点空格子直接加课、多时段与单双周、冲突提示、课程详情、文本或 AI 导入，导出 ICS、CSV、横版图片或手机壁纸 |
-| 课件库和阅读页 | `src/courseware/` | 拖拽批量导入 PDF/PPTX、封面缩略图、按课程筛选、阅读进度；阅读页翻页、缩放、全文搜索、缩略图栏、全屏、本页笔记侧栏和 AI 菜单 |
-| 笔记 | `src/notes-code-ai/` | 双栏布局、自动保存、Markdown 工具栏、待办清单、编辑 / 分栏 / 预览，插入课件页或代码引用，置顶、标签、导出 .md、AI 总结 / 提纲 / 自测题 / 润色 |
-| 代码库 | `src/notes-code-ai/` | 带行号和实时高亮的代码输入框、自动识别语言、从文件导入，收藏、复制笔记引用、下载源文件，AI 讲解 / 注释 / 找问题 / 复杂度分析 |
-| AI 助手与连接表单 | `src/notes-code-ai/` | 右侧抽屉对话，材料可逐项取消，回答支持 Markdown 和代码高亮，可停止、重试、重新生成；写入类结果先预览再确认 |
-| 用户、设置、全局搜索、备份 | `src/shell/` | 本机多用户（各自保存、可设密码、随时切换）、学习偏好、浅色 / 深色主题、备份与恢复；Ctrl+K 搜索并跳转；删除均可撤销；手机端底部标签栏 |
-| 鸿蒙桌面卡片 | `harmony-project/` | 计划显示下一节课和今日专注，点击进入应用；原工程接入和桌面实测待完成 |
+浏览器、网址或端口变了，原来的书桌可能就看不到了。先回到原地址，在「设置 → 数据与备份」导出 JSON，带上课件原件。到新电脑恢复时，核对书桌名字和原件数量，同类数据会被替换。
 
-`web-project/src/` 下四个文件夹是同一个 Vue 项目，一起运行、一起构建；每个文件夹里的 `README.md` 列出具体文件和对外接口。
+同一浏览器可以建多个用户。密码只用来防止误进，浏览器里的资料没有加密。备份默认不带 AI 密钥，勾选密钥后请别把文件发到群里。
 
-## 目录
+AI 是选用功能。「设置 → AI 连接」里可以打开体验模式，示例回答在本机生成。连接真实服务后，选中的笔记、代码或课件文字会发给服务商，发送前可以逐项取消。详见[连接说明](docs/RUN.md#连接-ai)。
 
-```
-MindGap/
-├── 1-启动MindGap.cmd … 4-提交前检查.cmd   Windows 便携入口
-├── 先读我.txt                          便携包使用说明
-├── docs/
-│   ├── RUN.md                          标准 Node/npm 的开发、测试、部署步骤
-│   └── 阅读器与鸿蒙接入.md             阅读内核原理、ArkWeb 调用接口、DevEco 接入步骤
-├── web-project/
-│   ├── src/shell、timeline、courseware、notes-code-ai   四个 Web 部分
-│   ├── server/                         本机 AI 转发
-│   ├── tests/                          跨模块的浏览器流程测试
-│   ├── scripts/                        阅读器构建、鸿蒙对照脚本
-│   ├── reader-assets/                  独立阅读器的页面模板
-│   └── dist/、dist-reader/             已构建的网站和独立阅读器
-├── harmony-project/                    鸿蒙 ArkTS 源码、Hypium 用例、rawfile 离线资源
-├── shared/                             双端数据契约、测试样本、AI 提示词
-└── portable/                           便携 Node.js、离线依赖、启动与工作台脚本
-```
+## 鸿蒙端
 
-## 检查、构建与部署
+用 DevEco Studio 打开 [harmony-project](harmony-project/README.md)。仓库已有完整 Stage 工程，包含七个原生栏目和 FocusCard。编译使用 HarmonyOS 6.1.1 / API 24，兼容 API 12。
 
-在 `web-project/` 执行 `npm run check`（便携包双击 `4-提交前检查.cmd`），检查格式、ESLint、类型、单元测试和项目规范。只测某一部分可以用 `npx vitest run src/<文件夹名>`。分工与提交流程见 [GitHub 协作流程](docs/GitHub协作流程.md)。
+[构建记录](harmony-project/VALIDATION.md)里有应用包和测试包的打包结果。两个包都未签名。签名后还要在设备上检查阅读器翻页、桌面卡片、Hypium 测试和真实 AI 请求。
 
-`npm run build` 生成 `dist/`，整个目录放到任意静态站点即可，hash 路由支持子目录。独立阅读器用 `npm run build:reader` 构建、`npm run sync:harmony` 同步到鸿蒙 rawfile。详细步骤见 [RUN.md](docs/RUN.md)，鸿蒙接入见 [harmony-project/README.md](harmony-project/README.md) 和[阅读器与鸿蒙接入](docs/阅读器与鸿蒙接入.md)。
+## 找代码和跑测试
 
-## 已知问题
+| 要看的功能 | 从这里开始 |
+| --- | --- |
+| 导航、用户、全局搜索、设置与备份 | [shell](web-project/src/shell/README.md) |
+| 今日、课程表、专注计时 | [timeline](web-project/src/timeline/README.md) |
+| 课件导入、阅读、页码定位 | [courseware](web-project/src/courseware/README.md) |
+| 笔记、代码库、AI 助手 | [notes-code-ai](web-project/src/notes-code-ai/README.md) |
+| 两端共用的字段和测试样本 | [数据约定](shared/data-contract.md) · [测试样本](shared/test-cases.json) |
 
-- 扫描版 PDF 的图片文字需要 OCR，当前只能提取课件里已有的文字。PPTX 的复杂图表、动画和媒体用占位显示。
-- 部署到纯静态站点（例如 GitHub Pages）时没有本机转发，只能使用允许浏览器跨域访问的模型服务或本机 Ollama。
-- 清除站点存储会删掉所有用户的资料；换浏览器、端口或设备会进入不同的本地空间，需要用「数据与备份」导出再恢复。
-- 用户密码只用来挡住入口，数据仍以明文保存在浏览器里，不能防住能直接打开浏览器存储的人。
-- 鸿蒙原生页面、PDF worker、服务卡片、签名与 x86 模拟器都还需要 DevEco 实测。
+在 `web-project` 里运行 `npm run check` 检查代码和单元测试，`npm run build` 生成 `dist/`。浏览器测试、部署和阅读器同步见[运行说明](docs/RUN.md)。组员提交前看[协作流程](docs/GitHub协作流程.md)。
 
 ## 许可
 
-项目原创代码与图标使用 [MIT 许可证](LICENSE)。第三方依赖保留各自的许可证：Web 依赖的许可原文随依赖安装在 `web-project/node_modules/<包名>/`，独立阅读器的声明在 `harmony-project/entry/src/main/resources/rawfile/reader/reader-resources/THIRD_PARTY_NOTICES.txt`，便携 Node.js 的许可证在 `portable/NODE-LICENSE.txt`。
+原创代码与图标使用 [MIT 许可证](LICENSE)。第三方依赖的许可证随各自的包提供，另见[阅读器资源声明](harmony-project/entry/src/main/resources/rawfile/reader/reader-resources/THIRD_PARTY_NOTICES.txt)和[便携版 Node 许可](portable/NODE-LICENSE.txt)。

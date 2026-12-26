@@ -1,11 +1,12 @@
 // 数据备份：所有内容只存在本机浏览器里，换电脑或清理浏览器前可以导出一份 JSON，之后再导入恢复。
 import type { Store } from 'pinia'
 import { toRaw } from 'vue'
+import type { StudyFile } from '../types/models'
 import { summarizeStorage } from '../core/storageUsage'
-import { readFile, writeFile, clearFiles } from '../../courseware/services/fileStore'
-import { restore } from '../plugins/snapshot'
+import { readFile, restoreFiles, clearFiles } from '../../courseware/services/fileStore'
+import { restore, SNAPSHOT_VERSION } from '../plugins/snapshot'
 import { migrate } from '../plugins/migrate'
-import { storageKey } from '../plugins/persist'
+import { initialState, storageKey } from '../plugins/persist'
 import { activeUserKeys } from './users'
 import { useScheduleStore } from '../../timeline/stores/schedule'
 import { useTimerStore } from '../../timeline/stores/timer'
@@ -80,7 +81,13 @@ function fromBase64(data: string, mime: string) {
 }
 
 export async function createBackup(options: { includeFiles: boolean; includeKey: boolean }) {
-  const backup: Backup = { app: 'mindgap', version: 2, exportedAt: Date.now(), stores: {} }
+  const backup: Backup = {
+    app: 'mindgap',
+    version: SNAPSHOT_VERSION,
+    exportedAt: Date.now(),
+    stores: {},
+  }
+  const missing: string[] = []
   for (const store of stores())
     backup.stores[store.$id] = structuredClone(toRaw(store.$state)) as Fields
   const settings = backup.stores.settings as {
@@ -92,16 +99,17 @@ export async function createBackup(options: { includeFiles: boolean; includeKey:
   }
   if (options.includeFiles) {
     backup.files = []
-    for (const file of useFilesStore().files) {
+    for (const file of backup.stores.files.files as StudyFile[]) {
       try {
         const blob = await readFile(file.id)
         backup.files.push({ id: file.id, data: await toBase64(blob), mime: blob.type })
       } catch {
-        /* 内容丢失的课件跳过，元数据仍然导出 */
+        missing.push(file.name)
       }
     }
   }
-  return new Blob([JSON.stringify(backup)], { type: 'application/json' })
+  const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' })
+  return { blob, missing }
 }
 
 export interface RestoreSummary {
@@ -112,6 +120,41 @@ export interface RestoreSummary {
   sessions: number
 }
 
+function isRecord(value: unknown): value is Fields {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
+}
+
+function validateBackup(value: unknown): asserts value is Backup {
+  if (!isRecord(value) || value.app !== 'mindgap' || !isRecord(value.stores))
+    throw new Error('这不是 MindGap 导出的备份文件。')
+  const { stores, version, exportedAt, files } = value
+  if (version !== 0 && version !== 1 && version !== SNAPSHOT_VERSION)
+    throw new Error('当前版本无法读取这份备份，请核对导出时的 MindGap 版本。')
+  if (typeof exportedAt !== 'number' || !Number.isFinite(new Date(exportedAt).getTime()))
+    throw new Error('备份里的导出时间无效。')
+  if (
+    !storeDefinitions.some(({ $id }) => Object.hasOwn(stores, $id)) ||
+    !Object.values(stores).every(isRecord)
+  )
+    throw new Error('备份里的书桌数据不完整。')
+  if (files === undefined) return
+  if (!Array.isArray(files)) throw new Error('备份里的课件列表有误。')
+  const index = isRecord(stores.files) ? stores.files.files : undefined
+  const ids = new Set(Array.isArray(index) ? index.filter(isRecord).map((item) => item.id) : [])
+  for (const file of files) {
+    if (
+      !isRecord(file) ||
+      typeof file.id !== 'string' ||
+      !file.id ||
+      !ids.delete(file.id) ||
+      typeof file.data !== 'string' ||
+      !file.data ||
+      typeof file.mime !== 'string'
+    )
+      throw new Error('课件原件与备份目录不匹配，请重新导出。')
+  }
+}
+
 export function inspectBackup(text: string): Backup {
   let value: unknown
   try {
@@ -119,10 +162,8 @@ export function inspectBackup(text: string): Backup {
   } catch {
     throw new Error('这个文件不是有效的 JSON 备份。')
   }
-  const backup = value as Partial<Backup>
-  if (backup?.app !== 'mindgap' || typeof backup.stores !== 'object' || !backup.stores)
-    throw new Error('这不是 MindGap 导出的备份文件。')
-  return backup as Backup
+  validateBackup(value)
+  return value
 }
 
 export function summarize(backup: Backup): RestoreSummary {
@@ -141,11 +182,14 @@ export function summarize(backup: Backup): RestoreSummary {
 
 // 先校验全部数据，确认无误后再一起写入，避免恢复到一半。
 export async function applyBackup(backup: Backup) {
+  validateBackup(backup)
   const prepared: [Store, Fields][] = []
   for (const store of stores()) {
     const data = backup.stores[store.$id]
     if (!data) continue
-    const defaults = structuredClone(toRaw(store.$state)) as Fields
+    const defaults = initialState(store)
+    if (!Object.keys(defaults).some((key) => Object.hasOwn(data, key)))
+      throw new Error('备份中缺少「' + store.$id + '」的有效数据。')
     try {
       prepared.push([store, restore(migrate(store.$id, backup.version, data), defaults)])
     } catch (error) {
@@ -154,7 +198,37 @@ export async function applyBackup(backup: Backup) {
       )
     }
   }
-  for (const file of backup.files ?? []) await writeFile(file.id, fromBase64(file.data, file.mime))
+  const files = new Map<string, Blob>()
+  const index = (backup.stores.files?.files ?? []) as StudyFile[]
+  const sizes = new Map(index.map((file) => [file.id, file.size]))
+  if (sizes.size !== index.length) throw new Error('备份里的课件编号重复，请重新导出。')
+  try {
+    for (const file of backup.files ?? []) {
+      const blob = fromBase64(file.data, file.mime)
+      if (blob.size !== sizes.get(file.id)) throw new Error('课件大小与记录不符')
+      files.set(file.id, blob)
+    }
+  } catch {
+    throw new Error('有课件无法解码或内容不完整，请重新导出备份。')
+  }
+
+  // 先试写文本快照。超出配额或课件事务失败时，按相反顺序还原已写的键。
+  const previous: [string, string | null][] = []
+  try {
+    for (const [store, data] of prepared) {
+      const key = storageKey(store.$id)
+      const old = localStorage.getItem(key)
+      localStorage.setItem(key, JSON.stringify({ version: SNAPSHOT_VERSION, data }))
+      previous.push([key, old])
+    }
+    await restoreFiles(files)
+  } catch {
+    for (const [key, value] of previous.reverse()) {
+      if (value === null) localStorage.removeItem(key)
+      else localStorage.setItem(key, value)
+    }
+    throw new Error('备份没能保存，请检查浏览器的可用空间后重试。')
+  }
   for (const [store, data] of prepared)
     store.$patch((state: Fields) => {
       Object.assign(state, data)
@@ -162,13 +236,10 @@ export async function applyBackup(backup: Backup) {
 }
 
 export async function clearAllData() {
-  // 先停止自动保存，再清空存储并刷新页面
-  const list = stores()
-  const ids = list.map((store) => store.$id)
-  list.forEach((store) => store.$dispose())
-  for (const id of ids) localStorage.removeItem(storageKey(id))
-  // 只清空当前用户名下的数据，其他用户不受影响
-  for (const key of activeUserKeys()) localStorage.removeItem(key)
+  // 课件清理失败时，书桌仍可继续使用和导出。
   await clearFiles()
+  const list = stores()
+  for (const key of activeUserKeys()) localStorage.removeItem(key)
+  list.forEach((store) => store.$dispose())
   location.reload()
 }

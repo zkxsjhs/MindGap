@@ -1,57 +1,34 @@
-MindGap · Windows x64 便携项目包（v2.0）
+MindGap 怎么打开
 
-MindGap 是面向大学生的本地学习书桌：课程表、番茄专注、课件阅读、笔记、代码库和自己连接的 AI 放在同一个页面里。
+从 GitHub 下载的源码
 
-先把整个 ZIP 解压到可写目录，例如“文档/MindGap”，再在解压出的 MindGap 文件夹中双击入口。需要 Windows 10/11 x64、浏览器和系统自带的 tar.exe；四个入口自带 Node.js 24.18.0 和全部依赖，不用联网安装。
+  先装 Node.js 24。把仓库完整解压，在能看到 web-project 和 shared 的目录打开终端。
+  依次运行下面三行，第一次安装依赖需要联网。
 
-一、打开 MindGap
-  双击 1-启动MindGap.cmd。浏览器会打开 http://127.0.0.1:4188/ ，窗口打开期间都可以访问，按 Ctrl+C 停止。
-  首次打开先填一个名字，建立自己的书桌。之后是空白的，按首页「开始使用 MindGap」的四步设置：
-  开学日期和作息、添加课程、导入课件、连接 AI。
-  几个人共用这台电脑时，各自新建用户即可，每个人的课程、笔记、课件和 Key 分开保存、互相看不到。
-  右上角头像菜单可以切换用户；设置 → 用户 可以改名、设密码或删除用户。密码忘了无法找回，只能删除该用户。
-  连接 AI：设置 → AI 连接，选服务商，粘贴自己的 API Key，点「测试并保存」。
-  Key 只保存在这台电脑的浏览器里；浏览器被跨域拦截时，这个窗口会在本机代为转发。
-  没有 Key 也可以打开「体验模式」，用示例回答先试试 AI 功能。
-  课程、笔记、课件和 Key 都只保存在这台电脑的浏览器里；设置 → 数据与备份 可以导出成一个文件，换电脑时再恢复。
-  换了新版本的包后第一次打开，页面会自动刷新一次换成新版本，之后按钮照常可用。
-  用过旧版本的话，第一个新建的用户会接管之前记下的内容；最早演示版自带的演示数据会自动去掉。
+    cd web-project
+    npm ci
+    npm run dev
 
-二、修改代码，边改边看
-  用编辑器打开整个 MindGap 文件夹，双击 2-开发模式.cmd。
-  首次启动会把压缩依赖展开到 web-project\node_modules，请等窗口显示 http://127.0.0.1:5188/ 。
-  试着把 web-project\src\shell\views\SettingsView.vue 中 h1 的“设置”改成别的文字并保存，打开设置页就能看到。
-  修改后想让第一个入口显示新版本，双击 3-重新构建.cmd，构建成功后刷新成品页。
-  双击 4-提交前检查.cmd 依次检查格式、ESLint、类型和单元测试。
-  两个端口对应两个浏览器存储空间，在开发页记的笔记只会在开发页出现。
+  打开终端显示的网址。用完按 Ctrl+C 停止。
+  Windows 如果拦住了 npm.ps1，就用 npm.cmd ci 和 npm.cmd run dev。
 
-三、文件夹
-  web-project\src\shell          外壳与公共部分：侧栏、路由、设置、样式、持久化
-  web-project\src\timeline       今日、课程表、专注
-  web-project\src\courseware     课件库与阅读器
-  web-project\src\notes-code-ai  笔记、代码库与 AI 助手
-  web-project\server             本机 AI 转发（启动器和开发服务器共用）
-  web-project\tests              浏览器流程测试
-  web-project\scripts            阅读器构建、鸿蒙对照脚本
-  web-project\dist               已构建的网站（1-启动MindGap.cmd 打开的就是它）
-  web-project\dist-reader        已构建的独立课件阅读器
-  harmony-project                鸿蒙端源码
-  shared                         双端数据契约、测试样本、AI 提示词
-  portable                       便携 Node.js、离线依赖、启动与工作台脚本
-  docs\RUN.md                    用标准 Node/npm 开发、测试和部署的步骤
-  docs\阅读器与鸿蒙接入.md        阅读内核原理和鸿蒙 ArkWeb 接入步骤
+拿到的是 Windows 便携包
 
-四、运行测试
-  先运行一次“开发模式”或“重新构建”展开依赖。在 MindGap\web-project 打开终端：
-    ..\portable\node.exe node_modules/vitest/vitest.mjs run                  全部单元测试
-    ..\portable\node.exe node_modules/vitest/vitest.mjs run src/timeline     只测某一部分（换成对应的文件夹名）
-  已安装 Node.js 22.12+ 或 24+ 时，也可以在 web-project 执行 npm ci，然后 npm test、npm run dev。macOS 和 Linux 同样用这种方式。
+  确认 portable 里有 node.exe 和 web-deps.tar.gz，web-project 里有 dist。
+  解压整个文件夹，别在压缩包里直接双击。
 
-五、鸿蒙端的当前状态
-  鸿蒙代码还没有实际编译过，需要合入已建好的 Stage 工程后，按 harmony-project\README.md 构建并在模拟器验证。
-  SDK、个人签名和真实 API Key 在自己的机器上配置，不要提交到仓库。
+  1-启动MindGap.cmd    打开编译好的网页，地址为 http://127.0.0.1:4188/
+  2-开发模式.cmd        改代码时用，地址为 http://127.0.0.1:5188/
+  3-重新构建.cmd        改完代码后更新第一个入口打开的网页
+  4-提交前检查.cmd      检查格式、类型、单元测试和项目规范
 
-六、放上 GitHub
-  .gitignore 已排除 node_modules、dist、便携 Node.js 和离线依赖包，不会把大文件传上去。
-  从 GitHub 克隆下来的仓库没有便携 Node.js：需要自己安装 Node.js 22.12+ 或 24+，
-  或者从这个包把 portable\node.exe 和 portable\web-deps.tar.gz 复制过去，四个 .cmd 入口就能照常使用。
+找不到之前的笔记？
+
+  先看浏览器和地址栏。上面两个端口各自保存数据。
+  回到原地址，在「设置 → 数据与备份」导出文件，再去新地址恢复。
+  换电脑记得勾选课件原件。恢复会覆盖同类数据，先确认自己进对了书桌。
+
+鸿蒙端
+
+  用 DevEco Studio 打开 harmony-project，按该目录的 README.md 配置 SDK 和个人签名。
+  仓库已有可构建的 Stage 工程。模拟器、真机和桌面卡片的验收进度见 VALIDATION.md。

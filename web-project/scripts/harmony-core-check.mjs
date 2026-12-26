@@ -109,7 +109,7 @@ function load(id) {
 }
 load('test/SharedCore.test.js').default()
 process.stdout.write(
-  'Node 纯逻辑对照通过 ' + count + ' 项。DevEco 编译与 Hypium 原生运行仍待验证。\n',
+  'Node 纯逻辑对照通过 ' + count + ' 项。本次检查不含鸿蒙构建和设备端 Hypium 测试。\n',
 )
 
 await import('../../harmony-project/scripts/check-services.mjs')

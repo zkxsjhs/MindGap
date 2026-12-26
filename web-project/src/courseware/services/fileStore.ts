@@ -60,10 +60,23 @@ export async function storageUsage(): Promise<{ usage: number; quota: number } |
   return { usage: estimate.usage ?? 0, quota: estimate.quota ?? 0 }
 }
 
+// 恢复时把原件和旧封面放进同一个事务，空间不足时整批撤回。
+export async function restoreFiles(files: Map<string, Blob>) {
+  if (!files.size) return
+  await use(async (db) => {
+    const tx = db.transaction(['files', 'thumbs'], 'readwrite')
+    const writes = []
+    for (const [id, file] of files) {
+      writes.push(tx.objectStore('files').put(file, id), tx.objectStore('thumbs').delete(id))
+    }
+    await Promise.all([...writes, tx.done])
+  })
+}
+
 export async function clearFiles() {
   await use(async (db) => {
-    await db.clear('files')
-    await db.clear('thumbs')
+    const tx = db.transaction(['files', 'thumbs'], 'readwrite')
+    await Promise.all([tx.objectStore('files').clear(), tx.objectStore('thumbs').clear(), tx.done])
   })
 }
 

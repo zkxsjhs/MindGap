@@ -14,11 +14,13 @@ import { storageUsage } from '../../courseware/services/fileStore'
 import { toast } from '../services/toast'
 import { confirmDialog } from '../services/confirm'
 import { downloadBlob } from '../services/download'
+import { currentUser } from '../services/users'
 import StudyIcon from './base/StudyIcon.vue'
 
 const includeFiles = ref(true)
 const includeKey = ref(false)
 const busy = ref(false)
+const missingFiles = ref<string[]>([])
 const browserUsage = ref<number>()
 const savedUsage = ref<ReturnType<typeof readStorageUsage>>()
 const picker = ref<HTMLInputElement>()
@@ -40,18 +42,21 @@ function size(bytes: number) {
 }
 async function refreshUsage() {
   savedUsage.value = readStorageUsage()
-  browserUsage.value = (await storageUsage())?.usage
+  browserUsage.value = (await storageUsage().catch(() => undefined))?.usage
 }
 async function exportBackup() {
   busy.value = true
   try {
-    const blob = await createBackup({
+    const { blob, missing } = await createBackup({
       includeFiles: includeFiles.value,
       includeKey: includeKey.value,
     })
     const stamp = new Date().toISOString().slice(0, 10)
     downloadBlob(blob, 'MindGap-备份-' + stamp + '.json')
-    toast('备份已导出（' + size(blob.size) + '）', { tone: 'success' })
+    missingFiles.value = missing
+    if (missing.length)
+      toast('已导出，但有 ' + missing.length + ' 份课件没能打包。', { tone: 'warning' })
+    else toast('备份已导出（' + size(blob.size) + '）', { tone: 'success' })
   } catch (error) {
     toast(error instanceof Error ? error.message : '导出失败，请重试', { tone: 'error' })
   } finally {
@@ -71,22 +76,18 @@ async function importBackup(event: Event) {
     return
   }
   const s = summarize(backup)
+  const originals = backup.files?.length ?? 0
   const ok = await confirmDialog({
-    title: '用这份备份覆盖当前数据？',
-    message:
-      '备份时间：' +
-      new Date(backup.exportedAt).toLocaleString('zh-CN') +
-      '\n包含 ' +
-      s.courses +
-      ' 门课程、' +
-      s.files +
-      ' 份课件、' +
-      s.notes +
-      ' 条笔记、' +
-      s.snippets +
-      ' 个代码片段、' +
-      s.sessions +
-      ' 条专注记录。\n\n当前的同类数据会被替换。',
+    title: '恢复到「' + currentUser.value?.name + '」的书桌？',
+    message: [
+      '备份时间：' + new Date(backup.exportedAt).toLocaleString('zh-CN'),
+      `${s.courses} 门课、${s.notes} 条笔记、${s.snippets} 个代码片段、${s.sessions} 条专注记录。`,
+      `课件共 ${s.files} 份，备份里有 ${originals} 份原件。`,
+      originals < s.files ? '缺少的原件在新设备上打不开，请先确认手边还有原文件。' : '',
+      '同类数据会被替换。要保留现在的内容，请先取消并导出备份。',
+    ]
+      .filter(Boolean)
+      .join('\n'),
     confirmText: '恢复备份',
     danger: true,
   })
@@ -97,20 +98,28 @@ async function importBackup(event: Event) {
     toast('备份已恢复', { tone: 'success' })
     void refreshUsage()
   } catch (error) {
-    toast(error instanceof Error ? error.message : '恢复失败，当前数据没有改动', { tone: 'error' })
+    toast(error instanceof Error ? error.message : '恢复失败，请检查备份文件。', { tone: 'error' })
   } finally {
     busy.value = false
   }
 }
 async function clearAll() {
   const ok = await confirmDialog({
-    title: '清空全部数据？',
+    title: '清空「' + currentUser.value?.name + '」的书桌？',
     message:
-      '课程、课件、笔记、代码片段、专注记录、AI 对话和密钥都会被删除，且无法撤销。建议先导出备份。',
-    confirmText: '清空全部数据',
+      '课程、课件、笔记、代码、专注记录、AI 对话和密钥都会删除。名字和登录密码会保留。清空后无法撤销，建议先导出备份。',
+    confirmText: '确认清空',
     danger: true,
   })
-  if (ok) await clearAllData()
+  if (!ok) return
+  busy.value = true
+  try {
+    await clearAllData()
+  } catch {
+    toast('没能清空书桌，请检查浏览器的存储权限后重试。', { tone: 'error' })
+  } finally {
+    busy.value = false
+  }
 }
 onMounted(() => {
   void refreshUsage()
@@ -145,16 +154,19 @@ onBeforeUnmount(() => window.removeEventListener('storage', refreshUsage))
     <div class="block">
       <div>
         <h3>导出备份</h3>
-        <p class="small muted">生成一个 JSON 文件，保存全部课程、笔记、代码片段和专注记录。</p>
+        <p class="small muted">备份会保存为 JSON 文件，默认不带 AI 密钥。</p>
+        <p v-if="missingFiles.length" class="small error-text" role="alert">
+          上次备份只保存了这些课件的记录，请另外保留原件。{{ missingFiles.join('、') }}
+        </p>
       </div>
       <div class="stack tight">
         <label class="check small">
           <input v-model="includeFiles" type="checkbox" />
-          包含课件文件（文件会变大）
+          一起打包课件原件
         </label>
         <label class="check small">
           <input v-model="includeKey" type="checkbox" />
-          包含 AI 密钥（请妥善保管备份文件）
+          包含 AI 密钥（会以明文保存，请勿分享）
         </label>
         <div class="toolbar">
           <button class="btn primary" :disabled="busy" @click="exportBackup">
@@ -186,10 +198,10 @@ onBeforeUnmount(() => window.removeEventListener('storage', refreshUsage))
     <div class="block danger-zone">
       <div>
         <h3>清空数据</h3>
-        <p class="small muted">删除这台电脑上 MindGap 保存的所有内容，恢复到第一次打开的样子。</p>
+        <p class="small muted">只清空当前书桌。其他用户的资料会保留。</p>
       </div>
       <div class="toolbar">
-        <button class="btn danger" :disabled="busy" @click="clearAll">清空全部数据</button>
+        <button class="btn danger" :disabled="busy" @click="clearAll">清空当前书桌</button>
       </div>
     </div>
   </div>

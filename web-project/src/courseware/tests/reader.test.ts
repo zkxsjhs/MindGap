@@ -8,7 +8,9 @@ import { PptxEngine } from '../reader-core/pptxEngine'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { parse } from 'pptxtojson/dist/index.js'
+import type { Slide } from 'pptxtojson'
 import { renderSlide } from '../reader-core/slideRenderer'
+import { unsupportedElements, formatUnsupported, type UnsupportedStat } from '../core/pptxSupport'
 vi.mock('html2canvas', { spy: true })
 
 describe('阅读器契约', () => {
@@ -126,6 +128,54 @@ describe('测试用网络课件', () => {
       shell.remove()
       await engine.destroy()
     }
+  })
+})
+
+describe('PPTX 支持情况统计', () => {
+  it('图表、视频、组合图形与外链图片计入占位，内嵌图与文本不计入', () => {
+    const slide = {
+      elements: [
+        { type: 'chart' },
+        { type: 'chart' },
+        { type: 'video' },
+        { type: 'text', content: '正文' },
+        { type: 'group', elements: [{ type: 'math' }] },
+        { type: 'image', base64: 'https://invalid.test/pic' },
+        { type: 'image', base64: 'data:image/png;base64,AAAA' },
+      ],
+      layoutElements: [],
+    } as unknown as Slide
+    const stats = unsupportedElements(slide)
+    expect(stats.map((s) => s.type)).toEqual(['chart', 'video', 'group', 'image'])
+    expect(stats[0].label).toBe('图表')
+    expect(stats[0].count).toBe(2)
+  })
+  it('摘要文案按数量拼接类型名', () => {
+    const stats: UnsupportedStat[] = [
+      { type: 'chart', label: '图表', count: 2 },
+      { type: 'video', label: '视频', count: 1 },
+    ]
+    expect(formatUnsupported(stats)).toBe('2 个图表、1 个视频')
+    expect(formatUnsupported([])).toBe('')
+  })
+  it('控制器在每页渲染后回调占位统计', async () => {
+    const { ReaderController } = await import('../reader-core/controller')
+    const stats = [{ type: 'chart', label: '图表', count: 1 }]
+    const engine = {
+      pageCount: 2,
+      renderPage: async () => {},
+      getPageText: async () => '第 N 页',
+      getUnsupported: (page: number) => (page === 1 ? stats : []),
+      destroy: async () => {},
+    } as unknown as ReaderEngine
+    const received: number[] = []
+    const controller = new ReaderController({ onUnsupported: (s) => received.push(s.length) })
+    controller.engine = engine
+    const container = document.createElement('div')
+    await controller.show(1, container)
+    expect(received).toEqual([1])
+    await controller.show(2, container)
+    expect(received).toEqual([1, 0])
   })
 })
 

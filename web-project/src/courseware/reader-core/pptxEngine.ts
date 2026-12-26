@@ -12,6 +12,7 @@ import {
 } from './engine'
 import { renderSlide, slideText } from './slideRenderer'
 import { Lru } from './lru'
+import { unsupportedElements, type UnsupportedStat } from '../core/pptxSupport'
 
 export class PptxEngine implements ReaderEngine {
   private deck?: Awaited<ReturnType<typeof parse>>
@@ -77,6 +78,11 @@ export class PptxEngine implements ReaderEngine {
 
   search(keyword: string, options?: SearchOptions): Promise<number[]> {
     return searchPages(this, keyword, options)
+  }
+
+  getUnsupported(page: number): UnsupportedStat[] {
+    checkPage(page, this.pageCount)
+    return unsupportedElements(this.deck!.slides[page - 1]!)
   }
   async destroy(): Promise<void> {
     this.abort.abort()

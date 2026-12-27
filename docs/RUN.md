@@ -1,6 +1,6 @@
 # 在另一台电脑运行 MindGap
 
-从完整仓库开始。Web 会读取与它同级的 `shared/`，单独复制 `web-project/` 会缺少初始数据和测试样本。
+运行 Web 端请保留完整仓库。Web 会读取与它同级的 `shared/`，单独复制 `web-project/` 会缺少初始数据和测试样本。只运行鸿蒙端时，可直接[在 DevEco 中打开鸿蒙工程](#在-deveco-中打开鸿蒙工程)。
 
 ## 首次启动 Web
 
@@ -70,14 +70,21 @@ node tests/workspace.browser.mjs
 
 ## 在 DevEco 中打开鸿蒙工程
 
-直接打开 [harmony-project](../harmony-project/README.md)，路径尽量用英文。安装 HarmonyOS 6.1.1（API 24）SDK，同步 ohpm 依赖。工程自带阅读器资源，首次编译可以跳过 Web 端的安装步骤。
+1. 用 DevEco Studio 26.0.1 打开 [harmony-project](../harmony-project/)，选择包含 `build-profile.json5` 的工程根目录。确认安装 HarmonyOS 6.1.1（API 24）SDK，等待工程同步。离线书桌已打包，无需运行 npm。
+2. 在 Device Manager 中启动本地手机模拟器，回到工具栏选中该设备，运行 `entry`。使用模拟器无需 USB 连接手机。
+3. 真机安装或出现「未完成签名配置」时，在 **File → Project Structure → Signing Configs** 配置个人签名并重新运行。签名材料仅保存在本机。
 
-应用包和设备测试包已有[命令行构建记录](../harmony-project/VALIDATION.md)。要装到设备上，在 **File → Project Structure → Signing Configs** 配好个人签名，再构建运行。签名文件只留在本机。
+模拟器已验证 PDF、PPTX 翻页及含原件的备份导出。复测时可将 [structures.pdf](../web-project/tests/fixtures/structures.pdf) 和 [networks.pptx](../web-project/tests/fixtures/networks.pptx) 复制到模拟器，在「课件」中导入。翻到第二页，记一条页旁笔记，再从笔记回到原页。在「设置 → 数据与备份」勾选「一起打包课件原件」，导出 JSON。
 
-设备上先导入 `structures.pdf`，翻到第 2 页，写一条笔记，再从笔记回到原页。然后换 `networks.pptx` 检查翻页和文字提取。桌面卡片、设备端 Hypium 和真实 AI 请求要分别记录结果。遇到白屏时请附 SDK 版本、设备或模拟器型号、操作步骤和 ArkWeb 第一条报错。
+## 修改鸿蒙界面后
 
-## 改了共享代码之后
+在 `harmony-project/ui/` 修改源码，首次构建或依赖变更后先安装依赖。
 
-- 改了阅读内核，在 `web-project/` 依次执行 `npm run build:reader` 和 `npm run sync:harmony`，再按照[阅读器接入说明](阅读器与鸿蒙接入.md)复测。
-- 改了 `shared/test-cases.json` 或 `shared/test-calendar.json`，先执行 `node scripts/harmony-fixtures.mjs --write` 更新样本。
-- 执行 `node scripts/harmony-core-check.mjs` 对照两端模型和测试结果。这个命令在 Node 上运行，设备端测试要另跑。
+```sh
+npm ci
+npm run build
+```
+
+构建会重建 `entry/src/main/resources/rawfile/desk/`，随后在 DevEco 重新运行 `entry`。请勿直接编辑生成的资源。
+
+需要跨端验证时，先在 `web-project/` 和 `harmony-project/ui/` 各执行一次 `npm ci`。在 `web-project/` 运行 `npm run sync:harmony` 可重建鸿蒙界面并执行检查。只检查现有产物时运行 `node scripts/harmony-core-check.mjs`，直接读取共享用例，核对学习字段、交互及离线资源。原生系统接口使用测试替身，设备复测见[阅读器接入说明](阅读器与鸿蒙接入.md)。

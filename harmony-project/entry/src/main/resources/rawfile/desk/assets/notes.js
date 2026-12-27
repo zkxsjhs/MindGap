@@ -1,0 +1,1 @@
+import{i as n}from"./schedule.js";const o=n("notes",{state:()=>({notes:[]}),actions:{saveNote(t){const e=this.notes.findIndex(i=>i.id===t.id);e<0?this.notes.unshift(t):this.notes[e]=t},removeNote(t){const e=this.notes.findIndex(i=>i.id===t);if(!(e<0))return this.notes.splice(e,1)[0]},togglePin(t){const e=this.notes.find(i=>i.id===t);e&&(e.pinned=!e.pinned)}}});export{o as u};

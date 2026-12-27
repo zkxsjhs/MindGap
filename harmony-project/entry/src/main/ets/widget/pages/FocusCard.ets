@@ -1,5 +1,7 @@
 // 桌面显示专注倒计时与下一节课，点击进入原生专注栏目。
-import { countdownMs } from '../../core/NativeStudy'
+function countdownMs(end: number, fallback: number): number {
+  return end > 0 ? Math.max(0, end - Date.now()) : Math.max(0, fallback)
+}
 const storage: LocalStorage = new LocalStorage()
 
 @Entry(storage)
@@ -31,7 +33,7 @@ struct FocusCard {
       if (this.running) {
         // 每个新快照重建计时组件，以截止时间抵消数据传输和宿主恢复的延迟。
         ForEach([this.updatedAt], (snapshot: number) => {
-          TextTimer({ isCountDown: true, count: countdownMs(this.endAt, this.remainingMs, Date.now()),
+          TextTimer({ isCountDown: true, count: countdownMs(this.endAt, this.remainingMs),
             controller: this.clock }).format('mm:ss')
             .fontSize($r('app.float.font_card_clock')).fontWeight(FontWeight.Bold).fontColor($r('app.color.pine'))
             .onAppear(() => { this.clock.start(); this.refreshIfExpired() })

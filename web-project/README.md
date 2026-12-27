@@ -29,10 +29,12 @@ npm run build
 npm run preview
 ```
 
-在终端显示的地址预览。静态站点发布目录为 `dist/`。生成鸿蒙用阅读器可执行 `npm run build:reader`。执行 `npm run sync:harmony` 可以将静态资源更新到鸿蒙的 rawfile/reader/ 目录。仓库已带一份阅读器构建产物，合并已有 Stage 工程时保留此目录。
+在终端显示的地址预览。静态站点发布目录为 `dist/`。`npm run build:reader` 生成独立的 Web 阅读器，供浏览器测试使用。
+
+鸿蒙端自带离线书桌，可直接用 DevEco Studio 打开 [harmony-project](../harmony-project/)。修改[鸿蒙界面源码](../harmony-project/ui/src/)后，在 `harmony-project/ui/` 执行 `npm ci` 和 `npm run build`。两边依赖均已安装时，也可以在 `web-project/` 执行 `npm run sync:harmony`，重建鸿蒙界面并运行跨端检查。
 
 ## 已知问题
 
-体验模式可直接演示，真实模型的授权及跨域需要用自己的 Key 验证。阅读器保留 PPTX 基本形状、文字、图片和简单表格，复杂对象显示其类型。DevEco、ArkWeb 和卡片效果需要在鸿蒙工程里实测。
+体验模式可直接演示，真实模型的授权及跨域需要用自己的 Key 验证。阅读器保留 PPTX 基本形状、文字、图片和简单表格，复杂对象显示其类型。
 
 完整安装和部署流程见[运行手册](../docs/RUN.md)。

@@ -32,10 +32,19 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+async function previewTimetable(text: string) {
+  // 网页端支持预填导入，鸿蒙端从用户粘贴的文本开始预览。
+  if (import.meta.env.MODE !== 'harmony') {
+    return mount(ImportPreview, { props: { initialText: text } })
+  }
+  const wrapper = mount(ImportPreview)
+  await wrapper.get('textarea').setValue(text)
+  await wrapper.get('.toolbar button.btn').trigger('click')
+  return wrapper
+}
+
 it('批量导入会保留无效原文，一行存在冲突时整批不提交', async () => {
-  const wrapper = mount(ImportPreview, {
-    props: { initialText: '周末实验 周日 1-2节 1-15单 R101 林老师\n待排实验课' },
-  })
+  const wrapper = await previewTimetable('周末实验 周日 1-2节 1-15单 R101 林老师\n待排实验课')
   const rows = wrapper.findAll('.row-card')
   expect(rows[1].text()).toContain('待排实验课')
   const pending = rows[1].findAll('input')
@@ -56,9 +65,7 @@ it('批量导入会保留无效原文，一行存在冲突时整批不提交', a
 })
 
 it('同名的多行导入合并成一门课的多个时段', async () => {
-  const wrapper = mount(ImportPreview, {
-    props: { initialText: '高等数学 周一 1-2节 1-16周\n高等数学 周三 3-4节 1-16周' },
-  })
+  const wrapper = await previewTimetable('高等数学 周一 1-2节 1-16周\n高等数学 周三 3-4节 1-16周')
   await wrapper.get('button.primary').trigger('click')
   const [courses] = wrapper.emitted<[Course[]]>('save')![0]
   expect(courses).toHaveLength(1)

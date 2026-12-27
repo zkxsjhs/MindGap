@@ -1,0 +1,2 @@
+function l(t){return t.replace(/```[\s\S]*?(```|$)/g," [代码] ").replace(/\[\[(slide|snippet):[^\]]*\]\]/g,(s,e)=>e==="slide"?" [课件页] ":" [代码] ").replace(/!\[[^\]]*\]\([^)]*\)/g," ").replace(/\[([^\]]*)\]\([^)]*\)/g,"$1").replace(/^\s{0,3}(#{1,6}\s+|>\s?|[-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+)/gm,"").replace(/(\*\*|__|~~|`)/g,"").replace(/\s+/g," ").trim()}function p(t,s=30){const e=t.split(`
+`).find(r=>l(r)),n=e?l(e):"";return n.length>s?n.slice(0,s)+"…":n}export{l as p,p as t};

@@ -19,7 +19,7 @@
     "check:conventions": "node scripts/check-conventions.mjs",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run check:conventions",
     "build:reader": "vite build --config vite.reader.config.ts",
-    "sync:harmony": "node scripts/reader-sync.mjs"
+    "sync:harmony": "npm --prefix ../harmony-project/ui run build && node scripts/harmony-core-check.mjs"
   },
   "dependencies": {
     "vue": "^3.5.0",

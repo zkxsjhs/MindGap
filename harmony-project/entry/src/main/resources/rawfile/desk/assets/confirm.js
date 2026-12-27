@@ -1,0 +1,1 @@
+import{E as r}from"./StudyIcon.vue_vue_type_script_setup_true_lang.js";const e=r();function a(o){return e.value?.resolve(!1),new Promise(n=>{e.value={...o,resolve:n}})}function l(o){const n=e.value;e.value=void 0,n?.resolve(o)}export{a as c,e as p,l as s};

@@ -2,8 +2,40 @@
 import { common } from '@kit.AbilityKit'
 import { preferences } from '@kit.ArkData'
 import { formBindingData, formProvider } from '@kit.FormKit'
-import { cardData, FocusCardData } from '../core/NativeStudy'
-import { StudyStorage } from './StudyStorage'
+interface WidgetState {
+  title: string
+  endAt: number
+  remainingMs: number
+  nextName: string
+  nextTime: string
+  nextAt: number
+  nextLocation: string
+}
+
+interface FocusCardData {
+  title: string
+  timerText: string
+  remainingMs: number
+  endAt: number
+  running: boolean
+  nextName: string
+  nextTime: string
+  nextLocation: string
+  updatedAt: number
+}
+
+function label(value: string, fallback: string): string {
+  return typeof value === 'string' && value.length > 0 ? value.slice(0, 90) : fallback
+}
+
+function time(value: number): number {
+  return Number.isFinite(value) && value >= 0 ? value : 0
+}
+
+function clock(ms: number): string {
+  const seconds = Math.ceil(ms / 1000)
+  return Math.floor(seconds / 60).toString().padStart(2, '0') + ':' + (seconds % 60).toString().padStart(2, '0')
+}
 
 export class WidgetService {
   private static pending: Promise<void> = Promise.resolve()
@@ -14,8 +46,34 @@ export class WidgetService {
     return next
   }
 
+  static publish(context: common.Context, value: string): Promise<void> {
+    return WidgetService.enqueue(async () => {
+      const cache = preferences.getPreferencesSync(context, { name: 'desk_widget' })
+      cache.putSync('current', value)
+      await cache.flush()
+      await WidgetService.refreshNow(context)
+    })
+  }
+
   static snapshot(context: common.Context): FocusCardData {
-    return cardData(StudyStorage.load(context, false), Date.now())
+    preferences.removePreferencesFromCacheSync(context, 'desk_widget')
+    const store = preferences.getPreferencesSync(context, { name: 'desk_widget' })
+    const value = store.getSync('current', '{}')
+    const data = JSON.parse(typeof value === 'string' ? value : '{}') as WidgetState
+    const now = Date.now()
+    const endAt = time(data.endAt)
+    const expired = endAt > 0 && endAt <= now
+    const remaining = endAt ? Math.max(0, endAt - now) : time(data.remainingMs)
+    const hasNext = time(data.nextAt) >= now
+    return {
+      title: expired ? '本轮已结束' : label(data.title, '准备好开始了吗'),
+      timerText: expired ? '查看记录' : remaining ? clock(remaining) : '开始专注',
+      remainingMs: remaining, endAt: endAt, running: endAt > now,
+      nextName: hasNext || !data.nextAt ? label(data.nextName, '暂无下一节课') : '查看今天的课表',
+      nextTime: hasNext ? label(data.nextTime, '') : '',
+      nextLocation: hasNext ? label(data.nextLocation, '') : '',
+      updatedAt: now
+    }
   }
 
   private static ids(context: common.Context): preferences.Preferences {
@@ -47,9 +105,6 @@ export class WidgetService {
     return WidgetService.enqueue(() => WidgetService.updateNow(context, id))
   }
 
-  static refresh(context: common.Context): Promise<void> {
-    return WidgetService.enqueue(() => WidgetService.refreshNow(context))
-  }
 
   private static async refreshNow(context: common.Context): Promise<void> {
     // 重新取得持久化 ID，支持卡片扩展和主界面分别启动。

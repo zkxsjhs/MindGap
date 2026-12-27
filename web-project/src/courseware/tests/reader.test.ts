@@ -5,6 +5,8 @@ import * as thumbnailRenderer from 'html2canvas'
 import { checkPage, searchPages, type ReaderEngine } from '../reader-core/engine'
 import { Lru } from '../reader-core/lru'
 import { PptxEngine } from '../reader-core/pptxEngine'
+import shared from '../../../../shared/mock/seed.json'
+import { seed as mobile } from '../../../../harmony-project/ui/src/shell/services/seed'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { parse } from 'pptxtojson/dist/index.js'
@@ -14,12 +16,19 @@ import { unsupportedElements, formatUnsupported, type UnsupportedStat } from '..
 vi.mock('html2canvas', { spy: true })
 
 describe('阅读器契约', () => {
-  it('鸿蒙 rawfile 的初始数据与共享源逐字节一致', async () => {
-    const shared = await readFile(path.resolve('../shared/mock/seed.json'))
-    const mobile = await readFile(
-      path.resolve('../harmony-project/entry/src/main/resources/rawfile/seed.json'),
-    )
-    expect(mobile.equals(shared)).toBe(true)
+  it('鸿蒙书桌的初始学习数据与共享源一致', () => {
+    const { semester, courses, timerSettings, timerState, sessions, files, notes, snippets } =
+      shared
+    expect(mobile).toStrictEqual({
+      semester,
+      courses,
+      timerSettings,
+      timerState,
+      sessions,
+      files,
+      notes,
+      snippets,
+    })
   })
   it('拒绝越界和非整数页码', () => {
     for (const n of [-1, 0, 1.5, 5, NaN]) expect(() => checkPage(n, 4)).toThrow('页码')
